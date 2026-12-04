@@ -17,6 +17,7 @@ import {
 	gitAsync,
 	gitRunHook,
 	listRemotes,
+	nonInteractiveGitEnv,
 	remoteNameOf,
 	remoteRefOid,
 	remoteTrackingRef,
@@ -30,6 +31,7 @@ import {
 	loadWorkspaces,
 	type WorkspaceCreationRecord,
 } from "../persistence";
+import { getProjects } from "../projects";
 import { getConfig } from "../settings";
 import {
 	addCreation,
