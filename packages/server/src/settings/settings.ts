@@ -267,6 +267,7 @@ export function updateConfig(partial: AppConfigUpdate): AppConfig {
 		["codeLigatures", runtimeUpdate.codeLigatures],
 		["otherAgentSkills", runtimeUpdate.otherAgentSkills],
 		["createWorktreesFromRemote", runtimeUpdate.createWorktreesFromRemote],
+	] as const) {
 		if (value !== undefined && typeof value !== "boolean") {
 			throw new Error(`${name} must be a boolean`);
 		}
