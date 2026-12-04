@@ -404,7 +404,10 @@ treatment.
   `useFileManagerReveal` is its one availability rule, shared with the shell's file/diff tab action: hidden
   on a host that predates v134, disabled while the host is unreachable (`selectHostReachable`, so also
   between a reconnect and its welcome; the tab action says so), and the same platform label. The shared
-  request helper rechecks both before sending, so a stale menu cannot queue a reveal for reconnect.
+  request helper rechecks both before sending, so a stale menu cannot queue a reveal for reconnect. The
+  binary viewer's `ResourceHost.FileActions` (`FileHostActions`) offers the same reveal, under the same rule,
+  as a button after **Open externally** (`fs.openExternally`, from `FS_OPEN_EXTERNALLY_PROTOCOL_VERSION`,
+  v155; hidden from older hosts, disabled while the host is unreachable, failing with a toast).
   "Open in browser" opens the host's `/view/` URL with `window.open(…,
   "noopener,noreferrer")`: a new tab on the web, the system browser on the desktop
   ([[submodule-server-host]] serves it sandboxed, [[module-desktop]] routes it to the OS). A compacted folder copies its deepest path, matching its label, and copying
@@ -452,6 +455,9 @@ treatment.
   candidates, `Split|Inline`, `List|Tree`) is the shared `@thinkrail/ui/toggle-segment` `ToggleSegment` — whose active segment reuses the tab
   grammar's `control-bg-selected` (below), never a container surface, so the selected fill survives the
   high-contrast themes where `container-elevated-bg` collapses onto the toolbar surface.
+  Files, Changes, Changes review, Artifacts, file-view and diff-view header toolbars use `@thinkrail/ui/toolbar`:
+  one Tab stop, horizontal arrows and Home/End move focus without activating controls. Menus retain
+  their own keys and conditional/disabled controls are reconciled by the shared primitive.
   The `ChangesPanel` secondary toolbar paints **no surface of its own**: like the right-panel tab strip
   it shows the panel's `container-sidebar-bg`, so the two chrome rows read as one continuous surface. The **file-style tree row** (chevron/spacer
   lead, folder/file icon, truncated label, trailing slot; `min-w-0` so a row can shrink when it shares a

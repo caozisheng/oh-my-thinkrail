@@ -150,6 +150,7 @@ import { selectDirectory } from "../dialog";
 import {
 	listAvailableEditors,
 	openEditor,
+	openWithDefaultApp,
 	revealInFileManager,
 	revealItemInFileManager,
 } from "../editors";
@@ -176,6 +177,7 @@ import {
 	readFile,
 	renameWorktreeEntry,
 	resolveWorktreeEntry,
+	resolveWorktreeFile,
 } from "../fs";
 import {
 	canonicalPath,
@@ -1372,6 +1374,10 @@ const handlers: WsHandlers = {
 	},
 	"fs.reveal": (p) => {
 		revealItemInFileManager(resolveWorktreeEntry(p.workspaceId, p.path).abs);
+		return { ok: true };
+	},
+	"fs.openExternally": (p) => {
+		openWithDefaultApp(resolveWorktreeFile(p.workspaceId, p.path));
 		return { ok: true };
 	},
 	"artifacts.list": (p) => {

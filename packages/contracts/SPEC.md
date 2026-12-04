@@ -632,7 +632,9 @@ usually wants the path. The desktop's clipboard read and the web's decision to c
   source and destination are on different file systems), and from **`FS_REVEAL_PROTOCOL_VERSION`** (v152)
   `fs.reveal` (`{ workspaceId, path }` → ack: the host's OS file manager opens with that worktree entry
   selected — on the host's machine, which a remote browser does not see; a client hides the action from
-  older hosts),
+  older hosts), and from **`FS_OPEN_EXTERNALLY_PROTOCOL_VERSION`** (v155) `fs.openExternally`
+  (`{ workspaceId, path }` → ack: the host's default application for that worktree file opens it in place,
+  again on the host's machine; a client hides the action from older hosts),
   the **Artifacts** tool's wire from the same version: `artifacts.list` (`{ workspaceId }` →
   **`WorkspaceArtifactsSnapshot`**: `dir` (the artifacts folder, `.thinkrail/context`; agents write mockups to
   its **`WORKSPACE_MOCKUP_DIR`**, `.thinkrail/context/mockups`, the one name the host's mockup check and the
@@ -1840,7 +1842,7 @@ shell panels need `domain` + `wsProtocol`; the `pi` types + `PiEvent` are the wi
 
 ## Current protocol and additive feature floors
 
-`PROTOCOL_VERSION = 154`. Host search uses `SEARCH_PROTOCOL_VERSION = 116` and local dictation uses
+`PROTOCOL_VERSION = 155`. Host search uses `SEARCH_PROTOCOL_VERSION = 116` and local dictation uses
 `SPEECH_PROTOCOL_VERSION = 117`; these fresh floors avoid advertising either feature on older fork
 hosts (through v115). Project groups use `PROJECT_GROUPS_PROTOCOL_VERSION = 125`, on-demand Issue joins v126 and the group home `PROJECT_GROUP_HOME_PROTOCOL_VERSION = 127` (below), allocated above upstream's v118–v124 floors. Issues content/detail/repositories retain their v113/v114/v115 floors.
 Background workspace creation is gated at
@@ -2042,3 +2044,5 @@ repeat around asynchronous work. The existing project trust revocation clears bo
 Pull-request review reads and prompt argument completion use `PULL_REQUEST_REVIEW_PROTOCOL_VERSION = 151`, above the existing fork CIDR settings floor v150; upstream v133 is already the fork image-reference floor. Filesystem reveal uses v152; ref-based skill/template previews use v152.
 
 Custom endpoint API selection uses v154; upstream v138 already belongs to user-level MCP servers on fork hosts. Older fork hosts receive the legacy Chat Completions payload.
+
+Opening a worktree file in its default application uses `FS_OPEN_EXTERNALLY_PROTOCOL_VERSION = 155`; upstream v140 already belongs to the subagent catalog on fork hosts.
