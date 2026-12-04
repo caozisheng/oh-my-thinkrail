@@ -2786,7 +2786,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 	subagentMaxConcurrent: DEFAULT_CONFIG.subagentMaxConcurrent,
 	settleIdleDays: DEFAULT_CONFIG.settleIdleDays,
 	projectsFolder: DEFAULT_CONFIG.projectsFolder,
-	jbcentralQuotaEnabled: DEFAULT_CONFIG.jbcentralQuotaEnabled,
+	createWorktreesFromRemote: DEFAULT_CONFIG.createWorktreesFromRemote,
 	jbcentralQuotaRefreshSeconds: DEFAULT_CONFIG.jbcentralQuotaRefreshSeconds,
 	terminalReplayKb: DEFAULT_CONFIG.terminalReplayKb,
 	terminalCopyOnSelect: CLIENT_PREFERENCE_DEFAULTS.terminalCopyOnSelect,
