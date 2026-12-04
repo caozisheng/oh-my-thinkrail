@@ -37,6 +37,7 @@ export type ValueConfigKey = Extract<
 	| "subagentMaxConcurrent"
 	| "jbcentralQuotaEnabled"
 	| "jbcentralQuotaRefreshSeconds"
+	| "settleIdleDays"
 	| "projectsFolder"
 	| "createWorktreesFromRemote"
 	| "locale"
