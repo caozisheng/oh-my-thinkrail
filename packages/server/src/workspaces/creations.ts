@@ -17,7 +17,6 @@ import {
 	gitAsync,
 	gitRunHook,
 	listRemotes,
-	nonInteractiveGitEnv,
 	remoteNameOf,
 	remoteRefOid,
 	remoteTrackingRef,
@@ -26,12 +25,12 @@ import {
 } from "../git";
 import { logger } from "../log";
 import {
-	type CreationOrigin,
 	dataDir,
 	loadWorkspaces,
+	type CreationOrigin,
 	type WorkspaceCreationRecord,
 } from "../persistence";
-import { getProjects } from "../projects";
+import { getConfig } from "../settings";
 import {
 	addCreation,
 	creationRecords,
@@ -197,6 +196,22 @@ async function ensureBaseFetched(project: Project, baseBranch: string, signal: A
 	return remoteTrackingRef(baseBranch, remotes) ?? baseBranch;
 }
 
+function currentCheckoutBase(project: Project): string {
+	const result = git(project.path, ["rev-parse", "--abbrev-ref", "HEAD"], {
+		action: "read the current branch",
+	});
+	return result.ok ? result.out : "HEAD";
+}
+
+async function resolveCreationBase(
+	project: Project,
+	baseBranch: string,
+	signal: AbortSignal,
+): Promise<string> {
+	if (!getConfig().createWorktreesFromRemote) return currentCheckoutBase(project);
+	return ensureBaseFetched(project, baseBranch, signal);
+}
+
 interface CleanupResult {
 	clean: boolean;
 	removed: boolean;
@@ -275,7 +290,7 @@ async function prepare(id: string, project: Project, signal: AbortSignal): Promi
 			},
 			{ emit: false },
 		);
-	const checkoutBase = await ensureBaseFetched(project, record.baseBranch, signal);
+	const checkoutBase = await resolveCreationBase(project, record.baseBranch, signal);
 	const baseOid =
 		resolveCommitOid(project.path, checkoutBase) ??
 		fail("WORKTREE_ADD_FAILED", `Could not resolve ${checkoutBase} to a commit`);

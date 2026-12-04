@@ -1276,9 +1276,9 @@ interface AppState {
 	notificationsEnabled: boolean;
 	subagentsEnabled: boolean;
 	disabledSubagents: string[];
-	subagentMaxConcurrent: number;
 	settleIdleDays: number | null;
 	projectsFolder: string;
+	createWorktreesFromRemote: boolean;
 	jbcentralQuotaEnabled: boolean;
 	jbcentralQuotaRefreshSeconds: number;
 	terminalReplayKb: number;
@@ -1769,6 +1769,10 @@ function configPatch(config: AppConfig) {
 		projectsFolder: isProjectsFolder(config.projectsFolder)
 			? config.projectsFolder
 			: DEFAULT_CONFIG.projectsFolder,
+		createWorktreesFromRemote:
+			typeof config.createWorktreesFromRemote === "boolean"
+				? config.createWorktreesFromRemote
+				: DEFAULT_CONFIG.createWorktreesFromRemote,
 		jbcentralQuotaEnabled: config.jbcentralQuotaEnabled ?? DEFAULT_CONFIG.jbcentralQuotaEnabled,
 		jbcentralQuotaRefreshSeconds:
 			config.jbcentralQuotaRefreshSeconds ?? DEFAULT_CONFIG.jbcentralQuotaRefreshSeconds,

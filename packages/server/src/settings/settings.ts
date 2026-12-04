@@ -75,6 +75,7 @@ const ACCEPTED_UPDATE_KEYS = {
 	jbcentralQuotaRefreshSeconds: true,
 	settleIdleDays: true,
 	projectsFolder: true,
+	createWorktreesFromRemote: true,
 	disabledSubagents: true,
 	disabledExtensions: true,
 	extensionSettings: true,
@@ -265,7 +266,7 @@ export function updateConfig(partial: AppConfigUpdate): AppConfig {
 		["onboardingDismissed", runtimeUpdate.onboardingDismissed],
 		["codeLigatures", runtimeUpdate.codeLigatures],
 		["otherAgentSkills", runtimeUpdate.otherAgentSkills],
-	] as const) {
+		["createWorktreesFromRemote", runtimeUpdate.createWorktreesFromRemote],
 		if (value !== undefined && typeof value !== "boolean") {
 			throw new Error(`${name} must be a boolean`);
 		}
