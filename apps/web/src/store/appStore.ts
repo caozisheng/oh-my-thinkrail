@@ -1275,6 +1275,7 @@ interface AppState {
 	analyticsConsentConfirmed: boolean;
 	notificationsEnabled: boolean;
 	subagentsEnabled: boolean;
+	subagentMaxConcurrent: number;
 	disabledSubagents: string[];
 	settleIdleDays: number | null;
 	projectsFolder: string;

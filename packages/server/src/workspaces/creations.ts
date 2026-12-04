@@ -25,9 +25,9 @@ import {
 } from "../git";
 import { logger } from "../log";
 import {
+	type CreationOrigin,
 	dataDir,
 	loadWorkspaces,
-	type CreationOrigin,
 	type WorkspaceCreationRecord,
 } from "../persistence";
 import { getConfig } from "../settings";
