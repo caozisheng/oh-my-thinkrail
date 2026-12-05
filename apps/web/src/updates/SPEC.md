@@ -38,10 +38,11 @@ available release; transfer progress becomes a distinct **Preparing update** pha
 **Install & Restart**. Closing Settings is the deferral action. Disabled/source native state exposes no section.
 The UI calls the packaged `canary` identity **nightly** without changing feed selection.
 
-Qualified Windows fork native updates automatically download and prepare. The same native UI presents
-transfer, preparation, readiness and errors; closing Settings defers installation. A fixed release-page
-fallback remains available. Release-note links route strict fork versions to the fork repository, while
-ordinary upstream version links retain their existing repository.
+Windows fork installer updates check GitHub Releases and expose the verified version in the same settings
+surface. The user starts download and installation with **Install update**; the installer runs after
+coordinated shutdown, with confirmation first when active work or terminals would be interrupted. A fixed
+release-page fallback remains available. Release-note links route strict fork versions to the fork
+repository, while ordinary upstream version links retain their existing repository.
 
 The optional host snapshot arrives through the versioned wire and is synchronized in the store. It remains
 visible through a temporary disconnect and the next welcome replaces or clears it. Current hosts expose
@@ -54,7 +55,7 @@ when it reports `disabled` it hands the slot to the fork advisory (below) — ne
 capability, the Updates settings section and affordance are absent. The topbar remains a path back to Settings
 throughout actionable native, fork, and host phases, not only after a package is ready.
 
-## Fork release advisory
+## Fork release updater
 
 The second native capability is the optional frozen `__THINKRAIL_FORK_UPDATES__` bridge
 ([[submodule-desktop-fork-update]]), read as its own source `"fork"` with the same subscribe-before-read and
@@ -63,12 +64,13 @@ native surface that reports `disabled` hands the slot to the fork, never to the 
 never show another's lifecycle. Resolving or disabled fork state shows nothing.
 
 The fork source is the working surface of a Windows fork build, where the Electrobun feed is empty. It
-presents current version, up-to-date and checking status, an explicit **Check again** action, and — when a
-release is available — the version plus **Open releases page**, which asks the desktop to open the fork's
-release page in the browser. Nothing is downloaded, verified or installed here: the user installs the next
-release manually. The topbar chip appears only while a release is available. Check failures are silent by
-design — the card's manual re-check is the retry path — so this source carries no error surface. Its strings
-live in `updates.fork.*`.
+presents current version, up-to-date and checking status, an explicit **Check again** action, and an
+**Install update** action when the exact installer asset is available. The desktop downloads the
+versioned Windows ZIP, verifies its GitHub SHA-256 before extraction, and launches setup after coordinated
+shutdown. If known agent work or terminal processes would be interrupted, the same confirmation surface
+used by native updates asks before dispatch. Download or handoff failures stay visible with a retry path;
+the fixed release-page link remains a secondary fallback. The topbar chip appears while a release is
+available or an install attempt needs attention. Its strings live in `updates.fork.*`.
 
 ## Settings section
 

@@ -706,20 +706,21 @@ creates its GBM buffers and paints the UI with the variable unset ([[electrobun-
 
 ## Auto-update policy
 
-Ordinary fork builds package an empty updater base URL until native Windows A→B qualification passes.
-The build-only `THINKRAIL_WINDOWS_UPDATE_QUALIFICATION=1` mode supplies the fixed fork GitHub feed for
-disposable Windows qualification artifacts. Only packaged stable Windows x64 may use that feed.
-Fork native offers require full-commit fast-forward ancestry and strict manifest identity checks;
-SHA identity alone never establishes order. [[module-ci-release]] owns publication and qualification.
-While native updates are disabled, [[submodule-desktop-fork-update]] supplies the existing manual
-release-page advisory. The two never overlap.
+Ordinary fork builds keep Electrobun's native updater feed empty. The Windows fork's in-app updater uses
+the versioned installer ZIP attached to the public Latest Release, verifies its SHA-256 from GitHub's
+asset metadata (or `SHA256SUMS`), and launches the setup executable after coordinated shutdown. It is
+limited to packaged stable Windows x64 and does not use the native feed qualification flag. Release
+publication and the installer/checksum contract belong to [[module-ci-release]]. The installer handoff
+belongs to [[submodule-desktop-fork-update]].
 
-Desktop updates check after window readiness and on a jittered six-hour schedule. Fork native updates
-automatically download and prepare once per offer; other native feeds retain explicit download.
-Installation always requires user action; closing Settings or quitting normally installs nothing.
-Same-version, downgrade and unproven-order manifests are ineligible.
+Desktop updates check after window readiness and on a jittered six-hour schedule. The fork installer
+downloads only after an explicit **Install update** action, verifies the GitHub release digest before
+launch, and requires that user action; checking alone never downloads or installs. Other native feeds
+retain their Electrobun update lifecycle. Closing Settings or quitting normally installs nothing.
+The fork installer rejects same-version and lower numeric base versions; for an equal base, a different
+fork commit identifies a published rebuild. Electrobun feeds keep their separate eligibility policy.
 
-Production checks are enabled only in packaged supported stable/canary applications whose stamped release
+Electrobun production checks are enabled only in packaged supported stable/canary applications whose stamped release
 metadata supplies a nonempty HTTPS updater base URL. That metadata is the sole feed authority; development
 and standard artifact-test seams expose no updater. Installations stay on their packaged channel, while the UI
 calls Electrobun's canary channel **nightly**. Release qualification belongs to [[module-ci-release]].
@@ -739,8 +740,8 @@ asynchronous `before-quit` veto before arming its replacement helper. The update
 idempotent host shutdown, waits for that first SDK call to settle, and then resumes `applyUpdate()` under the
 completed guard; ordinary completion still calls only `Utils.quit()`. A failed second handoff reports a
 native error and exits instead of leaving a serverless window. SDK replacement rollback is not
-application-health or user-data rollback. Existing installations without update code/feed identity require
-one manual bootstrap installation.
+application-health or user-data rollback. This Electrobun updater path is separate from the fork's
+GitHub-release installer updater.
 
 The swap is a directory rename, and Windows refuses to rename a directory while any live process's current
 directory is inside it. Before startup left the bundle (startup step 2), long-lived children inherited `app\bin`:

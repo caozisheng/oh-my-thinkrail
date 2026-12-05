@@ -26,6 +26,7 @@ export type DesktopRpc = {
 			restartToUpdate: { params: undefined; response: undefined };
 			dismissInstallResult: { params: undefined; response: undefined };
 			checkForkUpdate: { params: undefined; response: undefined };
+			installForkUpdate: { params: undefined; response: undefined };
 			openForkReleases: { params: undefined; response: undefined };
 			showNotification: { params: NativeNotificationInput; response: undefined };
 			readClipboard: { params: undefined; response: NativeClipboardContent };

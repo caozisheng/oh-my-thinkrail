@@ -76,6 +76,8 @@ test("starts disabled outside the enabled gate and never checks", async () => {
 		status: "disabled",
 		version: "0.2.0.aaaaaaaa",
 		availableVersion: null,
+		installerAvailable: false,
+		error: null,
 	});
 	expect(calls.latest).toBe(0);
 });
@@ -89,6 +91,8 @@ test("reports an available release, notifies once while unfocused and schedules 
 		status: "available",
 		version: "0.2.0.aaaaaaaa",
 		availableVersion: "0.3.0.bbbbbbbb",
+		installerAvailable: false,
+		error: null,
 	});
 	expect(notified).toEqual(["0.3.0.bbbbbbbb"]);
 	expect(advisory.values.lastNotifiedVersion).toBe("0.3.0.bbbbbbbb");
@@ -158,6 +162,8 @@ test("a failed or unparsable check is silent and keeps the surface idle", async 
 		status: "idle",
 		version: "0.2.0.aaaaaaaa",
 		availableVersion: null,
+		installerAvailable: false,
+		error: null,
 	});
 
 	const unparsable = harness({ answer: null });

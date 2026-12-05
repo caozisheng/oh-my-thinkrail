@@ -35,6 +35,8 @@ export type UpdatesController =
 			source: "fork";
 			state: ForkUpdateState;
 			checkNow(): void;
+			installUpdate(): void;
+			restartConfirmation?: { confirm(): void; cancel(): void } | null;
 			openReleases(): void;
 	  }
 	| {
@@ -68,7 +70,7 @@ export function getNativeUpdateBridge(value: unknown): NativeUpdateBridge | null
 }
 
 export function getForkUpdateBridge(value: unknown): ForkUpdateBridge | null {
-	return isBridge(value, ["getState", "checkNow", "openReleases", "subscribe"])
+	return isBridge(value, ["getState", "checkNow", "installUpdate", "openReleases", "subscribe"])
 		? (value as ForkUpdateBridge)
 		: null;
 }
@@ -258,6 +260,19 @@ export function useUpdates(hostUpdateRunner: HostUpdateRunner | null): UpdatesCo
 			checkNow: () => {
 				void forkBridge.checkNow().catch(() => {});
 			},
+			installUpdate: () => {
+				if (selectUpdateHasInterruptions(useAppStore.getState())) setRestartPending(true);
+				else void forkBridge.installUpdate().catch(() => {});
+			},
+			restartConfirmation: restartPending
+				? {
+						cancel: () => setRestartPending(false),
+						confirm: () => {
+							setRestartPending(false);
+							void forkBridge.installUpdate().catch(() => {});
+						},
+					}
+				: null,
 			openReleases: () => {
 				void forkBridge.openReleases().catch(() => {});
 			},

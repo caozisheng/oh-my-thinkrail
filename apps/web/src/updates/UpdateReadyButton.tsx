@@ -12,7 +12,8 @@ export function UpdateReadyButton({
 }) {
 	const t = useT();
 	if (updates.source === "fork") {
-		if (updates.state.status !== "available") return null;
+		if (!["available", "downloading", "installing", "failed"].includes(updates.state.status))
+			return null;
 		const availableVersion = updates.state.availableVersion;
 		return (
 			<Button

@@ -1,4 +1,5 @@
-import type { ForkUpdateBridge, ForkUpdateState, ForkUpdateStatus } from "@thinkrail/contracts";
+import type { ForkUpdateBridge, ForkUpdateState } from "@thinkrail/contracts";
+import { CodedError } from "@thinkrail/shared/codedError";
 import { desktopError } from "../errorReporting";
 import { type ForkUpdateAdvisoryStore, shouldNotify } from "./advisory";
 import { compareForkVersion, type ForkRelease, forkReleaseUrl } from "./release";
@@ -12,6 +13,10 @@ export interface ForkUpdateControllerDependencies {
 	enabled: boolean;
 	version: string;
 	latestRelease(): Promise<ForkRelease | null>;
+	downloadInstaller?(
+		release: ForkRelease,
+	): Promise<{ setupPath: string; stagingDirectory: string }>;
+	launchInstaller?(installer: { setupPath: string; stagingDirectory: string }): Promise<void>;
 	notify(version: string): void;
 	openExternal(url: string): void;
 	windowFocused?(): boolean;
@@ -41,16 +46,30 @@ export function createForkUpdateController(
 		status: dependencies.enabled ? "idle" : "disabled",
 		version: dependencies.version,
 		availableVersion: null,
+		installerAvailable: false,
+		error: null,
 	});
 	let cancelScheduled: CancelSchedule | undefined;
 	let checking = false;
+	let installing = false;
+	let offer: ForkRelease | null = null;
 	let started = false;
 	let disposed = false;
 
-	const publish = (patch: Partial<Pick<ForkUpdateState, "status" | "availableVersion">>): void => {
+	const publish = (
+		patch: Partial<
+			Pick<ForkUpdateState, "status" | "availableVersion" | "installerAvailable" | "error">
+		>,
+	): void => {
 		if (disposed) return;
 		const next = { ...state, ...patch };
-		if (next.status === state.status && next.availableVersion === state.availableVersion) return;
+		if (
+			next.status === state.status &&
+			next.availableVersion === state.availableVersion &&
+			next.installerAvailable === state.installerAvailable &&
+			next.error === state.error
+		)
+			return;
 		state = Object.freeze({ ...next, revision: state.revision + 1 });
 		for (const listener of listeners) {
 			try {
@@ -59,10 +78,6 @@ export function createForkUpdateController(
 				desktopError("forkUpdate", "fork update listener failed", error);
 			}
 		}
-	};
-
-	const setStatus = (status: ForkUpdateStatus): void => {
-		publish({ status });
 	};
 
 	const notifyIfDue = (version: string): void => {
@@ -87,11 +102,17 @@ export function createForkUpdateController(
 
 	const accept = (release: ForkRelease | null): void => {
 		if (release && compareForkVersion(state.version, release) === "newer") {
-			publish({ status: "available", availableVersion: release.version });
+			offer = release;
+			publish({
+				status: "available",
+				availableVersion: release.version,
+				installerAvailable: Boolean(release.installer),
+				error: null,
+			});
 			notifyIfDue(release.version);
 			return;
 		}
-		setStatus(state.availableVersion === null ? "idle" : "available");
+		publish({ status: state.availableVersion === null ? "idle" : "available", error: null });
 	};
 
 	const scheduleNextCheck = (): void => {
@@ -106,14 +127,15 @@ export function createForkUpdateController(
 	};
 
 	const runCheck = async (): Promise<void> => {
-		if (!dependencies.enabled || disposed || checking) return;
+		if (!dependencies.enabled || disposed || checking || installing) return;
 		checking = true;
-		setStatus("checking");
+		publish({ status: "checking", error: null });
 		try {
 			const release = await dependencies.latestRelease();
-			if (!disposed) accept(release);
+			if (!disposed && !installing) accept(release);
 		} catch {
-			if (!disposed) setStatus(state.availableVersion === null ? "idle" : "available");
+			if (!disposed && !installing)
+				publish({ status: state.availableVersion === null ? "idle" : "available" });
 		} finally {
 			checking = false;
 			scheduleNextCheck();
@@ -128,6 +150,45 @@ export function createForkUpdateController(
 			cancelScheduled = undefined;
 			started = true;
 			await runCheck();
+		},
+		installUpdate: async () => {
+			const candidate = offer;
+			if (
+				disposed ||
+				!dependencies.enabled ||
+				checking ||
+				installing ||
+				!candidate?.installer ||
+				!dependencies.downloadInstaller ||
+				!dependencies.launchInstaller
+			)
+				return;
+			installing = true;
+			publish({ status: "downloading", error: null });
+			void (async () => {
+				let installingSetup = false;
+				try {
+					const installer = await dependencies.downloadInstaller?.(candidate);
+					if (!installer || disposed) return;
+					installingSetup = true;
+					publish({ status: "installing" });
+					await dependencies.launchInstaller?.(installer);
+				} catch (error) {
+					if (!disposed) {
+						publish({ status: "failed", error: installingSetup ? "install" : "download" });
+					}
+					desktopError(
+						"forkUpdate",
+						"fork installer update failed",
+						new CodedError(
+							installingSetup ? "FORK_UPDATE_INSTALL_FAILED" : "FORK_UPDATE_DOWNLOAD_FAILED",
+							error instanceof Error ? error.message : String(error),
+						),
+					);
+				} finally {
+					installing = false;
+				}
+			})();
 		},
 		openReleases: async () => {
 			const version = state.availableVersion;

@@ -22,19 +22,37 @@ test("parses only strict fork release tags", () => {
 	}
 });
 
-test("ignores release assets and only reads the tag identity", () => {
+test("selects the exact Windows installer ZIP and validates its GitHub digest metadata", () => {
+	const digest = "a".repeat(64);
 	expect(
 		parseForkRelease({
 			tag_name: "v0.3.0.1a2b3c4d",
 			draft: false,
 			prerelease: false,
 			assets: [
-				{ name: "oh-my-thinkrail-0.3.0.1a2b3c4d-windows-x64.zip" },
+				{
+					name: "oh-my-thinkrail-0.3.0.1a2b3c4d-windows-x64.zip",
+					size: 1024,
+					digest: `sha256:${digest}`,
+				},
 				{ name: "thinkrail-linux-x64" },
 				{ name: "thinkrail-linux-arm64" },
 				{ name: "SHA256SUMS" },
 				{ name: "build-info.json" },
 			],
+		}),
+	).toEqual({
+		...release("0.3.0.1a2b3c4d"),
+		installer: {
+			file: "oh-my-thinkrail-0.3.0.1a2b3c4d-windows-x64.zip",
+			size: 1024,
+			digest,
+		},
+	});
+	expect(
+		parseForkRelease({
+			tag_name: "v0.3.0.1a2b3c4d",
+			assets: [{ name: "oh-my-thinkrail-0.3.0.1a2b3c4d-windows-x64.zip", size: 0 }],
 		}),
 	).toEqual(release("0.3.0.1a2b3c4d"));
 });

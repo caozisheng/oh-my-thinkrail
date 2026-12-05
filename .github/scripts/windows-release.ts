@@ -201,8 +201,8 @@ export function releaseNotes(metadata: Metadata): string {
 		"Also includes unsigned Linux CLI binaries thinkrail-linux-x64 and thinkrail-linux-arm64;",
 		"verify them against SHA256SUMS, install as ~/.local/bin/thinkrail and run `thinkrail --no-open`;",
 		"for a remote machine, keep the default localhost bind and reach it through `ssh -L 24242:127.0.0.1:24242`.",
-		"Automatic desktop updates are disabled. Packaged builds check this repository's latest Release at launch",
-		"and link here from Settings → Software updates; install subsequent releases manually.",
+		"Packaged Windows builds check this repository's latest Release at launch. Settings → Software updates",
+		"downloads and verifies the versioned Windows installer; choose Install update to run setup after ThinkRail closes.",
 		"Do not run `thinkrail update`: it reinstalls upstream JetBrains ThinkRail over this fork build.",
 		`Upstream ${metadata.upstreamTag} (${metadata.upstreamSha}); fork commit ${metadata.sha}.`,
 	].join(" ");

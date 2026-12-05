@@ -10,6 +10,7 @@ export interface ForkRelease {
 	version: string;
 	/** The validated tag published by the fork's release workflow. */
 	tag: string;
+	installer?: { file: string; size: number; digest: string | null };
 }
 
 interface ParsedVersion {
@@ -46,7 +47,32 @@ export function parseForkRelease(raw: unknown): ForkRelease | null {
 	const tagName: unknown = Reflect.get(raw, "tag_name");
 	if (draft === true || prerelease === true || typeof tagName !== "string") return null;
 	const version = tagName.replace(/^v/, "");
-	return FORK_VERSION_PATTERN.test(version) ? { version, tag: `v${version}` } : null;
+	if (!FORK_VERSION_PATTERN.test(version)) return null;
+	const assets: unknown = Reflect.get(raw, "assets");
+	const expectedFile = `oh-my-thinkrail-${version}-windows-x64.zip`;
+	const asset = Array.isArray(assets)
+		? assets.find((candidate) => {
+				if (typeof candidate !== "object" || candidate === null) return false;
+				return Reflect.get(candidate, "name") === expectedFile;
+			})
+		: undefined;
+	let installer: ForkRelease["installer"];
+	if (asset && typeof asset === "object") {
+		const size = Reflect.get(asset, "size");
+		const rawDigest = Reflect.get(asset, "digest");
+		const digest =
+			typeof rawDigest === "string" && /^sha256:[0-9a-f]{64}$/i.test(rawDigest)
+				? rawDigest.slice("sha256:".length).toLowerCase()
+				: null;
+		if (
+			typeof size === "number" &&
+			Number.isSafeInteger(size) &&
+			size > 0 &&
+			size <= 512 * 1024 * 1024
+		)
+			installer = { file: expectedFile, size, digest };
+	}
+	return { version, tag: `v${version}`, ...(installer ? { installer } : {}) };
 }
 
 /**

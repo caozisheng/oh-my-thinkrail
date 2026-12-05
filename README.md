@@ -258,13 +258,13 @@ change in that upstream release. Existing tags/releases are never overwritten.
 
 These are **unsigned, independent fork builds**, not JetBrains-signed distributions. Windows
 SmartScreen may warn. Extract the complete ZIP and keep the setup EXE beside its payload when running
-setup. Automatic desktop updates stay disabled; instead the packaged app checks this repository's
-latest Release at launch, notifies you once per new version, and Settings → Software updates links to
-the release page so you install subsequent releases manually. The desktop check only reads the release
-tag, so the added Linux CLI assets do not affect it. The native self-update implementation is gated
-until real Windows upgrade qualification passes. Qualified builds automatically download and prepare;
-you choose when to install and restart, with a warning before ending agents or terminals. Older builds
-need one manual installation over the existing app, without uninstalling first. Release builds
+setup. Packaged Windows builds check this repository's latest Release at launch and notify you once per
+new version. In Settings → Software updates, choose **Install update** to download the exact versioned
+installer ZIP, verify its SHA-256 against GitHub release metadata, then launch setup after ThinkRail
+closes. If agents or terminal processes would be interrupted, ThinkRail asks before starting. The release
+page remains available as a fallback. The desktop check selects its matching Windows installer asset, so
+the added Linux CLI assets do not affect it. Older installations need one manual installation of an
+update-capable build; later releases install through Settings. Release builds
 carry no upstream PostHog project key. Source-run privacy behavior is unchanged below.
 
 

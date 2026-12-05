@@ -61,18 +61,28 @@ export interface NativeUpdateBridge {
 	subscribe(listener: (state: NativeUpdateState) => void): () => void;
 }
 
-export type ForkUpdateStatus = "disabled" | "idle" | "checking" | "available";
+export type ForkUpdateStatus =
+	| "disabled"
+	| "idle"
+	| "checking"
+	| "available"
+	| "downloading"
+	| "installing"
+	| "failed";
 
 export interface ForkUpdateState {
 	revision: number;
 	status: ForkUpdateStatus;
 	version: string;
 	availableVersion: string | null;
+	installerAvailable: boolean;
+	error: "download" | "install" | null;
 }
 
 export interface ForkUpdateBridge {
 	getState(): Promise<ForkUpdateState>;
 	checkNow(): Promise<void>;
+	installUpdate(): Promise<void>;
 	openReleases(): Promise<void>;
 	subscribe(listener: (state: ForkUpdateState) => void): () => void;
 }
