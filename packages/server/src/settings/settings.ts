@@ -18,6 +18,7 @@ import {
 	isPullRequestFilter,
 	isQuestionPanelHeight,
 	isReviewAutoFixRounds,
+	isSettledRemovalDays,
 	isSettleIdleDays,
 	isSubagentMaxConcurrent,
 	isSystemThemePair,
@@ -25,6 +26,7 @@ import {
 	isTerminalWindowsShell,
 	isThemeMode,
 	isValidCidrRange,
+	isWorktreeDirectory,
 	type KeybindingOverrides,
 	LINE_WIDTH_COLUMNS,
 	type PullRequestFilter,
@@ -76,6 +78,8 @@ const ACCEPTED_UPDATE_KEYS = {
 	jbcentralQuotaEnabled: true,
 	jbcentralQuotaRefreshSeconds: true,
 	settleIdleDays: true,
+	worktreeDirectory: true,
+	settledRemovalDays: true,
 	projectsFolder: true,
 	createWorktreesFromRemote: true,
 	disabledSubagents: true,
@@ -105,6 +109,10 @@ function isHostProjectsFolder(value: unknown): value is string {
 	if (path === "~" || path.startsWith("~/")) return true;
 	if (path.startsWith("~\\")) return process.platform === "win32";
 	return isAbsolute(path);
+}
+
+function isHostWorktreeDirectory(value: unknown): value is string {
+	return isWorktreeDirectory(value) && isAbsolute(value.trim());
 }
 
 function assertUpdateShape(update: unknown): void {
@@ -314,6 +322,7 @@ export function updateConfig(partial: AppConfigUpdate): AppConfig {
 		throw new Error("analytics consent must include the sharing preference");
 	}
 	const {
+		worktreeDirectory,
 		defaultModel,
 		defaultEffort,
 		reviewModel,
@@ -411,6 +420,22 @@ export function updateConfig(partial: AppConfigUpdate): AppConfig {
 		throw new Error("settleIdleDays must be a whole number of days from 1 to 365, or null");
 	}
 	if (
+		runtimeUpdate.worktreeDirectory !== undefined &&
+		runtimeUpdate.worktreeDirectory !== null &&
+		!isHostWorktreeDirectory(runtimeUpdate.worktreeDirectory)
+	) {
+		throw new CodedError(
+			"WORKTREE_DIRECTORY_INVALID",
+			"worktreeDirectory must be an absolute host folder or null",
+		);
+	}
+	if (
+		runtimeUpdate.settledRemovalDays !== undefined &&
+		!isSettledRemovalDays(runtimeUpdate.settledRemovalDays)
+	) {
+		throw new Error("settledRemovalDays must be a whole number of days from 1 to 365, or null");
+	}
+	if (
 		runtimeUpdate.projectsFolder !== undefined &&
 		!isHostProjectsFolder(runtimeUpdate.projectsFolder)
 	) {
@@ -471,6 +496,9 @@ export function updateConfig(partial: AppConfigUpdate): AppConfig {
 					),
 				}),
 		...(nextDisabledPackages === undefined ? {} : { disabledPackages: nextDisabledPackages }),
+		...(worktreeDirectory !== undefined && worktreeDirectory !== null
+			? { worktreeDirectory: worktreeDirectory.trim() }
+			: {}),
 		...(nextKeybindings === undefined ? {} : { keybindings: nextKeybindings }),
 		...(pullRequestFiltersUpdate === undefined
 			? {}
@@ -484,6 +512,7 @@ export function updateConfig(partial: AppConfigUpdate): AppConfig {
 			? {}
 			: { projectsFolder: runtimeUpdate.projectsFolder.trim() }),
 	};
+	if (worktreeDirectory === null) delete next.worktreeDirectory;
 	if (defaultModel !== undefined) {
 		if (defaultModel === null) delete next.defaultModel;
 		else next.defaultModel = defaultModel;

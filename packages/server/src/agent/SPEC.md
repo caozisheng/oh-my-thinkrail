@@ -629,7 +629,10 @@ recovery; they are not the default execution path when the direct capability is 
     in the same pending set; `getSessionWorkspaceId(sessionId)` (the live session→workspace
     lookup the host's `set_title` handler keys on) and `getSessionAttribution(sessionId)` (the same, also for a
     session still preparing — the extension-UI publisher's scope, since `session_start` runs before
-    registration); `removeSession`/`disposeAllSessions`;
+    registration); **`hasBusySession(workspaceId)`** (true while a session
+    there is preparing, compacting, holding an admitted prompt's pre-flight or held reservation, working,
+    waiting for input, or holding queued messages — the host's
+    long-settled removal guard); `removeSession`/`disposeAllSessions`;
     **`archiveIssueWorkspaceSessions(workspaceId, cwd)`** (the Issue-only archive teardown: use the same close/admission, resource, child and live-session disposal barriers but retain pi transcript JSONL for Issue history; it never attaches the archived chat or restores commands), and **`removeWorkspaceSessions(workspaceId, cwd?)`** (the ordinary **archive teardown**: close session admission for
     the workspace before its first await, capture every registered parent, synchronously close its resource
     owners, and start parent abort/removal while concurrently draining preparations from the retired

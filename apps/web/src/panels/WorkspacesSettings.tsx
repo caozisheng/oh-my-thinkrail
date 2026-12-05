@@ -1,10 +1,15 @@
 import {
 	isProjectsFolder,
+	isWorktreeDirectory,
 	PROJECTS_FOLDER_PROTOCOL_VERSION,
+	SETTLED_REMOVAL_DAYS,
+	SETTLED_REMOVAL_PROTOCOL_VERSION,
 	WORKSPACE_SETTLE_PROTOCOL_VERSION,
+	WORKTREE_DIRECTORY_PROTOCOL_VERSION,
 } from "@thinkrail/contracts";
 import type { MessageKey } from "@thinkrail/locales";
 import { useT } from "@thinkrail/locales/react";
+import { Button } from "@thinkrail/ui/button";
 import { Switch } from "@thinkrail/ui/switch";
 import { cn } from "@thinkrail/ui/utils";
 import { useId, useState } from "react";
@@ -12,12 +17,14 @@ import {
 	SETTINGS_INPUT,
 	SETTINGS_ROWS,
 	SettingsChoice,
+	SettingsNumberField,
 	SettingsPage,
 	type SettingsReset,
 	SettingsRow,
 	useSettingsDraft,
 } from "@/settingsKit";
-import { useAppStore } from "@/store";
+import { toast, useAppStore } from "@/store";
+import { errorText, getTransport } from "@/transport";
 import { saveSettings } from "./saveSettings";
 import { useConfigReset } from "./settingDefaults";
 import { SETTING, settingProps } from "./settingsCatalog";
@@ -71,11 +78,29 @@ export interface ProjectsFolderField {
 	onCommit: (next: string) => Promise<boolean>;
 }
 
+export interface WorktreeDirectoryField {
+	value: string;
+	reset: SettingsReset;
+	onCommit: (next: string | null) => Promise<boolean>;
+	onPick: () => Promise<string | null>;
+}
+
+const PICK_TIMEOUT_MS = 30 * 60_000;
+
+export interface SettledRemovalField {
+	value: number | null;
+	reset: SettingsReset;
+	onCommit: (days: number) => Promise<boolean>;
+	onClear: () => Promise<boolean>;
+}
+
 export function WorkspacesSettings() {
 	const t = useT();
 	const settleIdleDays = useAppStore((s) => s.settleIdleDays);
+	const settledRemovalDays = useAppStore((s) => s.settledRemovalDays);
 	const projectsFolder = useAppStore((s) => s.projectsFolder);
 	const createWorktreesFromRemote = useAppStore((s) => s.createWorktreesFromRemote);
+	const worktreeDirectory = useAppStore((s) => s.worktreeDirectory);
 	const protocolVersion = useAppStore((s) => s.protocolVersion);
 	const reset = useConfigReset("settleIdleDays", "settings.workspaces.changeFailed");
 	const folderReset = useConfigReset(
@@ -86,14 +111,29 @@ export function WorkspacesSettings() {
 		"createWorktreesFromRemote",
 		"settings.workspaces.createFromRemote.changeFailed",
 	);
+	const directoryReset = useConfigReset(
+		"worktreeDirectory",
+		"settings.workspaces.worktreeDirectory.changeFailed",
+	);
+	const removalReset = useConfigReset(
+		"settledRemovalDays",
+		"settings.workspaces.removal.changeFailed",
+	);
+	const removalSupported =
+		protocolVersion !== null && protocolVersion >= SETTLED_REMOVAL_PROTOCOL_VERSION;
 	const folderSupported =
 		protocolVersion !== null && protocolVersion >= PROJECTS_FOLDER_PROTOCOL_VERSION;
+	const directorySupported =
+		protocolVersion !== null && protocolVersion >= WORKTREE_DIRECTORY_PROTOCOL_VERSION;
 
 	const select = (choice: IdleChoice) => {
 		const next = choice === "never" ? null : Number(choice);
 		if (next === settleIdleDays) return;
 		void saveSettings({ settleIdleDays: next }, t("settings.workspaces.changeFailed"));
 	};
+
+	const saveRemoval = (days: number | null) =>
+		saveSettings({ settledRemovalDays: days }, t("settings.workspaces.removal.changeFailed"));
 
 	return (
 		<WorkspacesSettingsView
@@ -110,6 +150,16 @@ export function WorkspacesSettings() {
 					);
 			}}
 			onSelect={select}
+			settledRemoval={
+				removalSupported
+					? {
+							value: settledRemovalDays,
+							reset: removalReset,
+							onCommit: saveRemoval,
+							onClear: () => saveRemoval(null),
+						}
+					: null
+			}
 			projectsFolder={
 				folderSupported
 					? {
@@ -122,6 +172,57 @@ export function WorkspacesSettings() {
 								),
 						}
 					: null
+			}
+			worktreeDirectory={
+				directorySupported
+					? {
+							value: worktreeDirectory ?? "",
+							reset: directoryReset,
+							onCommit: (next) =>
+								saveSettings(
+									{ worktreeDirectory: next },
+									t("settings.workspaces.worktreeDirectory.changeFailed"),
+								),
+							onPick: () =>
+								getTransport()
+									.request("dialog.selectDirectory", {}, { timeoutMs: PICK_TIMEOUT_MS })
+									.then(
+										({ path }) => path,
+										(error: unknown) => {
+											toast.error(
+												errorText(error),
+												t("settings.workspaces.worktreeDirectory.pickFailed"),
+											);
+											return null;
+										},
+									),
+						}
+					: null
+			}
+		/>
+	);
+}
+
+export function SettledRemovalRow({ value, reset, onCommit, onClear }: SettledRemovalField) {
+	const t = useT();
+	return (
+		<SettingsRow
+			{...settingProps(t, SETTING.settledRemoval)}
+			reset={reset}
+			control={
+				<SettingsNumberField
+					label={t("settings.workspaces.removal.daysInput")}
+					value={value}
+					min={SETTLED_REMOVAL_DAYS.min}
+					max={SETTLED_REMOVAL_DAYS.max}
+					placeholder={t("settings.workspaces.idle.neverLabel")}
+					unit={
+						value === null ? undefined : t("settings.workspaces.removal.daysUnit", { count: value })
+					}
+					testId="settled-removal-input"
+					onCommit={onCommit}
+					onClear={onClear}
+				/>
 			}
 		/>
 	);
@@ -164,6 +265,65 @@ function ProjectsFolderRow({ value, reset, onCommit }: ProjectsFolderField) {
 	);
 }
 
+function WorktreeDirectoryRow({ value, reset, onCommit, onPick }: WorktreeDirectoryField) {
+	const t = useT();
+	const errorId = useId();
+	const [picking, setPicking] = useState(false);
+	const { invalid, dirty, submit, inputProps } = useSettingsDraft({
+		saved: value,
+		isValid: (draft) => draft.trim() === "" || isWorktreeDirectory(draft),
+		normalize: (draft) => draft.trim(),
+		commit: (draft) => onCommit(draft.trim() || null),
+	});
+	const browse = () => {
+		setPicking(true);
+		void onPick()
+			.then((path) => {
+				if (path) submit(path);
+			})
+			.finally(() => setPicking(false));
+	};
+	return (
+		<SettingsRow
+			{...settingProps(t, SETTING.worktreeDirectory)}
+			reset={reset}
+			control={
+				<span className="flex flex-col items-end gap-2">
+					<span className="flex items-center gap-4">
+						<input
+							type="text"
+							spellCheck={false}
+							autoComplete="off"
+							{...inputProps}
+							aria-label={t(SETTING.worktreeDirectory.label)}
+							aria-describedby={invalid ? errorId : undefined}
+							placeholder={t("settings.workspaces.worktreeDirectory.placeholder")}
+							data-testid="worktree-directory-input"
+							data-setting-clean={dirty ? undefined : ""}
+							className={cn(SETTINGS_INPUT, "w-240")}
+						/>
+						<Button
+							variant="outline"
+							size="m"
+							tabIndex={0}
+							disabled={picking}
+							data-testid="worktree-directory-browse"
+							onClick={browse}
+						>
+							{t("settings.workspaces.worktreeDirectory.browse")}
+						</Button>
+					</span>
+					{invalid ? (
+						<span id={errorId} className="text-feedback-error tr-text-metadata">
+							{t("settings.workspaces.worktreeDirectory.invalid")}
+						</span>
+					) : null}
+				</span>
+			}
+		/>
+	);
+}
+
 export function WorkspacesSettingsView({
 	settleIdleDays,
 	createWorktreesFromRemote,
@@ -172,7 +332,9 @@ export function WorkspacesSettingsView({
 	createFromRemoteReset,
 	onCreateFromRemote,
 	onSelect,
+	settledRemoval,
 	projectsFolder,
+	worktreeDirectory,
 }: {
 	settleIdleDays: number | null;
 	createWorktreesFromRemote: boolean;
@@ -181,7 +343,9 @@ export function WorkspacesSettingsView({
 	createFromRemoteReset: SettingsReset;
 	onCreateFromRemote: (enabled: boolean) => void;
 	onSelect: (choice: IdleChoice) => void;
+	settledRemoval: SettledRemovalField | null;
 	projectsFolder: ProjectsFolderField | null;
+	worktreeDirectory: WorktreeDirectoryField | null;
 }) {
 	const t = useT();
 	const [pending, setPending] = useState<IdleChoice | null>(null);
@@ -232,7 +396,9 @@ export function WorkspacesSettingsView({
 						/>
 					}
 				/>
+				{settledRemoval ? <SettledRemovalRow {...settledRemoval} /> : null}
 				{projectsFolder ? <ProjectsFolderRow {...projectsFolder} /> : null}
+				{worktreeDirectory ? <WorktreeDirectoryRow {...worktreeDirectory} /> : null}
 			</div>
 		</SettingsPage>
 	);

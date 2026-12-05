@@ -94,6 +94,7 @@ import type {
 	SearchQueryResult,
 	SessionResources,
 	SessionStateRecord,
+	SettledRemovalResult,
 	SpecGraphSnapshot,
 	SubagentCatalogEntry,
 	SubagentCompletionDetails,
@@ -112,6 +113,7 @@ import type {
 	Workspace,
 	WorkspaceArtifactsSnapshot,
 	WorkspacePathMatch,
+	WorkspaceRemovalCheck,
 } from "./domain";
 import { isControlMessage, isDelegationRunDetails } from "./domain";
 import type {
@@ -202,7 +204,7 @@ export type TemplateReadLocation =
 	| { projectId: string; workspaceId?: never; baseRef?: string }
 	| { workspaceId?: never; projectId?: never; baseRef?: never };
 
-export const PROTOCOL_VERSION = 157;
+export const PROTOCOL_VERSION = 159;
 export const REVIEW_FIX_ROUNDS_SETTING_PROTOCOL_VERSION = 153;
 export const MATRIX_PROTOCOL_VERSION = 143;
 export const MATRIX_PRIVATE_NETWORK_PROTOCOL_VERSION = 144;
@@ -258,6 +260,8 @@ export const CUSTOM_ENDPOINT_API_PROTOCOL_VERSION = 154;
 export const TERMINAL_FONT_SIZE_PROTOCOL_VERSION = 157;
 export const TERMINAL_LINKS_PROTOCOL_VERSION = 156;
 export const REPEAT_HINT_PROTOCOL_VERSION = 155;
+export const SETTLED_REMOVAL_PROTOCOL_VERSION = 158;
+export const WORKTREE_DIRECTORY_PROTOCOL_VERSION = 159;
 export const FS_OPEN_EXTERNALLY_PROTOCOL_VERSION = 140;
 export const PR_COMPARE_BODY_PROTOCOL_VERSION = 139;
 export const PROJECTS_FOLDER_PROTOCOL_VERSION = 136;
@@ -576,6 +580,8 @@ export const WS_METHODS = {
 	chatContinuationStatus: "chat.continuationStatus",
 	workspaceSettle: "workspace.settle",
 	workspaceUnsettle: "workspace.unsettle",
+	workspaceRemovalCheck: "workspace.removalCheck",
+	workspaceRemoveSettled: "workspace.removeSettled",
 	workspaceMarkUnread: "workspace.markUnread",
 	workspaceMarkRead: "workspace.markRead",
 	workspaceWatchReady: "workspace.watchReady",
@@ -1305,6 +1311,11 @@ export interface WsMethodMap {
 	"workspace.setDiffBase": { params: { id: string; ref: string | null }; result: Workspace };
 	"workspace.settle": { params: { id: string }; result: Workspace };
 	"workspace.unsettle": { params: { id: string }; result: Workspace };
+	"workspace.removalCheck": { params: { ids: string[] }; result: WorkspaceRemovalCheck[] };
+	"workspace.removeSettled": {
+		params: { id: string; lastActiveAt?: number };
+		result: SettledRemovalResult;
+	};
 	"workspace.markUnread": { params: { id: string }; result: { record: SessionStateRecord | null } };
 	"workspace.markRead": { params: { id: string }; result: { records: SessionStateRecord[] } };
 	"workspace.watchReady": {
@@ -1973,6 +1984,7 @@ export type WsErrorCode =
 	| "WORKSPACE_PATH_TAKEN"
 	| "WORKSPACE_HAS_NESTED_WORKSPACES"
 	| "ISSUE_REPOSITORY_REFUSED"
+	| "WORKSPACE_REMOVING"
 	| "FILE_TOO_LARGE"
 	| "COPY_TOO_LARGE"
 	| "ENTRY_CHANGED"
@@ -1993,6 +2005,7 @@ export type WsErrorCode =
 	| "FRAME_TOO_LARGE"
 	| "KEYBINDINGS_INVALID"
 	| "PROJECTS_FOLDER_INVALID"
+	| "WORKTREE_DIRECTORY_INVALID"
 	| "PROJECT_NOT_REPOSITORY"
 	| "TEMPLATE_EXISTS"
 	| "SKILL_EXISTS"

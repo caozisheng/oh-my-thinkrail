@@ -110,6 +110,8 @@ push/MR/CI/merge delivery is not implemented.
 
 - **Isolated workspaces.** Open any git repo as a project and create `git worktree` workspaces from it, each with its own branch and working directory. Agents can then work in parallel without touching your original codebase; when they finish, merge the results you want to keep and delete the rest. Ask a chat to do something "in a side workspace" and the agent starts that workspace and its chat itself, then checks how its chats and pull requests are doing. That works for a repository you don't have yet, too: after you approve, the agent clones it into your projects folder (`~/thinkrail` by default) and opens it as a project, for example to fix a good first issue it found for you. You can also attach existing git worktrees or explicitly work in the project folder.
 
+  * Finished and dormant workspaces are settled when their pull request merges or closes, or after a quiet week, and return the moment you work in them again. If you set a number of days, ThinkRail also suggests removing the ones that stay settled that long; only clean, pushed workspaces are removed.
+
 Issue listing, confirmed stage reports and per-repository Draft PR/MR delivery are available on GitHub
 and GitLab with the same label transitions. Provider-specific approval receipts and merge remain outside
 this confirmation workflow. GitHub Enterprise Server and complete cross-machine handoffs remain project

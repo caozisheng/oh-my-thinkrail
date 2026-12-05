@@ -1228,6 +1228,35 @@ test("stored favorites and recents survive reload while malformed ones fall back
 	expect(getConfig().favoriteModels.map((m) => m.id)).toEqual(["ok"]);
 });
 
+test("the worktree directory is unset by default, takes a trimmed absolute folder, and clears with null", () => {
+	for (const stored of ["", "  ", "relative/worktrees", "~/worktrees", 7]) {
+		writeFileSync(join(dataDir, "config.json"), JSON.stringify({ worktreeDirectory: stored }));
+		resetConfigCache();
+		expect(getConfig().worktreeDirectory).toBeUndefined();
+	}
+
+	const before = getConfig();
+	for (const invalid of ["", " ", "../worktrees", "~/worktrees", 7 as unknown as string]) {
+		expect(() => updateConfig({ worktreeDirectory: invalid })).toThrow(
+			"worktreeDirectory must be an absolute host folder or null",
+		);
+	}
+	if (process.platform !== "win32") {
+		expect(() => updateConfig({ worktreeDirectory: "C:\\worktrees" })).toThrow(
+			"worktreeDirectory must be",
+		);
+	}
+	expect(getConfig()).toEqual(before);
+
+	const directory = join(dataDir, "nearby-worktrees");
+	expect(updateConfig({ worktreeDirectory: ` ${directory} ` }).worktreeDirectory).toBe(directory);
+	resetConfigCache();
+	expect(getConfig().worktreeDirectory).toBe(directory);
+	expect(updateConfig({ worktreeDirectory: null }).worktreeDirectory).toBeUndefined();
+	resetConfigCache();
+	expect(getConfig().worktreeDirectory).toBeUndefined();
+});
+
 test("the settle idle window defaults to 7 days, accepts null for never, and rejects fractions", () => {
 	expect(DEFAULT_CONFIG.settleIdleDays).toBe(7);
 	writeFileSync(join(dataDir, "config.json"), JSON.stringify({ settleIdleDays: "soon" }));
@@ -1245,6 +1274,22 @@ test("the settle idle window defaults to 7 days, accepts null for never, and rej
 	expect(updateConfig({ settleIdleDays: null }).settleIdleDays).toBeNull();
 	resetConfigCache();
 	expect(getConfig().settleIdleDays).toBeNull();
+});
+
+test("settled-removal suggestions are off by default and accept 1 to 365 days", () => {
+	expect(DEFAULT_CONFIG.settledRemovalDays).toBeNull();
+	writeFileSync(join(dataDir, "config.json"), JSON.stringify({ settledRemovalDays: "later" }));
+	resetConfigCache();
+	expect(getConfig().settledRemovalDays).toBeNull();
+
+	expect(() => updateConfig({ settledRemovalDays: 0 })).toThrow(
+		"settledRemovalDays must be a whole number of days from 1 to 365, or null",
+	);
+	expect(() => updateConfig({ settledRemovalDays: 366 })).toThrow("settledRemovalDays must be");
+	expect(updateConfig({ settledRemovalDays: 30 }).settledRemovalDays).toBe(30);
+	expect(updateConfig({ settledRemovalDays: 365 }).settledRemovalDays).toBe(365);
+	resetConfigCache();
+	expect(getConfig().settledRemovalDays).toBe(365);
 });
 
 test("the projects folder defaults to ~/thinkrail, is trimmed, and rejects blank or relative paths", () => {

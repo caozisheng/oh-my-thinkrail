@@ -3,8 +3,10 @@ import {
 	DEFAULT_CONFIG,
 	DEFAULT_PROJECTS_FOLDER,
 	isProjectsFolder,
+	isSettledRemovalDays,
 	isSettleIdleDays,
 	isSubagentMaxConcurrent,
+	isWorktreeDirectory,
 	RECENT_MODELS_LIMIT,
 	type ReviewFixDetails,
 	SEARCH_KINDS,
@@ -127,6 +129,7 @@ import {
 	SESSION_RENAME_PROTOCOL_VERSION,
 	SESSION_STATE_PROTOCOL_VERSION,
 	SESSION_TITLE_MAX_LENGTH,
+	SETTLED_REMOVAL_PROTOCOL_VERSION,
 	SPEC_SECTIONS_PROTOCOL_VERSION,
 	SPEECH_PROTOCOL_VERSION,
 	SUBAGENT_CATALOG_PROTOCOL_VERSION,
@@ -147,6 +150,7 @@ import {
 	WORKSPACE_PATH_RESOLVE_PROTOCOL_VERSION,
 	WORKSPACE_READ_STATE_PROTOCOL_VERSION,
 	WORKSPACE_SETTLE_PROTOCOL_VERSION,
+	WORKTREE_DIRECTORY_PROTOCOL_VERSION,
 	WS_CHANNELS,
 	WS_METHODS,
 	type WsErrorCode,
@@ -374,7 +378,9 @@ test("new upstream capabilities do not collide with existing fork feature floors
 	expect(REPEAT_HINT_PROTOCOL_VERSION).toBeGreaterThan(CUSTOM_ENDPOINT_API_PROTOCOL_VERSION);
 	expect(TERMINAL_LINKS_PROTOCOL_VERSION).toBeGreaterThan(REPEAT_HINT_PROTOCOL_VERSION);
 	expect(TERMINAL_FONT_SIZE_PROTOCOL_VERSION).toBeGreaterThan(TERMINAL_LINKS_PROTOCOL_VERSION);
-	expect(PROTOCOL_VERSION).toBe(157);
+	expect(SETTLED_REMOVAL_PROTOCOL_VERSION).toBeGreaterThan(TERMINAL_FONT_SIZE_PROTOCOL_VERSION);
+	expect(WORKTREE_DIRECTORY_PROTOCOL_VERSION).toBeGreaterThan(SETTLED_REMOVAL_PROTOCOL_VERSION);
+	expect(PROTOCOL_VERSION).toBe(159);
 });
 
 test("the project group home is pinned to v127", () => {
@@ -478,7 +484,7 @@ test("on-demand Issue repository joins are pinned to v126", () => {
 
 test("Issue workspace recovery is additive at v134 and validates frozen identity snapshots", () => {
 	expect(ISSUES_WORKSPACE_RECOVERY_PROTOCOL_VERSION).toBe(134);
-	expect(PROTOCOL_VERSION).toBe(157);
+	expect(PROTOCOL_VERSION).toBe(159);
 	expect(WS_METHODS.issuesImplementationRecovery).toBe("issues.implementationRecovery");
 	expect(WS_METHODS.issuesRecoverImplementation).toBe("issues.recoverImplementation");
 	const reference = {
@@ -629,7 +635,7 @@ test("the compare hand-off carries an omitted body from v139", () => {
 
 test("the terminal's own font size is pinned to v157", () => {
 	expect(TERMINAL_FONT_SIZE_PROTOCOL_VERSION).toBe(157);
-	expect(PROTOCOL_VERSION).toBe(157);
+	expect(PROTOCOL_VERSION).toBeGreaterThanOrEqual(157);
 	expect(DEFAULT_CONFIG.terminalFontSize).toBeNull();
 });
 
@@ -686,7 +692,7 @@ test("revealing a worktree entry in the OS file manager is pinned to v152", () =
 });
 
 test("base-branch skill and template previews are pinned to v152", () => {
-	expect(PROTOCOL_VERSION).toBe(157);
+	expect(PROTOCOL_VERSION).toBe(159);
 	expect(REF_RESOURCE_PREVIEW_PROTOCOL_VERSION).toBe(152);
 	expect(REF_RESOURCE_PREVIEW_PROTOCOL_VERSION).toBeGreaterThan(
 		PULL_REQUEST_REVIEW_PROTOCOL_VERSION,
@@ -721,11 +727,24 @@ test("the projects folder and open_project are pinned to v136", () => {
 });
 
 test("the automatic review fix-rounds setting is pinned to v153", () => {
-	expect(PROTOCOL_VERSION).toBe(157);
+	expect(PROTOCOL_VERSION).toBe(159);
 	expect(REVIEW_FIX_ROUNDS_SETTING_PROTOCOL_VERSION).toBe(153);
 	expect(REVIEW_FIX_ROUNDS_SETTING_PROTOCOL_VERSION).toBeGreaterThan(
 		REF_RESOURCE_PREVIEW_PROTOCOL_VERSION,
 	);
+});
+
+test("settled workspace removal is pinned to v158", () => {
+	expect(PROTOCOL_VERSION).toBeGreaterThanOrEqual(158);
+	expect(SETTLED_REMOVAL_PROTOCOL_VERSION).toBe(158);
+	expect(WS_METHODS.workspaceRemovalCheck).toBe("workspace.removalCheck");
+	expect(WS_METHODS.workspaceRemoveSettled).toBe("workspace.removeSettled");
+	expect(DEFAULT_CONFIG.settledRemovalDays).toBeNull();
+	expect(isSettledRemovalDays(null)).toBe(true);
+	for (const preset of [14, 30, 90, 365]) expect(isSettledRemovalDays(preset)).toBe(true);
+	expect(isSettledRemovalDays(0)).toBe(false);
+	expect(isSettledRemovalDays(366)).toBe(false);
+	expect(isSettledRemovalDays(1.5)).toBe(false);
 });
 
 test("the repeat hint is pinned to v155", () => {
@@ -736,6 +755,25 @@ test("the repeat hint is pinned to v155", () => {
 	expect(WS_METHODS.ruleAppend).toBe("rule.append");
 	expect(WS_METHODS.authoringTargets).toBe("authoring.targets");
 	expect(WS_METHODS.repeatHintReport).toBe("repeatHint.report");
+});
+
+test("the worktree directory setting is pinned to v159", () => {
+	expect(PROTOCOL_VERSION).toBe(159);
+	expect(WORKTREE_DIRECTORY_PROTOCOL_VERSION).toBe(159);
+	expect(DEFAULT_CONFIG.worktreeDirectory).toBeUndefined();
+	for (const absolute of [
+		"/srv/worktrees",
+		" /srv/worktrees ",
+		"C:\\wt",
+		"D:/wt",
+		"\\\\host\\share",
+	]) {
+		expect(isWorktreeDirectory(absolute)).toBe(true);
+	}
+	for (const other of ["", "  ", "wt", "./wt", "../wt", "~/wt", "~", "C:wt", "/a\0b", 42]) {
+		expect(isWorktreeDirectory(other)).toBe(false);
+	}
+	expect(isWorktreeDirectory(`/${"x".repeat(4096)}`)).toBe(false);
 });
 
 test("installed extensions are pinned to v146", () => {
@@ -766,7 +804,7 @@ test("find in files is pinned to v122", () => {
 });
 
 test("the question panel height setting is pinned to v124", () => {
-	expect(PROTOCOL_VERSION).toBe(157);
+	expect(PROTOCOL_VERSION).toBe(159);
 	expect(QUESTION_PANEL_PROTOCOL_VERSION).toBe(124);
 	expect(DEFAULT_CONFIG.questionPanelHeight).toBe(70);
 });
@@ -786,7 +824,7 @@ test("workspace path resolution is pinned to v132", () => {
 test("image references advance the merged fork protocol without reusing a floor", () => {
 	expect(IMAGE_REFS_PROTOCOL_VERSION).toBe(133);
 	expect(IMAGES_ROUTE).toBe("/images/");
-	expect(PROTOCOL_VERSION).toBe(157);
+	expect(PROTOCOL_VERSION).toBe(159);
 });
 
 test("extension editor text is pinned to v128", () => {
@@ -970,7 +1008,7 @@ test("custom server models take a targeted context window from v129, outside the
 
 test("custom server API selection is gated independently from the original endpoint editor", () => {
 	expect(CUSTOM_ENDPOINT_API_PROTOCOL_VERSION).toBe(154);
-	expect(PROTOCOL_VERSION).toBe(157);
+	expect(PROTOCOL_VERSION).toBe(159);
 	expect(CUSTOM_ENDPOINT_API_PROTOCOL_VERSION).toBeGreaterThan(
 		REVIEW_FIX_ROUNDS_SETTING_PROTOCOL_VERSION,
 	);
@@ -1183,7 +1221,7 @@ test("issues read RPCs are registered at v103", () => {
 
 test("complete Issue detail is pinned to v114", () => {
 	expect(ISSUES_DETAIL_PROTOCOL_VERSION).toBe(114);
-	expect(PROTOCOL_VERSION).toBe(157);
+	expect(PROTOCOL_VERSION).toBe(159);
 	expect(WS_METHODS.issuesDetail).toBe("issues.detail");
 	const detail: WsMethodMap["issues.detail"]["result"] = {
 		reference: {
@@ -1236,7 +1274,7 @@ test("the repository-address hint is registered at the v105 Issues auth floor", 
 });
 
 test("six closed Issue actions are registered at v104", () => {
-	expect(PROTOCOL_VERSION).toBe(157);
+	expect(PROTOCOL_VERSION).toBe(159);
 	expect(ISSUES_ACTIONS_PROTOCOL_VERSION).toBe(104);
 	expect(ISSUES_PROTOCOL_VERSION).toBe(103);
 	expect(WS_METHODS.issuesLaunchDesign).toBe("issues.launchDesign");
@@ -1249,7 +1287,7 @@ test("six closed Issue actions are registered at v104", () => {
 
 test("app-originated Issue approvals are registered at v106", () => {
 	expect(ISSUES_APPROVAL_PROTOCOL_VERSION).toBe(106);
-	expect(PROTOCOL_VERSION).toBe(157);
+	expect(PROTOCOL_VERSION).toBe(159);
 	expect(ISSUES_AUTH_PROTOCOL_VERSION).toBe(105);
 	expect(ISSUES_ACTIONS_PROTOCOL_VERSION).toBe(104);
 	expect(ISSUES_PROTOCOL_VERSION).toBe(103);
@@ -1274,7 +1312,7 @@ test("app-originated Issue approvals are registered at v106", () => {
 
 test("the approved-design read is registered at v107", () => {
 	expect(ISSUES_DESIGN_APPROVAL_PROTOCOL_VERSION).toBe(107);
-	expect(PROTOCOL_VERSION).toBe(157);
+	expect(PROTOCOL_VERSION).toBe(159);
 	expect(ISSUES_APPROVAL_PROTOCOL_VERSION).toBe(106);
 	expect(ISSUES_AUTH_PROTOCOL_VERSION).toBe(105);
 	expect(ISSUES_ACTIONS_PROTOCOL_VERSION).toBe(104);
@@ -1299,7 +1337,7 @@ test("the approved-design read is registered at v107", () => {
 
 test("the implementation start is registered at v108", () => {
 	expect(ISSUES_IMPLEMENTATION_PROTOCOL_VERSION).toBe(108);
-	expect(PROTOCOL_VERSION).toBe(157);
+	expect(PROTOCOL_VERSION).toBe(159);
 	expect(ISSUES_DESIGN_APPROVAL_PROTOCOL_VERSION).toBe(107);
 	expect(ISSUES_APPROVAL_PROTOCOL_VERSION).toBe(106);
 	expect(ISSUES_AUTH_PROTOCOL_VERSION).toBe(105);
@@ -1347,7 +1385,7 @@ test("GitHub Issues changes the wire contract at v110", () => {
 
 test("localized startup adds v109 methods without moving legacy floors", () => {
 	expect(ISSUES_SESSION_STARTUP_PROTOCOL_VERSION).toBe(109);
-	expect(PROTOCOL_VERSION).toBe(157);
+	expect(PROTOCOL_VERSION).toBe(159);
 	expect(ISSUES_ACTIONS_PROTOCOL_VERSION).toBe(104);
 	expect(ISSUES_IMPLEMENTATION_PROTOCOL_VERSION).toBe(108);
 	expect(WS_METHODS.issuesBeginDesign).toBe("issues.beginDesign");
@@ -1406,7 +1444,7 @@ test("boolean extension settings and CIDR settings have independent protocol flo
 	expect(EXTENSION_CIDR_SETTINGS_PROTOCOL_VERSION).toBeGreaterThan(
 		EXTENSION_SETTINGS_PROTOCOL_VERSION,
 	);
-	expect(PROTOCOL_VERSION).toBe(157);
+	expect(PROTOCOL_VERSION).toBe(159);
 	expect(DEFAULT_CONFIG.extensionSettings).toEqual({});
 });
 

@@ -26,8 +26,10 @@ import { openGroupWorkspace } from "../panels/groupWorkspace";
 import { NewWorkspaceDialog } from "../panels/NewWorkspaceDialog";
 import { ProjectGroupHome } from "../panels/ProjectGroupHome";
 import { SettingsDialog } from "../panels/SettingsDialog";
+import { SettledRemovalDialog } from "../panels/SettledRemovalDialog";
 import { SurveyInvitationDialog } from "../panels/SurveyInvitationDialog";
 import { SurveyWindow } from "../panels/SurveyWindow";
+import { useSettledRemovalNotice } from "../panels/settledRemovalNotice";
 import { Toaster } from "../panels/Toaster";
 import { useBranchStatus } from "../panels/useBranchStatus";
 import { useCreationChatHandoff, WorkspaceCreationView } from "../panels/WorkspaceCreation";
@@ -122,6 +124,7 @@ function ShellLayout() {
 	const t = useT();
 	useLocalLayoutState();
 	useAttentionNotifications();
+	useSettledRemovalNotice();
 	useContinuations();
 	const status = useAppStore((s) => s.status);
 	const analyticsConsentOpen = useAppStore(selectAnalyticsConsentPromptOpen);
@@ -427,6 +430,7 @@ function ShellLayout() {
 				<SurveyInvitationDialog />
 			)}
 			<SurveyWindow />
+			<SettledRemovalDialog />
 			<SearchPaletteHost
 				onNewWorkspace={(_projectId, initialPrompt) => openNewWork(initialPrompt)}
 				onReviewPullRequest={() => openNewWork(REVIEW_PULL_REQUEST_PROMPT)}

@@ -1850,6 +1850,10 @@ export interface AppConfig extends ThemePreference {
 	settleIdleDays: number | null;
 	/** When true, managed worktrees start from the latest fetched remote default branch; otherwise from the current checkout. */
 	createWorktreesFromRemote: boolean;
+	/** Absolute host folder new managed worktrees go into as `<root>/<project slug>/<branch>`; unset is `<dataDir>/worktrees`. */
+	worktreeDirectory?: string;
+	/** Days a workspace stays settled before the app suggests removing it; `null` = never suggest. */
+	settledRemovalDays: number | null;
 	/** Host folder new projects and clones go into by default; `~` is the host user's home. */
 	projectsFolder: string;
 	/** The first agent clone told the user about the projects folder; host-maintained, never client-written. */
@@ -2011,10 +2015,12 @@ export type AppConfigUpdate = Partial<
 		| "reviewModel"
 		| "reviewEffort"
 		| "recentModels"
+		| "worktreeDirectory"
 		| "pullRequestFilters"
 		| "projectsFolderNoticeShown"
 	>
 > & {
+	worktreeDirectory?: string | null;
 	/** Merged per project; `null` forgets a project's filter. */
 	pullRequestFilters?: Record<string, PullRequestFilter | null>;
 	defaultModel?: WireModel | null;
@@ -2102,14 +2108,23 @@ export const DEFAULT_PROJECTS_FOLDER = "~/thinkrail";
 export const PROJECTS_FOLDER_MAX_LENGTH = 4096;
 
 const PROJECTS_FOLDER_ROOTED = /^(?:~(?:$|[\\/])|\/|[A-Za-z]:[\\/]|\\\\)/;
+const WORKTREE_DIRECTORY_ABSOLUTE = /^(?:\/|[A-Za-z]:[\\/]|\\\\)/;
 
-export function isProjectsFolder(value: unknown): value is string {
+function isHostFolder(value: unknown, rooted: RegExp): value is string {
 	return (
 		typeof value === "string" &&
 		value.length <= PROJECTS_FOLDER_MAX_LENGTH &&
 		!value.includes("\0") &&
-		PROJECTS_FOLDER_ROOTED.test(value.trim())
+		rooted.test(value.trim())
 	);
+}
+
+export function isProjectsFolder(value: unknown): value is string {
+	return isHostFolder(value, PROJECTS_FOLDER_ROOTED);
+}
+
+export function isWorktreeDirectory(value: unknown): value is string {
+	return isHostFolder(value, WORKTREE_DIRECTORY_ABSOLUTE);
 }
 
 export function isSettleIdleDays(value: unknown): value is number | null {
@@ -2121,6 +2136,43 @@ export function isSettleIdleDays(value: unknown): value is number | null {
 			value <= SETTLE_IDLE_DAYS.max)
 	);
 }
+
+export const SETTLED_REMOVAL_DAYS = { min: 1, max: 365 } as const;
+
+export function isSettledRemovalDays(value: unknown): value is number | null {
+	return (
+		value === null ||
+		(typeof value === "number" &&
+			Number.isInteger(value) &&
+			value >= SETTLED_REMOVAL_DAYS.min &&
+			value <= SETTLED_REMOVAL_DAYS.max)
+	);
+}
+
+/**
+ * What would keep a settled workspace: uncommitted files, unpushed commits, an open review, and a
+ * checkout git cannot move aside (it holds an initialised submodule); `null` = no answer (unsafe).
+ */
+export interface WorkspaceRemovalCheck {
+	id: string;
+	dirty: number | null;
+	unpushed: number | null;
+	reviewOpen: boolean | null;
+	movable: boolean | null;
+}
+
+/** Why the host kept a settled workspace the user asked to remove. */
+export type SettledRemovalRefusal = "changed" | "running" | "unsafe";
+
+export type SettledRemovalResult =
+	| { removed: true }
+	| { removed: false; reason: SettledRemovalRefusal };
+
+/** The host's deadline for one slow git step, such as moving or deleting a worktree. */
+export const SLOW_GIT_TIMEOUT_MS = 5 * 60_000;
+
+/** The client's wait for one `workspace.removeSettled`: its checks plus up to three slow git steps. */
+export const SETTLED_REMOVAL_TIMEOUT_MS = 4 * SLOW_GIT_TIMEOUT_MS;
 
 export const SYSTEM_LOCALE_PREFERENCE = "system";
 
@@ -2347,6 +2399,7 @@ export const DEFAULT_CONFIG: AppConfig = {
 	jbcentralQuotaEnabled: true,
 	jbcentralQuotaRefreshSeconds: JBCENTRAL_QUOTA_REFRESH_SECONDS.default,
 	settleIdleDays: SETTLE_IDLE_DAYS.default,
+	settledRemovalDays: null,
 	projectsFolder: DEFAULT_PROJECTS_FOLDER,
 	createWorktreesFromRemote: true,
 	projectsFolderNoticeShown: false,

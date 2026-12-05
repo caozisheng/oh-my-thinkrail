@@ -161,6 +161,10 @@ these structural guards do not grant trust or enable an RPC by themselves.
   conversation asked of a chat — the client starts a new chat instead), **`CHAT_DELETING`** (a delete of
   this chat is running — wait for its `workspace.removed`, never start a sibling) and
   **`CHAT_DELETION_PENDING`** (a delete did not finish — offer Retry, nothing else),
+  **`WORKSPACE_REMOVING`** (a prompt, steer, follow-up or terminal write reached a workspace whose checkout
+  a `workspace.removeSettled` has staged — refused before dispatch, never queued, so the composer takes a
+  message back and a terminal says input is paused; input is accepted again if the removal restores the
+  checkout),
   `CONTINUATION_UNKNOWN` (`chat.continuationStatus` for an operation the host neither holds nor linked —
   a restart lost it mid-flight; the card offers Retry), `CONTINUATION_IN_FLIGHT` (`chat.continue` for
   another project while the chat is already being continued — the first gesture is never silently
@@ -644,7 +648,17 @@ Settings row against an older host. **`AppConfig.repeatHints`** (default `false`
   plus session state, never a wire field; **`WORKSPACE_SETTLE_PROTOCOL_VERSION`** (v78) pins the fields
   together with **`workspace.settle`** / **`workspace.unsettle`** (`{ id }` — Default rejected server-side;
   the response is the updated record and the `workspace.updated` push converges every client). Settling
-  never touches disk; `workspace.remove` stays the only teardown, one row at a time),
+  never touches disk; `workspace.remove` stays the unguarded teardown. **`SETTLED_REMOVAL_PROTOCOL_VERSION`**
+  (v158) adds **`workspace.removalCheck { ids }`** → `WorkspaceRemovalCheck[]` (per row, everything the
+  removal refuses on: uncommitted files `dirty` and unpushed commits `unpushed`, `reviewOpen` for an open
+  pull/merge request, and `movable`, `false` when git cannot move the checkout aside because it holds an
+  initialised submodule or is locked; each is `null` when the host could not answer, such as a review lookup with `gh`
+  missing or signed out) and **`workspace.removeSettled { id,
+  lastActiveAt? }`** → `SettledRemovalResult` (`{ removed: true }` or `{ removed: false, reason:
+  "changed" | "running" | "unsafe" }`), the host-rechecked removal behind the long-settled review, with
+  **`SLOW_GIT_TIMEOUT_MS`** (the host's deadline for one slow git step, which `server/git` re-exports) and
+  **`SETTLED_REMOVAL_TIMEOUT_MS`** (the client's wait for one `removeSettled`, derived from it — the host
+  SPEC owns the count)),
   **`OpenBranchReview`** (the review reference for the active branch: PR vs MR + number, plus an optional
   **`state`** — `"open" | "merged" | "closed"`, absent on a pre-v78 host and read as open — and
   **`changedAt`**, the ms time the provider merged or closed it; v88 adds lookup-only **`details`** for an
@@ -806,7 +820,7 @@ Settings row against an older host. **`AppConfig.repeatHints`** (default `false`
   is what lets a client tell "this host has no reviewer chat" from "this host is older" rather than inferring it;
   **`AppConfig`** (`{ theme, themeMode, systemThemePair?, analyticsEnabled, analyticsConsentConfirmed, terminalReplayKb,
   terminalWindowsShell, composerGrowthLimit, questionPanelHeight, chatLineWidth, fileLineWidth, chatLineWidthBounded,
-  fileLineWidthBounded, voiceInputEnabled, customLayoutPresets, defaultModel?, defaultEffort?, reviewModel?, reviewEffort?,
+  fileLineWidthBounded, voiceInputEnabled, customLayoutPresets, worktreeDirectory?, defaultModel?, defaultEffort?, reviewModel?, reviewEffort?,
   favoriteModels, recentModels, reviewAutoFix, reviewAutoFixRounds, agentReviewEnabled, subagentsEnabled, subagentMaxConcurrent,
   jbcentralQuotaEnabled, jbcentralQuotaRefreshSeconds, disabledExtensions, extensionSettings, otherAgentSkills,
   onboardingDismissed, interfaceFont, codeFont, codeFontSize, terminalFontSize, codeLigatures, fontWeightOffset,
@@ -857,6 +871,8 @@ Settings row against an older host. **`AppConfig.repeatHints`** (default `false`
   spawns queue — overridden only by `Workspace.subagentMaxConcurrentOverride`; **`settleIdleDays`** (default `7`, `null` = never; on the wire
   from `WORKSPACE_SETTLE_PROTOCOL_VERSION` = v78) is the idle window after which a quiet workspace settles
   into its project's shelf — a host-wide number because "how long is quiet" is a habit, not a project fact;
+  **`settledRemovalDays`** (default `null` = never, 1–365, `isSettledRemovalDays`; v158) is how long a row
+  stays settled before the client suggests reviewing it for removal — opt-in because removal deletes chats;
   **`projectsFolder`** (default **`DEFAULT_PROJECTS_FOLDER`** = `~/thinkrail`, `isProjectsFolder`: at most 4096
   characters without NUL that, trimmed, is rooted — `~`, `~/…`, `/…`, a drive `C:\…` or a UNC `\\…` — so
   every consumer can resolve it; stored trimmed; on the wire from
@@ -864,7 +880,12 @@ Settings row against an older host. **`AppConfig.repeatHints`** (default `false`
   clones start in — a malformed update is refused with **`PROJECTS_FOLDER_INVALID`** — and
   **`projectsFolderNoticeShown`** (default `false`) is the host-owned marker that the first agent clone told the
   user about it: like `recentModels` it is absent from `AppConfigUpdate` (the agent's `open_project`, which
-  refuses a host folder that is not a repository with **`PROJECT_NOT_REPOSITORY`**, sets it); `agentReviewEnabled` (default `false`, on the
+  refuses a host folder that is not a repository with **`PROJECT_NOT_REPOSITORY`**, sets it);
+  **`worktreeDirectory`** (optional; `isWorktreeDirectory`: the same length and NUL rules, but absolute only —
+  `/…`, `C:\…` or `\\…`, no `~`; stored trimmed; cleared with `null`; unset is `<dataDir>/worktrees`; on the
+  wire from **`WORKTREE_DIRECTORY_PROTOCOL_VERSION`** = v159, and a malformed update is refused with
+  **`WORKTREE_DIRECTORY_INVALID`**) is the root new managed worktrees go into as `<root>/<project slug>/<branch>`
+  — it never moves existing worktrees ([[submodule-server-workspaces]]); `agentReviewEnabled` (default `false`, on the
   wire from `AGENT_REVIEW_SETTING_PROTOCOL_VERSION` = v68) gates the worker's in-session `request_review`
   tool and applies live to open sessions — the Review button is independent (see [[submodule-server-host-plan-review]]); `reviewAutoFixRounds`
   (whole number in **`REVIEW_AUTO_FIX_ROUNDS`** = 1–10, default 3, validated by `isReviewAutoFixRounds`; on the wire from
@@ -1905,7 +1926,7 @@ shell panels need `domain` + `wsProtocol`; the `pi` types + `PiEvent` are the wi
 
 ## Current protocol and additive feature floors
 
-`PROTOCOL_VERSION = 157`. Host search uses `SEARCH_PROTOCOL_VERSION = 116` and local dictation uses
+`PROTOCOL_VERSION = 159`. Host search uses `SEARCH_PROTOCOL_VERSION = 116` and local dictation uses
 `SPEECH_PROTOCOL_VERSION = 117`; these fresh floors avoid advertising either feature on older fork
 hosts (through v115). Project groups use `PROJECT_GROUPS_PROTOCOL_VERSION = 125`, on-demand Issue joins v126 and the group home `PROJECT_GROUP_HOME_PROTOCOL_VERSION = 127` (below), allocated above upstream's v118–v124 floors. Issues content/detail/repositories retain their v113/v114/v115 floors.
 Background workspace creation is gated at
@@ -2070,7 +2091,7 @@ from generic unavailability; it authorizes no retry and adds no wire method or p
 
 ## Fork/upstream protocol reconciliation
 
-The merged host advertises v157. Chat file attachments use v142 rather than upstream v129, which is already the fork custom-model-context floor. Existing fork floors v103–v117 remain unchanged; upstream additions
+The merged host advertises v159. Chat file attachments use v142 rather than upstream v129, which is already the fork custom-model-context floor. Existing fork floors v103–v117 remain unchanged; upstream additions
 are allocated fresh floors to avoid advertising support on an older fork host: other-agent skills v118,
 projectless chats v119, continuations v120, cache-warming settings v121, text search v122, spec sections
 v123 and question panel height v124. The fork's project groups (v125), on-demand Issue repository
@@ -2108,6 +2129,6 @@ Pull-request review reads and prompt argument completion use `PULL_REQUEST_REVIE
 
 Custom endpoint API selection uses v154; upstream v138 already belongs to user-level MCP servers on fork hosts. Older fork hosts receive the legacy Chat Completions payload.
 
-The repeat hint uses v155, terminal path links v156 and independent terminal font sizing v157.
+The repeat hint uses v155, terminal path links v156 and independent terminal font sizing v157. Settled workspace removal uses v158 and the managed worktree directory setting uses v159; neither reuses Matrix or extension-query floors.
 These replace upstream floors v141?v143, already assigned to artifact outputs, attachments and Matrix
 on fork hosts. Existing fork capability floors remain unchanged.
