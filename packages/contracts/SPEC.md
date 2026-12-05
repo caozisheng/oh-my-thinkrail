@@ -310,9 +310,11 @@ these structural guards do not grant trust or enable an RPC by themselves.
   or deployment that supplies it. A feature's wire shape is shared by browser, desktop, and future clients.
   Separate type-only native client capabilities describe an optional shell-local bridge, not host WS
   methods: `NativeUpdateState` and `NativeUpdateBridge` carry update presentation and explicit local
-  actions; `ForkUpdateState` and `ForkUpdateBridge` carry the fork's GitHub release advisory — current and
-  available version plus a manual re-check and a request to open the release page — with no download,
-  install or feed authority at all; `NativeWindowState` and `NativeWindowControlsBridge` carry the
+  actions; `ForkUpdateState` and `ForkUpdateBridge` carry the fork's GitHub release update lifecycle —
+  current/available version, check/download/install status, installer availability, and explicit local
+  requests to download and launch the validated Windows setup or open the fixed release page. This is a
+  shell-local capability, not a host wire method or renderer-selected feed/path; `NativeWindowState` and
+  `NativeWindowControlsBridge` carry the
   maximized/fullscreen snapshot and
   the minimize / toggle-maximize / close actions a frameless native window delegates to HTML controls;
   `NativeQuitHint`, `NativeCommand`, and `NativeShortcutsBridge` push the confirmed-quit hint and forwarded

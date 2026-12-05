@@ -131,6 +131,7 @@ Object.defineProperty(globals, "__THINKRAIL_NATIVE_SHORTCUTS__", {
 const forkUpdateBridge: ForkUpdateBridge = Object.freeze({
 	getState: () => rpc.request.getForkUpdateState(),
 	checkNow: () => rpc.request.checkForkUpdate(),
+	installUpdate: () => rpc.request.installForkUpdate(),
 	openReleases: () => rpc.request.openForkReleases(),
 	subscribe: (listener: (state: ForkUpdateState) => void) => {
 		forkUpdateListeners.add(listener);

@@ -19,12 +19,35 @@ function forkStatusCopy(t: Translate, state: ForkUpdateState): { title: string; 
 		case "available":
 			return {
 				title: t("updates.fork.available.title", { version: state.availableVersion }),
-				detail: t("updates.fork.available.detail"),
+				detail: t(
+					state.installerAvailable
+						? "updates.fork.available.detail"
+						: "updates.fork.available.manualDetail",
+				),
 			};
 		case "checking":
 			return {
 				title: t("updates.fork.checking.title"),
 				detail: t("updates.fork.checking.detail"),
+			};
+		case "downloading":
+			return {
+				title: t("updates.fork.downloading.title"),
+				detail: t("updates.fork.downloading.detail"),
+			};
+		case "installing":
+			return {
+				title: t("updates.fork.installing.title"),
+				detail: t("updates.fork.installing.detail"),
+			};
+		case "failed":
+			return {
+				title: t("updates.fork.failed.title"),
+				detail: t(
+					state.error === "install"
+						? "updates.fork.failed.install"
+						: "updates.fork.failed.download",
+				),
 			};
 		default:
 			return {
@@ -38,7 +61,8 @@ export function ForkUpdateSettings({ updates }: ForkUpdateSettingsProps) {
 	const t = useT();
 	const state = updates.state;
 	const checking = state.status === "checking";
-	const available = state.status === "available";
+	const available = state.status === "available" || state.status === "failed";
+	const busy = ["checking", "downloading", "installing"].includes(state.status);
 	const copy = forkStatusCopy(t, state);
 
 	return (
@@ -80,9 +104,25 @@ export function ForkUpdateSettings({ updates }: ForkUpdateSettingsProps) {
 			</div>
 
 			<div className="flex flex-wrap justify-end gap-8">
-				{available ? (
+				{available && state.installerAvailable ? (
 					<Button
 						variant="primary"
+						size="l"
+						iconLeft={DownloadCloud}
+						data-testid="fork-update-install"
+						disabled={busy}
+						onClick={updates.installUpdate}
+					>
+						{t(
+							state.status === "failed"
+								? "updates.fork.action.retryInstall"
+								: "updates.fork.action.install",
+						)}
+					</Button>
+				) : null}
+				{available ? (
+					<Button
+						variant="outline"
 						size="l"
 						iconLeft={ExternalLink}
 						data-testid="fork-update-open-releases"
@@ -96,7 +136,7 @@ export function ForkUpdateSettings({ updates }: ForkUpdateSettingsProps) {
 					size="l"
 					iconLeft={Refresh}
 					data-testid="fork-update-check"
-					disabled={checking}
+					disabled={busy}
 					onClick={updates.checkNow}
 				>
 					{checking ? t("updates.fork.action.checking") : t("updates.fork.action.check")}

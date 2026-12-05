@@ -10,3 +10,4 @@ export {
 } from "./controller";
 export { forkUpdatesEnabled } from "./enablement";
 export { fetchLatestForkRelease } from "./releaseFetch";
+export { downloadForkInstaller, launchForkInstallerAfterExit } from "./windowsInstaller";

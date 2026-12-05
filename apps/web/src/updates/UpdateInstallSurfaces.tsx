@@ -23,6 +23,8 @@ function resultKey(result: NativeUpdateInstallResult): string {
 export function UpdateInstallSurfaces({ updates }: { updates: UpdatesController | null }) {
 	const t = useT();
 	const native = updates?.source === "native" ? updates : null;
+	const restartConfirmation =
+		updates && updates.source !== "host" ? updates.restartConfirmation : null;
 	const [details, setDetails] = useState<NativeUpdateInstallResult | null>(null);
 	const announced = useRef<string | null>(null);
 	const lastInstall = native?.state.lastInstall ?? null;
@@ -48,18 +50,16 @@ export function UpdateInstallSurfaces({ updates }: { updates: UpdatesController 
 		dismiss();
 	}, [installed, dismiss]);
 
-	if (!native) return null;
+	if (!native && !restartConfirmation) return null;
 	const failed =
-		!native.restartConfirmation && lastInstall && lastInstall.outcome !== "installed"
-			? lastInstall
-			: null;
+		!restartConfirmation && lastInstall && lastInstall.outcome !== "installed" ? lastInstall : null;
 	return (
 		<>
-			{native.restartConfirmation ? (
+			{restartConfirmation ? (
 				<Dialog
 					open
 					onOpenChange={(open) => {
-						if (!open) native.restartConfirmation?.cancel();
+						if (!open) restartConfirmation.cancel();
 					}}
 				>
 					<DialogContent data-testid="update-restart-confirmation">
@@ -68,18 +68,18 @@ export function UpdateInstallSurfaces({ updates }: { updates: UpdatesController 
 							<DialogDescription>{t("updates.confirm.interruptions")}</DialogDescription>
 						</DialogHeader>
 						<DialogFooter>
-							<Button variant="outline" onClick={native.restartConfirmation.cancel}>
+							<Button variant="outline" onClick={restartConfirmation.cancel}>
 								{t("common.cancel")}
 							</Button>
-							<Button onClick={native.restartConfirmation.confirm}>
+							<Button onClick={restartConfirmation.confirm}>
 								{t("updates.action.installRestart")}
 							</Button>
 						</DialogFooter>
 					</DialogContent>
 				</Dialog>
 			) : null}
-			<InstallDialog state={native.state} />
-			{failed ? (
+			{native ? <InstallDialog state={native.state} /> : null}
+			{native && failed ? (
 				<InstallFailedDialog
 					result={failed}
 					currentVersion={native.state.version}
@@ -92,7 +92,9 @@ export function UpdateInstallSurfaces({ updates }: { updates: UpdatesController 
 					onLater={native.dismissInstallResult}
 				/>
 			) : null}
-			{details ? <InstallDetailsDialog result={details} onClose={() => setDetails(null)} /> : null}
+			{native && details ? (
+				<InstallDetailsDialog result={details} onClose={() => setDetails(null)} />
+			) : null}
 		</>
 	);
 }

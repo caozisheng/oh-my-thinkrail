@@ -16,9 +16,9 @@ Electrobun's status callback. It projects the callback into available, transfer,
 installation phases, plus install steps and the post-relaunch result. Electrobun single-flights each SDK
 operation, while the controller keeps only the cross-operation sequencing needed to prevent overlaps.
 
-Qualified Windows x64 stable fork builds use this same controller with automatic download and a fork
-eligibility policy. The GitHub advisory remains the fallback while qualification is pending; it is disabled
-when native updates own the surface. There is no second transfer or installation state owner.
+The independent fork's Windows installer update belongs to [[submodule-desktop-fork-update]] and does not
+use this Electrobun controller. This controller remains the native updater for builds with a configured
+Electrobun feed.
 
 ## Boundary
 
@@ -47,7 +47,7 @@ installation. The UI must not claim cancellation while native work continues. Er
 operation, while a prepared package survives unrelated check failures. **Install & Restart** applies that package
 without re-fetching the feed; Electrobun's native helper owns final payload validation during handoff.
 
-## Windows fork feed
+## Windows fork native-feed qualification
 
 The packaged fork feed is exactly the repository's HTTPS `releases/latest/download` endpoint. Only
 Windows x64 stable can enable it, and source/artifact seams remain disabled. Before accepting an SDK

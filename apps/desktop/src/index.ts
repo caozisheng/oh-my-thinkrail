@@ -32,9 +32,11 @@ import { installExternalNavigation, windowNavigationRules } from "./externalNavi
 import {
 	createForkUpdateAdvisoryStore,
 	createForkUpdateController,
+	downloadForkInstaller,
 	FORK_UPDATE_ADVISORY_FILE,
 	fetchLatestForkRelease,
 	forkUpdatesEnabled,
+	launchForkInstallerAfterExit,
 } from "./forkUpdate";
 import { createKeyStateReader } from "./keyState";
 import { readNativeClipboard } from "./nativeClipboard";
@@ -311,6 +313,16 @@ async function start(): Promise<void> {
 			}),
 		version,
 		latestRelease: () => fetchLatestForkRelease(),
+		downloadInstaller: (release) => downloadForkInstaller(release),
+		launchInstaller: ({ setupPath, stagingDirectory }) =>
+			launchForkInstallerAfterExit(
+				{
+					setupPath,
+					stagingDirectory,
+					processId: Number(process.env.ELECTROBUN_LAUNCHER_PID) || process.pid,
+				},
+				() => quitCoordinator.quit(),
+			),
 		windowFocused: () => windowFocused,
 		advisory: createForkUpdateAdvisoryStore(join(userData, FORK_UPDATE_ADVISORY_FILE), (error) => {
 			desktopError("fork_update", "fork update advisory file failed", error);
@@ -441,6 +453,10 @@ async function start(): Promise<void> {
 				},
 				checkForkUpdate: async () => {
 					await forkUpdateController.checkNow();
+					return undefined;
+				},
+				installForkUpdate: async () => {
+					await forkUpdateController.installUpdate();
 					return undefined;
 				},
 				openForkReleases: async () => {

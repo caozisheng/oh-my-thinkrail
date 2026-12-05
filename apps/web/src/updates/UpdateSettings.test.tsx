@@ -358,6 +358,8 @@ function forkState(
 		status,
 		version: "0.3.0.aaaaaaaa",
 		availableVersion: null,
+		installerAvailable: status === "available",
+		error: null,
 		...overrides,
 	};
 }
@@ -367,6 +369,7 @@ function forkUpdates(state: ForkUpdateState, calls: string[] = []): UpdatesContr
 		source: "fork",
 		state,
 		checkNow: () => calls.push("checkNow"),
+		installUpdate: () => calls.push("installUpdate"),
 		openReleases: () => calls.push("openReleases"),
 	};
 }
@@ -383,12 +386,13 @@ test("an idle fork advisory offers a manual re-check and no install action", () 
 	expect(renderAffordance(forkUpdates(forkState("idle")))).toBe("");
 });
 
-test("an available fork release points at its release page and raises the topbar chip", () => {
+test("an available fork release offers in-app installation and a release-page fallback", () => {
 	const markup = render(
 		forkUpdates(forkState("available", { availableVersion: "0.3.1.bbbbbbbb" })),
 	);
 	expect(markup).toContain("ThinkRail 0.3.1.bbbbbbbb is available");
-	expect(markup).toContain("Download it from the GitHub releases page");
+	expect(markup).toContain("downloads and verifies the installer before opening setup");
+	expect(markup).toContain('data-testid="fork-update-install"');
 	expect(markup).toContain('data-testid="fork-update-open-releases"');
 	expect(markup).toContain("Open releases page");
 	expect(markup).toContain("Available: 0.3.1.bbbbbbbb");

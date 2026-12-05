@@ -52,6 +52,8 @@ function forkState(revision: number, status: ForkUpdateState["status"]): ForkUpd
 		status,
 		version: "0.3.0.aaaaaaaa",
 		availableVersion: status === "available" ? "0.3.1.bbbbbbbb" : null,
+		installerAvailable: status === "available",
+		error: null,
 	};
 }
 
@@ -59,6 +61,7 @@ function forkBridge(): ForkUpdateBridge {
 	return {
 		getState: async () => forkState(1, "idle"),
 		checkNow: async () => {},
+		installUpdate: async () => {},
 		openReleases: async () => {},
 		subscribe: () => () => {},
 	};
@@ -172,6 +175,7 @@ describe("native update shell subscription", () => {
 			{
 				getState: () => initial.promise,
 				checkNow: async () => {},
+				installUpdate: async () => {},
 				openReleases: async () => {},
 				subscribe: (listener) => {
 					push = listener;

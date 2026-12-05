@@ -388,18 +388,19 @@ content types. Entitlement extraction requests XML before plist parsing.
 
 ## Desktop updater qualification and publication
 
-The independent Windows fork collector also publishes `stable-win-x64-update.json` and its full native
-archive. The archive's basename includes its native hash; the manifest retains the SDK identity and
-adds the full fork commit used for runtime ancestry checks. Collection and publication both inspect
-the compressed archive's internal version metadata, required runtime files and safe member paths,
-then verify identity and SHA-256 records with the installer and CLI assets. Any missing/mismatched
-payload blocks Latest publication. These are unsigned assets; publication checksums do not imply
-runtime SHA-256 checking. Stable feed enablement remains pending a published Windows A→B qualification;
-`THINKRAIL_WINDOWS_UPDATE_QUALIFICATION=1` is build-only and reserved for disposable qualification builds.
-Before changing the default feed, record installed A/published B versions and archive SHA-256 values,
-automatic download and preparation, deferral, active-work cancellation/confirmation, restart and data
-preservation. Also qualify interrupted/corrupt transfers, invalid manifests, locked files, long-lived
-children, helper failure and durable result recovery. Local unit/SDK probes cannot satisfy this gate.
+The independent Windows fork collector publishes a versioned installer ZIP, `stable-win-x64-update.json`,
+and its full Electrobun archive. The installer ZIP is the public first-install package; the manifest/archive
+remain available for Electrobun native-updater qualification and are not consumed by the fork's in-app
+installer flow. Collection validates archive metadata, safe member paths, required runtime files, and
+SHA-256 records. Public Windows builds are unsigned and Windows SmartScreen may warn.
+
+The packaged fork's Windows stable updater reads the GitHub Latest Release API, selects only the exact
+versioned Windows installer ZIP, and verifies downloaded bytes against GitHub's asset `digest` or the
+release `SHA256SUMS` entry before extracting or launching setup. This follows the ordinary installer path;
+it does not require a signing service or enable Electrobun's native update feed. Existing installations need
+one manual installation of an update-capable build. Later builds can be downloaded and installed from
+Settings. The owner performs the initial A→B hands-on acceptance; this repository does not add a dedicated
+automated A→B test case or qualification workflow.
 
 Auto-update scope includes every current native desktop target in the matrix above. Canary qualification
 precedes stable; each target needs an observed installed-version A to version B upgrade before enablement.
