@@ -1,9 +1,12 @@
 import { afterEach, expect, test } from "bun:test";
+import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { InMemoryCredentialStore } from "@earendil-works/pi-ai";
+import { fauxAssistantMessage } from "@earendil-works/pi-ai/providers/faux";
 import type { ExtensionAPI, ExtensionToolContext } from "@earendil-works/pi-coding-agent";
-import { SettingsManager } from "@earendil-works/pi-coding-agent";
+import { ModelRuntime, SettingsManager } from "@earendil-works/pi-coding-agent";
 import { CodedError } from "@thinkrail/shared/codedError";
 import { Check } from "typebox/value";
 import { buildResourceLoader, childExtensionFactories } from "./extensions";
@@ -257,6 +260,127 @@ test("default, reset, and arbitrary host failures are static coded errors withou
 		"RESOURCE_UNAVAILABLE",
 		unavailable,
 	);
+});
+
+test("delivery identities survive JSON, provider HTTP serialization and tool argument round-trip", async () => {
+	const { host, calls } = fakeHost();
+	const snapshot = {
+		projectId: randomUUID(),
+		worktreeId: randomUUID(),
+		branch: `issue-92-${randomUUID()}`,
+		sha: "a".repeat(40),
+		tree: "b".repeat(40),
+		dirty: false,
+	};
+	const observed = { revision: 0, repositories: [], participating: [snapshot] };
+	host.prepareConfirmation = async (...args) => {
+		calls.push(args);
+		return observed;
+	};
+	setIssueToolHost(host);
+	const tool = createIssuePrepareConfirmationTool();
+	const input = { operationId: "read-identities", action: "read-delivery-state" as const };
+	const result = await tool.execute("read", input, undefined, undefined, ctx);
+	const content = result.content[0];
+	if (content?.type !== "text") throw new Error("Delivery state text is unavailable");
+	expect(content.text).toBe(JSON.stringify(observed));
+	expect(result.details).toEqual(observed);
+	const decoded = JSON.parse(content.text) as typeof observed;
+	const repository = decoded.participating[0];
+	if (!repository) throw new Error("Participating repository is unavailable");
+	const delivery = {
+		operationId: "deliver-identities",
+		projectId: repository.projectId,
+		title: "Deliver the current checkout",
+		body: "Exact repository identity",
+	};
+	host.runOperation = async (...args) => {
+		calls.push(args);
+		return { created: true };
+	};
+	await createIssueRunOperationTool().execute("deliver", delivery, undefined, undefined, ctx);
+	expect(calls).toEqual([
+		["own-session", input],
+		["own-session", { ...delivery, projectId: snapshot.projectId }],
+	]);
+	const runtime = await ModelRuntime.create({
+		modelsPath: null,
+		credentials: new InMemoryCredentialStore(),
+		allowModelNetwork: false,
+	});
+	runtime.registerProvider("identity-fixture", {
+		api: "openai-completions",
+		baseUrl: "https://identity.test/v1",
+		apiKey: "fixture-key",
+		models: [
+			{
+				id: "identity-fixture",
+				name: "Identity fixture",
+				reasoning: false,
+				input: ["text"],
+				contextWindow: 8192,
+				maxTokens: 256,
+				cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+			},
+		],
+	});
+	const model = runtime.getModel("identity-fixture", "identity-fixture");
+	if (!model) throw new Error("Fixture model unavailable");
+	const assistant = {
+		...fauxAssistantMessage([{ type: "toolCall", id: "read", name: tool.name, arguments: input }]),
+		api: model.api,
+		provider: model.provider,
+		model: model.id,
+	};
+	let sent: unknown;
+	const response = await runtime.completeSimple(
+		model,
+		{
+			messages: [
+				assistant,
+				{
+					role: "toolResult",
+					toolCallId: "read",
+					toolName: tool.name,
+					content: result.content,
+					isError: false,
+					timestamp: Date.now(),
+				},
+			],
+		},
+		{
+			maxRetries: 0,
+			fetch: Object.assign(
+				async (_url: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
+					if (typeof init?.body !== "string") throw new Error("Provider body unavailable");
+					sent = JSON.parse(init.body);
+					const chunk = {
+						id: "identity-response",
+						choices: [{ index: 0, delta: { content: "ok" }, finish_reason: "stop" }],
+					};
+					return new Response(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`, {
+						headers: { "Content-Type": "text/event-stream" },
+					});
+				},
+				{ preconnect: globalThis.fetch.preconnect },
+			),
+		},
+	);
+	expect(response.stopReason).toBe("stop");
+	expect(sent).toMatchObject({
+		messages: expect.arrayContaining([
+			{ role: "tool", tool_call_id: "read", content: JSON.stringify(observed) },
+		]),
+	});
+});
+
+test("branch tool references can exceed the raw branch length limit without widening literal inputs", () => {
+	const input = { operationId: "target", targetBranch: "x".repeat(257) };
+	const schema = createIssuePrepareConfirmationTool().parameters;
+	expect(Check(schema, input)).toBe(false);
+	const reference = `ir_${Buffer.from(`${"x".repeat(220)}${randomUUID()}`).toString("hex")}`;
+	expect(Check(schema, { ...input, targetBranch: reference })).toBe(true);
+	expect(Check(schema, { ...input, targetBranch: `ir_${"g".repeat(257)}` })).toBe(false);
 });
 
 test("confirmation preparation supports read-only inspection and passes it to the host", async () => {

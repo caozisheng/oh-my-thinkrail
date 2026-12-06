@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { CodedError } from "@thinkrail/shared/codedError";
 
 const maxSnapshotBytes = 128 * 1024;
@@ -266,7 +266,7 @@ export function createIssueContinuations(options: IssueContinuationOptions) {
 				"RESOURCE_UNAVAILABLE",
 				"Issue continuation capacity reached. Wait for existing cards to expire or finish.",
 			);
-		const continuationId = `${phase}.${randomUUID()}`;
+		const continuationId = `${phase}.${randomBytes(16).toString("hex")}`;
 		const refusal = reason(error);
 		if (!refusal) throw nonRetryableError(error);
 		const scope =
