@@ -46,9 +46,14 @@ resolution, failure is a rejection, and the whole recovery surface collapses int
 - **The reviewer uses the host's new-chat defaults with the repository's reviewer profile.** `runReview`
   resolves the child's model as the pinned `reviewModel`, else `resolveNewChatModel({})`: AppConfig's
   `defaultModel`, falling back to pi's `settings.json` default, then the preferred available model (or no model when none are available) — never
-  the worker's silently inherited model. The reviewer's **effort** resolves the same way: the pinned
-  `reviewEffort`, else AppConfig's `defaultEffort`, falling back to `medium`; the resolver clamps it for
-  the selected model when one is available. `runReview` passes `thinkingLevel` **unconditionally** — an
+  the worker's silently inherited model. If the worker predates a runtime change and its retained
+  generation lacks that model, delegation resolves the same provider/id through the current runtime;
+  models still present in the worker's generation retain it. A model missing from both fails explicitly,
+  never by switching models (issue #175). The reviewer's **effort** resolves the same way: the pinned
+  `reviewEffort`, else AppConfig's `defaultEffort`, falling back to `medium`; pi clamps it for the
+  actual reviewer model during child assembly. A pinned model bypasses new-chat default resolution:
+  the parent's retained generation can still serve it when the current global catalog cannot.
+  `runReview` passes `thinkingLevel` **unconditionally** — an
   omitted level makes pi-delegation inherit the parent worker's effort, so an unset setting would silently
   run the reviewer at the worker's effort instead of the default. `runReviewSubagent` spawns the child
   with `contextFiles: true` and `extensions: true`, and `REVIEWER_TOOLS` carries `spec_search`/`spec_grep`/

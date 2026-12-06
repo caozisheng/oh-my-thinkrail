@@ -474,12 +474,14 @@ async function runReview(
 	runSubagent: ReviewRunner,
 ): Promise<PlanReviewResult> {
 	const cfg = getConfig();
-	// Pinned reviewer model + effort, else the host's new-chat defaults — never the worker's silently
-	// inherited model or effort. `thinkingLevel` is passed unconditionally so pi-delegation cannot fall
-	// back to the parent worker's effort when reviewEffort is unset. See planReview.SPEC.md.
-	const def = await resolveNewChatModel({});
-	const model = cfg.reviewModel ?? def.model;
-	const thinkingLevel = cfg.reviewEffort ?? def.thinkingLevel;
+	const { model, thinkingLevel } = cfg.reviewModel
+		? {
+				model: cfg.reviewModel,
+				thinkingLevel: cfg.reviewEffort ?? cfg.defaultEffort ?? "medium",
+			}
+		: await resolveNewChatModel({
+				...(cfg.reviewEffort ? { thinkingLevel: cfg.reviewEffort } : {}),
+			});
 	const run = await runSubagent(
 		params.workspaceId,
 		params.sessionId,

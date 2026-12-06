@@ -1036,9 +1036,12 @@ recovery; they are not the default execution path when the direct capability is 
     the host knows — the delegation root under the data dir (`<dataDir>/delegation`),
     `scope = workspaceId`, and the manager's `liveParentContext` projection (`ParentContext`, core
     decision #23), including the exact `ModelRuntime` retained by that parent session. Existing
-    parents and their children therefore stay on their runtime generation across a Central change,
-    while parents created afterward project the new generation. The host-wide `getPiRuntime` resolver
-    is passed as the core's dynamic fallback rather than captured at service creation. One
+    parents and children inheriting their model therefore stay on their runtime generation across a
+    Central change, while parents created afterward project the new generation. An explicit child model missing from
+    the parent's generation can resolve the same provider/id through the current generation; a model
+    present in the parent's generation still uses it. No parent state or registration is rewritten.
+    The host-wide `getPiRuntime` resolver is passed as the core's dynamic fallback rather than
+    captured at service creation. One
     `DelegationService` per workspace is cached (`delegationServiceFor`, synchronous — nothing awaits
     at bind time). A parented run's spend is appended to the live parent as pi `usage` entries
     (`kind: "subagent"`, `note` = child session id; only the cost total is known), each publishing
