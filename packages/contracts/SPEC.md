@@ -316,7 +316,9 @@ these structural guards do not grant trust or enable an RPC by themselves.
   methods: `NativeUpdateState` and `NativeUpdateBridge` carry update presentation and explicit local
   actions; `ForkUpdateState` and `ForkUpdateBridge` carry the fork's GitHub release update lifecycle —
   current/available version, check/download/install status, installer availability, and explicit local
-  requests to download and launch the validated Windows setup or open the fixed release page. This is a
+  requests to download and launch the validated Windows setup or open the fixed release page. Snapshots
+  may include closed `failure` reasons (timeout, network, checksum, storage, extraction), never raw
+  diagnostics or local paths. The bridge remains a
   shell-local capability, not a host wire method or renderer-selected feed/path; `NativeWindowState` and
   `NativeWindowControlsBridge` carry the
   maximized/fullscreen snapshot and

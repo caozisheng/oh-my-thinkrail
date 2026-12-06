@@ -2,6 +2,7 @@ import type { ForkUpdateBridge, ForkUpdateState } from "@thinkrail/contracts";
 import { CodedError } from "@thinkrail/shared/codedError";
 import { desktopError } from "../errorReporting";
 import { type ForkUpdateAdvisoryStore, shouldNotify } from "./advisory";
+import { ForkInstallerError } from "./download";
 import { compareForkVersion, type ForkRelease, forkReleaseUrl } from "./release";
 
 const AUTO_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
@@ -58,7 +59,10 @@ export function createForkUpdateController(
 
 	const publish = (
 		patch: Partial<
-			Pick<ForkUpdateState, "status" | "availableVersion" | "installerAvailable" | "error">
+			Pick<
+				ForkUpdateState,
+				"status" | "availableVersion" | "installerAvailable" | "error" | "failure"
+			>
 		>,
 	): void => {
 		if (disposed) return;
@@ -67,6 +71,7 @@ export function createForkUpdateController(
 			next.status === state.status &&
 			next.availableVersion === state.availableVersion &&
 			next.installerAvailable === state.installerAvailable &&
+			next.failure === state.failure &&
 			next.error === state.error
 		)
 			return;
@@ -108,11 +113,16 @@ export function createForkUpdateController(
 				availableVersion: release.version,
 				installerAvailable: Boolean(release.installer),
 				error: null,
+				...(state.failure ? { failure: null } : {}),
 			});
 			notifyIfDue(release.version);
 			return;
 		}
-		publish({ status: state.availableVersion === null ? "idle" : "available", error: null });
+		publish({
+			status: state.availableVersion === null ? "idle" : "available",
+			error: null,
+			...(state.failure ? { failure: null } : {}),
+		});
 	};
 
 	const scheduleNextCheck = (): void => {
@@ -164,7 +174,7 @@ export function createForkUpdateController(
 			)
 				return;
 			installing = true;
-			publish({ status: "downloading", error: null });
+			publish({ status: "downloading", error: null, failure: null });
 			void (async () => {
 				let installingSetup = false;
 				try {
@@ -175,15 +185,21 @@ export function createForkUpdateController(
 					await dependencies.launchInstaller?.(installer);
 				} catch (error) {
 					if (!disposed) {
-						publish({ status: "failed", error: installingSetup ? "install" : "download" });
+						publish({
+							status: "failed",
+							error: installingSetup ? "install" : "download",
+							failure: error instanceof ForkInstallerError ? error.reason : null,
+						});
 					}
 					desktopError(
 						"forkUpdate",
 						"fork installer update failed",
-						new CodedError(
-							installingSetup ? "FORK_UPDATE_INSTALL_FAILED" : "FORK_UPDATE_DOWNLOAD_FAILED",
-							error instanceof Error ? error.message : String(error),
-						),
+						error instanceof ForkInstallerError
+							? error
+							: new CodedError(
+									installingSetup ? "FORK_UPDATE_INSTALL_FAILED" : "FORK_UPDATE_DOWNLOAD_FAILED",
+									error instanceof Error ? error.message : String(error),
+								),
 					);
 				} finally {
 					installing = false;

@@ -14,6 +14,14 @@ interface ForkUpdateSettingsProps {
 
 type Translate = ReturnType<typeof useT>;
 
+const FAILURE_COPY = {
+	timeout: "updates.fork.failed.timeout",
+	network: "updates.fork.failed.network",
+	checksum: "updates.fork.failed.checksum",
+	storage: "updates.fork.failed.storage",
+	extract: "updates.fork.failed.extract",
+} as const;
+
 function forkStatusCopy(t: Translate, state: ForkUpdateState): { title: string; detail: string } {
 	switch (state.status) {
 		case "available":
@@ -43,11 +51,13 @@ function forkStatusCopy(t: Translate, state: ForkUpdateState): { title: string; 
 		case "failed":
 			return {
 				title: t("updates.fork.failed.title"),
-				detail: t(
-					state.error === "install"
-						? "updates.fork.failed.install"
-						: "updates.fork.failed.download",
-				),
+				detail: state.failure
+					? t(FAILURE_COPY[state.failure])
+					: t(
+							state.error === "install"
+								? "updates.fork.failed.install"
+								: "updates.fork.failed.download",
+						),
 			};
 		default:
 			return {

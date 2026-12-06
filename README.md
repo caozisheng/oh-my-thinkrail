@@ -265,6 +265,8 @@ setup. Packaged Windows builds check this repository's latest Release at launch 
 new version. In Settings → Software updates, choose **Install update** to download the exact versioned
 installer ZIP, verify its SHA-256 against GitHub release metadata, then launch setup after ThinkRail
 closes. If agents or terminal processes would be interrupted, ThinkRail asks before starting. The release
+download retries stalled connections and can fall back to fixed GitHub mirrors when the checksum came
+directly from GitHub's asset metadata; each downloaded package still has to match that checksum. The release
 page remains available as a fallback. The desktop check selects its matching Windows installer asset, so
 the added Linux CLI assets do not affect it. Older installations need one manual installation of an
 update-capable build; later releases install through Settings. Release builds

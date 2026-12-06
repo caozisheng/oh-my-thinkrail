@@ -77,6 +77,7 @@ export interface ForkUpdateState {
 	availableVersion: string | null;
 	installerAvailable: boolean;
 	error: "download" | "install" | null;
+	failure?: "timeout" | "network" | "checksum" | "storage" | "extract" | null;
 }
 
 export interface ForkUpdateBridge {

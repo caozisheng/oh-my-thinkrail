@@ -3,95 +3,111 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { mkdir, open, rename, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import {
+	ForkInstallerError,
+	type InstallerFetch,
+	installerDownloadSources,
+	retryableTransfer,
+	transferInstallerAsset,
+} from "./download";
 import type { ForkRelease } from "./release";
 
 const MAX_DOWNLOAD_BYTES = 512 * 1024 * 1024;
-const REQUEST_TIMEOUT_MS = 5 * 60 * 1000;
 const RELEASE_DOWNLOADS = "https://github.com/caozisheng/oh-my-thinkrail/releases/download";
-
-type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
 function assetUrl(release: ForkRelease, file: string): string {
 	return `${RELEASE_DOWNLOADS}/${encodeURIComponent(release.tag)}/${encodeURIComponent(file)}`;
 }
 
-async function fetchSha256(release: ForkRelease, fetcher: Fetch): Promise<string> {
+async function fetchSha256(release: ForkRelease, fetcher: InstallerFetch): Promise<string> {
 	if (release.installer?.digest) return release.installer.digest;
-	const response = await fetcher(assetUrl(release, "SHA256SUMS"), {
-		signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-		headers: { accept: "text/plain" },
-	});
-	if (!response.ok || !response.body)
-		throw new Error(`SHA256SUMS request failed: HTTP ${response.status}`);
-	const reader = response.body.getReader();
 	let body = "";
-	let size = 0;
-	const decoder = new TextDecoder();
-	try {
-		while (true) {
-			const { done, value } = await reader.read();
-			if (done) break;
-			size += value.byteLength;
-			if (size > 64 * 1024) throw new Error("SHA256SUMS is too large");
-			body += decoder.decode(value, { stream: true });
+	const sources = installerDownloadSources(assetUrl(release, "SHA256SUMS"), false);
+	for (const [index, url] of sources.entries()) {
+		body = "";
+		let size = 0;
+		const decoder = new TextDecoder();
+		try {
+			await transferInstallerAsset(url, fetcher, async (value) => {
+				size += value.byteLength;
+				if (size > 64 * 1024) throw new ForkInstallerError("checksum", "SHA256SUMS is too large");
+				body += decoder.decode(value, { stream: true });
+			});
+			body += decoder.decode();
+			break;
+		} catch (error) {
+			if (!retryableTransfer(error) || index === sources.length - 1) throw error;
 		}
-		body += decoder.decode();
-	} finally {
-		await reader.cancel();
 	}
 	const expectedFile = release.installer?.file;
-	if (!expectedFile) throw new Error("Release has no versioned Windows installer");
+	if (!expectedFile)
+		throw new ForkInstallerError("checksum", "Release has no versioned Windows installer");
 	for (const line of body.split(/\r?\n/)) {
 		const match = /^([0-9a-f]{64})\s+\*?(.+)$/.exec(line.trim());
 		if (match?.[2] === expectedFile) return match[1]?.toLowerCase() ?? "";
 	}
-	throw new Error("SHA256SUMS has no digest for the Windows installer");
+	throw new ForkInstallerError("checksum", "SHA256SUMS has no digest for the Windows installer");
 }
 
 export async function downloadForkInstaller(
 	release: ForkRelease,
-	fetcher: Fetch = (url, init) => fetch(url, init),
+	fetcher: InstallerFetch = (url, init) => fetch(url, init),
 ): Promise<{ setupPath: string; stagingDirectory: string }> {
 	const installer = release.installer;
-	if (!installer) throw new Error("Release has no versioned Windows installer");
+	if (!installer)
+		throw new ForkInstallerError("checksum", "Release has no versioned Windows installer");
 	const expectedDigest = await fetchSha256(release, fetcher);
-	if (!/^[0-9a-f]{64}$/.test(expectedDigest)) throw new Error("Invalid Windows installer digest");
-	const response = await fetcher(assetUrl(release, installer.file), {
-		signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-		redirect: "follow",
-	});
-	if (!response.ok || !response.body)
-		throw new Error(`Windows installer download failed: HTTP ${response.status}`);
-	const stagingDirectory = mkdtempSync(join(tmpdir(), "thinkrail-update-"));
+	if (!/^[0-9a-f]{64}$/.test(expectedDigest))
+		throw new ForkInstallerError("checksum", "Invalid Windows installer digest");
+	let stagingDirectory: string;
+	try {
+		stagingDirectory = mkdtempSync(join(tmpdir(), "thinkrail-update-"));
+	} catch {
+		throw new ForkInstallerError("storage", "Could not create an update staging directory");
+	}
 	const archivePath = join(stagingDirectory, installer.file);
 	const partialPath = `${archivePath}.part`;
 	const extractedDirectory = join(stagingDirectory, "setup");
-	const handle = await open(partialPath, "wx");
-	const digest = createHash("sha256");
-	let received = 0;
+	let extracting = false;
 	try {
-		const reader = response.body.getReader();
-		try {
-			while (true) {
-				const { done, value } = await reader.read();
-				if (done) break;
-				received += value.byteLength;
-				if (received > MAX_DOWNLOAD_BYTES || received > installer.size)
-					throw new Error("Windows installer exceeded its declared size");
-				digest.update(value);
-				await handle.writeFile(value);
+		const sources = installerDownloadSources(
+			assetUrl(release, installer.file),
+			Boolean(installer.digest),
+		);
+		for (const [index, url] of sources.entries()) {
+			const handle = await open(partialPath, "w");
+			const digest = createHash("sha256");
+			let received = 0;
+			try {
+				await transferInstallerAsset(url, fetcher, async (value) => {
+					received += value.byteLength;
+					if (received > MAX_DOWNLOAD_BYTES || received > installer.size)
+						throw new ForkInstallerError(
+							"checksum",
+							"Windows installer exceeded its declared size",
+						);
+					digest.update(value);
+					try {
+						await handle.writeFile(value);
+					} catch {
+						throw new ForkInstallerError("storage", "Could not write the Windows installer");
+					}
+				});
+				if (received !== installer.size)
+					throw new ForkInstallerError("network", "Windows installer download was incomplete");
+				if (digest.digest("hex") !== expectedDigest)
+					throw new ForkInstallerError("checksum", "Windows installer SHA-256 mismatch");
+				await handle.sync();
+				break;
+			} catch (error) {
+				if (!retryableTransfer(error) || index === sources.length - 1) throw error;
+			} finally {
+				await handle.close();
 			}
-		} finally {
-			await reader.cancel();
 		}
-		await handle.sync();
-		await handle.close();
-		if (received !== installer.size)
-			throw new Error("Windows installer size did not match release metadata");
-		if (digest.digest("hex") !== expectedDigest)
-			throw new Error("Windows installer SHA-256 mismatch");
 		await rename(partialPath, archivePath);
 		await mkdir(extractedDirectory);
+		extracting = true;
 		const extraction = Bun.spawn(
 			[
 				"powershell.exe",
@@ -103,16 +119,21 @@ export async function downloadForkInstaller(
 			{ stdout: "ignore", stderr: "ignore", stdin: "ignore", windowsHide: true, timeout: 60_000 },
 		);
 		const exitCode = await extraction.exited;
-		if (exitCode !== 0) throw new Error(`Windows installer extraction failed (${exitCode})`);
+		if (exitCode !== 0)
+			throw new ForkInstallerError("extract", `Windows installer extraction failed (${exitCode})`);
 		const setupPath = join(extractedDirectory, "oh-my-thinkrail-Setup.exe");
-		const setup = await stat(setupPath);
-		if (!setup.isFile() || setup.size === 0)
-			throw new Error("Windows installer ZIP has no setup executable");
+		const setup = await stat(setupPath).catch(() => null);
+		if (!setup?.isFile() || setup.size === 0)
+			throw new ForkInstallerError("extract", "Windows installer ZIP has no setup executable");
 		return { setupPath, stagingDirectory };
 	} catch (error) {
-		await handle.close().catch(() => {});
 		rmSync(stagingDirectory, { recursive: true, force: true });
-		throw error;
+		throw error instanceof ForkInstallerError
+			? error
+			: new ForkInstallerError(
+					extracting ? "extract" : "storage",
+					"Could not prepare the Windows installer locally",
+				);
 	}
 }
 

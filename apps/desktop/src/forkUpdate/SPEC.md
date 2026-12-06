@@ -35,6 +35,14 @@ ZIP is downloaded to a bounded temporary path, verified before extraction, and i
 executable is launched only after ThinkRail's coordinated shutdown. Every failure leaves the offered
 version available for retry and never executes unverified bytes.
 
+Each transfer has bounded header and idle-read deadlines as well as a total deadline. A failed direct
+transfer retries once with a fresh request, then may use the same fixed GitHub download mirrors as
+rimeterm. Mirror fallback requires the SHA-256 obtained directly from GitHub's asset metadata; checksum
+documents are fetched only from GitHub, never from a mirror. Every attempt starts a fresh partial file,
+and size/hash verification still gates extraction. Network timeout, network failure, integrity mismatch,
+local storage failure and extraction failure are projected as closed, translated error reasons; raw paths,
+URLs and third-party error text stay outside the bridge and analytics properties.
+
 ## Version verdict
 
 Fork tags are `vX.Y.Z.<fork sha8>` and the running build carries the same identity, so the comparison is

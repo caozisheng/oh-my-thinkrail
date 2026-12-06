@@ -72,6 +72,10 @@ used by native updates asks before dispatch. Download or handoff failures stay v
 the fixed release-page link remains a secondary fallback. The topbar chip appears while a release is
 available or an install attempt needs attention. Its strings live in `updates.fork.*`.
 
+The fork failure snapshot may include a closed `failure` reason for timeout, network, checksum, storage
+or extraction. The settings surface translates that reason; older snapshots without it retain the generic
+download/install explanation. No raw native diagnostic, download URL or filesystem path crosses the bridge.
+
 ## Settings section
 
 `UpdateSettings` is the Updates section Shell injects into Settings, built from [[submodule-web-settingskit]]
