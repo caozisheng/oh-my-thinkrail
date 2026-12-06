@@ -57,7 +57,6 @@ import {
 	FONTS_PROTOCOL_VERSION,
 	FS_MUTATIONS_PROTOCOL_VERSION,
 	FS_REVEAL_PROTOCOL_VERSION,
-	GITHUB_STAR_PROTOCOL_VERSION,
 	GROUP_WORKSPACE_PROTOCOL_VERSION,
 	HOST_ENVIRONMENT_PROTOCOL_VERSION,
 	HOST_UPDATE_RUN_PROTOCOL_VERSION,
@@ -926,12 +925,6 @@ test("project create and the onboarding dismissal are pinned to v94", () => {
 	expect(WS_METHODS.projectCreate).toBe("project.create");
 	expect(WS_METHODS.providerDetect).toBe("provider.detect");
 	expect(DEFAULT_CONFIG.onboardingDismissed).toBe(false);
-});
-
-test("the GitHub star ask is pinned to v103", () => {
-	expect(GITHUB_STAR_PROTOCOL_VERSION).toBe(103);
-	expect(PROTOCOL_VERSION).toBeGreaterThanOrEqual(GITHUB_STAR_PROTOCOL_VERSION);
-	expect(WS_CHANNELS.feedbackGithubStar).toBe("feedback.githubStar");
 });
 
 test("the other agents' skills opt-in is pinned to v118", () => {

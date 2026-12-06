@@ -144,33 +144,13 @@ async function answer(page: Page): Promise<void> {
 	await window.getByRole("textbox").fill("Clearer diffs");
 }
 
-test("the invitation and Settings open one survey window, and only Send sends", async ({
-	page,
-}) => {
+test("the invitation opens the survey window, and only Send sends", async ({ page }) => {
 	const host = await stubSurveyHost(page, survey(1));
 	const window = page.getByTestId("survey-window");
 	const invitation = page.getByTestId("survey-invitation-dialog");
 
-	await page.getByTestId("open-settings").click();
-	const nav = page.getByTestId("settings-nav-feedback");
-	await expect(nav).toHaveText("Share feedback");
-	await expect(page.getByTestId("settings-dialog").getByRole("tab").last()).toHaveAttribute(
-		"data-testid",
-		"settings-nav-feedback",
-	);
-	await nav.click();
-	const pane = page.getByTestId("settings-feedback");
-	await expect(pane.getByTestId("feedback-join-discord")).toHaveAttribute(
-		"href",
-		"https://thinkrail.ai/discord",
-	);
-	await expect(pane.getByTestId("feedback-email").getByRole("link")).toHaveAttribute(
-		"href",
-		"mailto:info@thinkrail.ai",
-	);
-	await expect(pane.getByTestId("survey-question")).toHaveCount(0);
-	await pane.getByTestId("feedback-take-survey").click();
-	await expect(page.getByTestId("settings-dialog")).toBeHidden();
+	invite(host);
+	await invitation.getByTestId("survey-invitation-take").click();
 	await expect(window).toBeVisible();
 	await expect(window.getByTestId("survey-notice")).toContainText(NOTICE_START);
 	await expect(window.getByTestId("survey-notice").getByRole("link")).toHaveCount(0);
@@ -182,20 +162,20 @@ test("the invitation and Settings open one survey window, and only Send sends", 
 	await page.keyboard.press("Escape");
 	await expect(window).toBeHidden();
 	expect(host.submits).toEqual([]);
-	expect(host.actions).toEqual([]);
+	expect(host.actions).toEqual(["postpone"]);
 
 	invite(host);
 	await expect(invitation).toBeVisible();
 	await expect(invitation).toContainText("Would you spend 5 minutes");
 	await invitation.getByTestId("survey-invitation-postpone").click();
 	await expect(invitation).toBeHidden();
-	await expect.poll(() => host.actions).toEqual(["postpone"]);
+	await expect.poll(() => host.actions).toEqual(["postpone", "postpone"]);
 
 	invite(host);
 	await invitation.getByTestId("survey-invitation-take").click();
 	await expect(invitation).toBeHidden();
 	await expect(window).toBeVisible();
-	await expect.poll(() => host.actions).toEqual(["postpone", "postpone"]);
+	await expect.poll(() => host.actions).toEqual(["postpone", "postpone", "postpone"]);
 	await expect(window.getByTestId("survey-notice")).toBeVisible();
 	await answer(page);
 	await window.getByTestId("survey-send").click();
@@ -209,14 +189,6 @@ test("the invitation and Settings open one survey window, and only Send sends", 
 	expect(host.submits[0]?.submissionId).toMatch(/^[0-9a-f-]{36}$/);
 	await window.getByRole("button", { name: "Close" }).first().click();
 	await expect(window).toBeHidden();
-
-	const reads = host.reads;
-	await page.getByTestId("open-settings").click();
-	await expect.poll(() => host.reads).toBeGreaterThan(reads);
-	await page.getByTestId("settings-nav-feedback").click();
-	await expect(pane.getByTestId("feedback-take-survey")).toHaveCount(0);
-	await expect(pane.getByTestId("feedback-join-discord")).toBeVisible();
-	await closeSettings(page);
 
 	invite(host);
 	await invitation.getByTestId("survey-invitation-never").click();
@@ -235,9 +207,8 @@ test("a survey changed in PostHog restarts on the new version before anything is
 }) => {
 	const host = await stubSurveyHost(page, survey(1));
 	const window = page.getByTestId("survey-window");
-	await page.getByTestId("open-settings").click();
-	await page.getByTestId("settings-nav-feedback").click();
-	await page.getByTestId("feedback-take-survey").click();
+	invite(host);
+	await page.getByTestId("survey-invitation-take").click();
 	await answer(page);
 
 	host.nextSubmitError = "SURVEY_CHANGED";
@@ -257,9 +228,8 @@ test("a survey changed in PostHog restarts on the new version before anything is
 test("an unsent survey stays open with an inline error and can be sent again", async ({ page }) => {
 	const host = await stubSurveyHost(page, survey(1));
 	const window = page.getByTestId("survey-window");
-	await page.getByTestId("open-settings").click();
-	await page.getByTestId("settings-nav-feedback").click();
-	await page.getByTestId("feedback-take-survey").click();
+	invite(host);
+	await page.getByTestId("survey-invitation-take").click();
 	await answer(page);
 
 	host.nextSubmitError = "SURVEY_NOT_SENT";
@@ -273,38 +243,21 @@ test("an unsent survey stays open with an inline error and can be sent again", a
 	expect(host.submits).toHaveLength(2);
 });
 
-test("with no survey launched the Feedback pane keeps Discord and email only", async ({ page }) => {
-	await stubSurveyHost(page, null);
+test("Settings has no feedback tab or search entries even with a launched survey", async ({
+	page,
+}) => {
+	await stubSurveyHost(page, survey(1));
 	await page.getByTestId("open-settings").click();
-	await page.getByTestId("settings-nav-feedback").click();
-	const pane = page.getByTestId("settings-feedback");
-	await expect(pane.getByTestId("feedback-join-discord")).toBeVisible();
-	await expect(pane.getByTestId("feedback-email")).toContainText("info@thinkrail.ai");
-	await expect(pane.getByTestId("feedback-take-survey")).toHaveCount(0);
-});
-
-test("Settings search offers the survey only while one is launched", async ({ page }) => {
-	const host = await stubSurveyHost(page, survey(1));
-	const search = page.getByTestId("settings-search");
-	const hit = page.locator(
-		'[data-testid="settings-search-result"][data-result-id="feedback-survey"]',
-	);
-	await page.getByTestId("open-settings").click();
-	await search.fill("Take the survey");
-	await hit.click();
-	await expect(page.locator('[data-setting-id="feedback-survey"]')).toBeFocused();
-	await page.keyboard.press("ArrowRight");
-	await expect(page.getByTestId("feedback-take-survey")).toBeFocused();
+	await expect(page.getByTestId("settings-nav-feedback")).toHaveCount(0);
+	await expect(page.getByTestId("settings-feedback")).toHaveCount(0);
+	for (const query of ["Take the survey", "Discord", "info@thinkrail.ai"]) {
+		await page.getByTestId("settings-search").fill(query);
+		await expect(page.getByTestId("settings-search-results")).toBeVisible();
+		await expect(
+			page.locator('[data-testid="settings-search-result"][data-result-id^="feedback-"]'),
+		).toHaveCount(0);
+	}
 	await closeSettings(page);
-
-	host.available = null;
-	const reads = host.reads;
-	await page.getByTestId("open-settings").click();
-	await expect.poll(() => host.reads).toBeGreaterThan(reads);
-	await expect(page.getByTestId("feedback-take-survey")).toHaveCount(0);
-	await search.fill("Take the survey");
-	await expect(page.getByTestId("settings-search-results")).toContainText("“Take the survey”");
-	await expect(hit).toHaveCount(0);
 });
 
 test("a long question scrolls inside the survey window so every control stays reachable", async ({
@@ -312,13 +265,12 @@ test("a long question scrolls inside the survey window so every control stays re
 }) => {
 	await page.setViewportSize({ width: 800, height: 480 });
 	const choices = Array.from({ length: 30 }, (_, index) => `Option ${index + 1}`);
-	await stubSurveyHost(page, {
+	const host = await stubSurveyHost(page, {
 		...survey(1),
 		questions: [{ id: "many", type: "multiple_choice", question: "Which apply?", choices }],
 	});
-	await page.getByTestId("open-settings").click();
-	await page.getByTestId("settings-nav-feedback").click();
-	await page.getByTestId("feedback-take-survey").click();
+	invite(host);
+	await page.getByTestId("survey-invitation-take").click();
 	const window = page.getByTestId("survey-window");
 	const box = await window.boundingBox();
 	expect(box?.y ?? -1).toBeGreaterThanOrEqual(0);
@@ -337,9 +289,7 @@ test("a pre-v97 host's retired interview invitation never opens the survey invit
 	const host = await stubSurveyHost(page, survey(1), FEEDBACK_SURVEY_PROTOCOL_VERSION - 1);
 	invite(host);
 	await page.getByTestId("open-settings").click();
-	await page.getByTestId("settings-nav-feedback").click();
-	await expect(page.getByTestId("feedback-join-discord")).toBeVisible();
-	await expect(page.getByTestId("feedback-take-survey")).toHaveCount(0);
+	await expect(page.getByTestId("settings-nav-feedback")).toHaveCount(0);
 	await expect(page.getByTestId("survey-invitation-dialog")).toHaveCount(0);
 	expect(host.reads).toBe(0);
 });
@@ -353,9 +303,8 @@ test("the survey is asked for in the UI language and Send echoes the translation
 		questions: [{ id: "open", type: "open", question: "¿Qué podemos mejorar?" }],
 	};
 	const host = await stubSurveyHost(page, spanish);
-	await page.getByTestId("open-settings").click();
-	await page.getByTestId("settings-nav-feedback").click();
-	await page.getByTestId("feedback-take-survey").click();
+	invite(host);
+	await page.getByTestId("survey-invitation-take").click();
 	const window = page.getByTestId("survey-window");
 	await expect(window.getByTestId("survey-question")).toHaveText("¿Qué podemos mejorar?");
 	expect(host.readLanguages.at(-1)).toBe("en");
@@ -363,4 +312,12 @@ test("the survey is asked for in the UI language and Send echoes the translation
 	await window.getByTestId("survey-send").click();
 	await expect(window.getByTestId("survey-thanks")).toBeVisible();
 	expect(host.submits[0]).toMatchObject({ language: "es", answers: { open: "Más atajos" } });
+});
+
+test("a retired star-ask event from an older host raises no toast", async ({ page }) => {
+	const host = await stubSurveyHost(page, survey(1));
+	host.socket().send(JSON.stringify({ channel: "feedback.githubStar", data: { stars: 1234 } }));
+	invite(host);
+	await expect(page.getByTestId("survey-invitation-dialog")).toBeVisible();
+	await expect(page.getByTestId("toast")).toHaveCount(0);
 });

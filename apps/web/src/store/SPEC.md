@@ -616,7 +616,7 @@ roster's catalog reads ([[submodule-web-panels]]).
   provider's finished (success/error) target-less login. A terminal frame for a login this client does not
   hold opens nothing (a superseded login's error reaches every client); it is kept as **`unheldLoginFrame`**
   so `beginLogin` can replay it when it was this client's own fast failure beating the start response. The **settings surface** state — **`settingsOpen`** +
-  **`settingsSection`** (a const-object enum: `Providers`/`Models`/`Subagents`/`Mcp`/`Github`/`Appearance`/`Text`/`Chat`/`Layout`/`Keyboard`/`Updates`/`Terminal`/`Workspaces`/`Templates`/`Notifications`/`Privacy`/`Feedback`/`Extensions`/`Environment`/`Voice`/`Language`;
+  **`settingsSection`** (a const-object enum: `Providers`/`Models`/`Subagents`/`Mcp`/`Github`/`Appearance`/`Text`/`Chat`/`Layout`/`Keyboard`/`Updates`/`Terminal`/`Workspaces`/`Templates`/`Notifications`/`Privacy`/`Extensions`/`Environment`/`Voice`/`Language`;
   the retired `Artifacts`, `LineWidth` and `Review` keys stay so old deep links still type-check, and
   **`RETIRED_SETTINGS_SECTIONS`** names where each moved — Layout, Text and Models — for `panels/settingsNav`
   to resolve) with **`openSettings(section?, settingId?)`** / **`closeSettings()`** / **`setSettingsSection()`**
@@ -651,10 +651,10 @@ roster's catalog reads ([[submodule-web-panels]]).
   trigger live in [[submodule-web-notifications]], never the store). The
   ephemeral **`surveyInvitationOpen`** plus
   **`showSurveyInvitation()`** / **`hideSurveyInvitation()`** is the render projection of the host's addressed
-  survey invitation, cleared before each valid welcome. **`surveyWindowOpen`** is the one survey window both
-  the invitation and Settings → Feedback open; **`openSurveyWindow()`** opens it and closes the invitation and
+  survey invitation, cleared before each valid welcome. **`surveyWindowOpen`** is the one survey window
+  the invitation opens; **`openSurveyWindow()`** opens it and closes the invitation and
   Settings in the same update, **`closeSurveyWindow()`** closes it. **`inAppSurvey`** (written by
-  **`setInAppSurvey`**) is the narrowed launched survey the Feedback pane and the window draw. Counts,
+  **`setInAppSurvey`**) is the narrowed launched survey the window draws. Counts,
   dismissal and completion stay in host `feedback.json`. The **theme**
   preference state — **`theme: ThemeId`** (the retained opaque fixed choice), **`themeMode: ThemeMode`**,
   and optional **`systemThemePair: SystemThemePair`** — arrives through **`applyConfig(config)`** from

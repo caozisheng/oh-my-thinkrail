@@ -670,7 +670,7 @@ palette's per-setting row opens Settings on that setting; and a **drift check** 
 for each label and jumps to it, failing on an entry the search does not offer or one that renders no
 `[data-setting-id]`. Exempt are the entries this host cannot show (Updates, the Windows shell) and the
 state-gated ones, each pinned where its state exists: signed-in providers (`provider-login`), voice files
-(`voice-input`) and a launched survey (`feedback`), offered only while that state holds. Other specs reach
+(`voice-input`), offered only while that state holds. Other specs reach
 Settings through `fixtures/app.ts`' `openSettingsSection(page, id)` and leave it with `closeSettings(page)`,
 which clicks Close: a single Esc no longer closes Settings from a field or a row.
 `settings-tree.spec.ts` is the Settings drift walk (`fixtures/settingsTree.ts`' `unreachedInSection`):
@@ -729,9 +729,9 @@ and pre-v76 hiding.
 
 General and private-restart fixtures seed additional analytics off with consent already confirmed, so
 unrelated scenarios stay unblocked. The shared fixture (`global-setup.ts`) also seeds the automatic survey
-invitation as permanently dismissed and the one-time GitHub star ask as already sent: the serial agent lane intentionally accumulates
-accepted prompts across scenarios, while dedicated feedback and `github-star-prompt.spec.ts` coverage injects and
-asserts the addressed channels directly. The cold-start onboarding
+invitation as permanently dismissed: the serial agent lane intentionally accumulates
+accepted prompts across scenarios, while dedicated feedback coverage injects and
+asserts the addressed invitation directly. The cold-start onboarding
 wizard is likewise seeded dismissed (`onboardingDismissed: true`, in the config file and again over the
 settings wire, since the host may have loaded its config first), and only `onboarding.spec.ts` re-arms it
 over the settings wire, restoring it afterwards. The wizard gate decides once per page load, so that spec's

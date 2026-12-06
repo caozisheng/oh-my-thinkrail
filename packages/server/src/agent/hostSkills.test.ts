@@ -56,7 +56,6 @@ function validSettingsSections(): Set<string> {
 			sections.add(value);
 		}
 	}
-	sections.add(en["settings.dialog.feedbackCta"]);
 	return sections;
 }
 

@@ -2,7 +2,6 @@ import { expect, test } from "bun:test";
 import type { AppSurvey } from "@thinkrail/contracts";
 import { EN } from "@thinkrail/locales";
 import { renderToStaticMarkup } from "react-dom/server";
-import { FeedbackSettingsView } from "./FeedbackSettings";
 import { SurveyForm } from "./SurveyForm";
 
 const SURVEY: AppSurvey = {
@@ -26,20 +25,6 @@ const SURVEY: AppSurvey = {
 function escaped(key: keyof typeof EN): string {
 	return String(EN[key]).replaceAll("'", "&#x27;");
 }
-
-test("the Feedback pane always offers Discord and email, and the survey only when one is launched", () => {
-	const without = renderToStaticMarkup(<FeedbackSettingsView surveyAvailable={false} />);
-	expect(without).toContain('data-testid="feedback-join-discord"');
-	expect(without).toContain("https://thinkrail.ai/discord");
-	expect(without).toContain('href="mailto:info@thinkrail.ai"');
-	expect(without).not.toContain('data-testid="feedback-take-survey"');
-
-	const withSurvey = renderToStaticMarkup(<FeedbackSettingsView surveyAvailable={true} />);
-	expect(withSurvey).toContain('data-testid="feedback-take-survey"');
-	expect(withSurvey).toContain(String(EN["settings.feedback.takeSurvey"]));
-	expect(withSurvey).toContain('data-testid="feedback-join-discord"');
-	expect(withSurvey).not.toContain("How likely are you to recommend ThinkRail?");
-});
 
 test("the survey's first page carries the notice above the first question", () => {
 	const markup = renderToStaticMarkup(
@@ -96,17 +81,4 @@ test("Send stays disabled while no host is welcomed, so nothing is queued in the
 		);
 	expect(render(null)).toMatch(/<button[^>]*data-testid="survey-send"[^>]*disabled=""/);
 	expect(render(98)).not.toMatch(/<button[^>]*data-testid="survey-send"[^>]*disabled=""/);
-});
-
-test("Feedback is a Settings page whose links and buttons are rows with explicit tab stops", () => {
-	const markup = renderToStaticMarkup(<FeedbackSettingsView surveyAvailable={true} />);
-	expect(markup).toMatch(/<h2[^>]*>Share feedback<\/h2>/);
-	for (const id of ["feedback-survey", "feedback-discord", "feedback-email"]) {
-		expect(markup).toContain(`data-setting-row="${id}"`);
-	}
-	expect(markup).toMatch(/data-testid="feedback-email"[\s\S]*href="mailto:info@thinkrail.ai"/);
-	const stops = markup.match(/<(a|button)\b[^>]*>/g) ?? [];
-	expect(stops).toHaveLength(3);
-	expect(stops.filter((stop) => !stop.includes('tabindex="0"'))).toEqual([]);
-	expect(markup).toContain(String(EN["settings.feedback.join"]));
 });

@@ -32,12 +32,11 @@ export function settingsSectionLabels(
 	t: Translator,
 	groups: readonly SettingsNavGroup[],
 ): ReadonlyMap<SettingsSection, string> {
-	return new Map([
-		...groups.flatMap((group) =>
+	return new Map(
+		groups.flatMap((group) =>
 			group.sections.map((section) => [section.id, t(section.label)] as const),
 		),
-		[SettingsSection.Feedback, t("settings.dialog.feedbackCta")] as const,
-	]);
+	);
 }
 
 export function settingsSearchEntries(

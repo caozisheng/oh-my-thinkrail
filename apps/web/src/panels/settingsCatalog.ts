@@ -38,7 +38,6 @@ export interface SettingsCatalogContext {
 	readonly hostPlatform: HostPlatform | null;
 	readonly signedInProviders: boolean;
 	readonly voiceFiles: boolean;
-	readonly survey: boolean;
 }
 
 export function useSettingsCatalogContext(): SettingsCatalogContext {
@@ -52,7 +51,6 @@ export function useSettingsCatalogContext(): SettingsCatalogContext {
 					(provider) => provider.configured && !isCustomEndpointId(provider.id),
 				) ?? false,
 			voiceFiles: (s.speech?.diskBytes ?? 0) > 0,
-			survey: s.inAppSurvey !== null,
 		})),
 	);
 }
@@ -694,27 +692,6 @@ export const SETTING = {
 		label: "updates.settings.title",
 		keywords: ["version", "release", "check"],
 	},
-	survey: {
-		id: "feedback-survey",
-		section: SettingsSection.Feedback,
-		label: "settings.feedback.takeSurvey",
-		description: "settings.feedback.surveyDescription",
-		keywords: ["feedback"],
-		when: (context: SettingsCatalogContext) => context.survey,
-	},
-	discord: {
-		id: "feedback-discord",
-		section: SettingsSection.Feedback,
-		label: "settings.feedback.joinDiscord",
-		description: "settings.feedback.discordDescription",
-		keywords: ["feedback", "community"],
-	},
-	feedbackEmail: {
-		id: "feedback-email",
-		section: SettingsSection.Feedback,
-		label: "settings.feedback.emailLabel",
-		keywords: ["feedback", "mail", "contact"],
-	},
 } as const satisfies Record<string, SettingEntry>;
 
 export const SETTINGS_CATALOG: readonly SettingEntry[] = Object.values(SETTING);
@@ -737,10 +714,7 @@ export function availableSettings(
 	groups: readonly SettingsNavGroup[],
 	context: SettingsCatalogContext,
 ): SettingEntry[] {
-	const sections = new Set<SettingsSection>([
-		SettingsSection.Feedback,
-		...groups.flatMap((group) => group.sections.map((section) => section.id)),
-	]);
+	const sections = new Set(groups.flatMap((group) => group.sections.map((section) => section.id)));
 	const { protocolVersion } = context;
 	return SETTINGS_CATALOG.filter(
 		(entry) =>
