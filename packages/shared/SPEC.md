@@ -44,6 +44,10 @@ paste into the folder, and extensions
   config home (Claude Code, Codex, Gemini, Copilot, Kimi, Grok) under one sandbox home and clears the
   overrides that would reach outside it — the single list every hermetic host spawner (e2e, workflow
   harness, artifact probes) applies, so a new detection source cannot leak the developer's real sign-ins;
+  `@thinkrail/shared/ambientCredentials` → `AMBIENT_PI_CREDENTIAL_ENV_NAMES` + `stripAmbientPiCredentials(env)`,
+  PI's complete ambient provider/cloud credential environment surface (names matched case-insensitively) —
+  the single list both the provider-backed e2e runner and the server unit-test preload strip, so neither
+  sees a developer's exported keys;
   `@thinkrail/shared/removeTree` → `removeTree()`, the retrying recursive remove every teardown of a tree
   a child process ran from goes through;
   `@thinkrail/shared/spawn` → `spawnSyncCaptured()` + `spawnSyncCapturedBytes()` + `spawnDetached()`, the
@@ -204,8 +208,8 @@ paste into the folder, and extensions
   tree), `WORKSPACE_CONTEXT_DIR` (its `context/` folder — the workspace's artifacts: temp docs and
   everything the agent produces for the user, kept until the user removes them, see
   [[submodule-server-artifacts]]), and `WORKSPACE_TODOS_DIR` (`context/todos/` — the chat TODO plans, one
-  JSON per session; host state, not artifacts), and `DELETE_CLAIM_PREFIX` (`.thinkrail-delete-` — the name
-  `fs` gives an entry it has claimed for the trash, which the artifacts scan must not mistake for a
+  JSON per session; host state, not artifacts), and `DELETE_CLAIM_PREFIX` (`.thinkrail-delete-` — the folder
+  `fs` moves an entry into when it claims it for the trash, which the artifacts scan must not mistake for a
   rename). The pi-free `pi-todos/core` can't import this package (it stays vanilla-`pi`-installable),
   so it keeps a local mirror of the todos path; this module is the host-side source of truth. Distinct
   from the *home* state dir `~/.thinkrail` (server `persistence`). (The `.gitignore` *body* the host seeds

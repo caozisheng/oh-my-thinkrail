@@ -246,6 +246,11 @@ and calls `refreshExtensionTools()` after an applied update that contains `disab
   focused tests as well as package/Turbo runs: registry-writing tests must never fall back to the user's
   data directory, and skill discovery must not import the developer's real libraries. Subprocess sentinel
   tests exercise both entry points; E2E runners retain their separate harness-owned isolation policy.
+  The preload also strips PI's ambient provider credentials (`@thinkrail/shared/ambientCredentials`,
+  the e2e runner's list): an exported
+  `ANTHROPIC_API_KEY` otherwise made the host see a configured provider, changing default models and
+  thinking levels and timing suites out on model-catalog refresh (#1615). `test/isolatedHome.test.ts`
+  guards it.
 
 ## Later
 
