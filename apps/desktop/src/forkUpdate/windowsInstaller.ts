@@ -1,9 +1,11 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { mkdir, open, rename, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { ForkUpdateState } from "@thinkrail/contracts";
 import {
+	DOWNLOAD_TIMEOUT_MS,
 	ForkInstallerError,
 	type InstallerFetch,
 	installerDownloadSources,
@@ -19,7 +21,11 @@ function assetUrl(release: ForkRelease, file: string): string {
 	return `${RELEASE_DOWNLOADS}/${encodeURIComponent(release.tag)}/${encodeURIComponent(file)}`;
 }
 
-async function fetchSha256(release: ForkRelease, fetcher: InstallerFetch): Promise<string> {
+async function fetchSha256(
+	release: ForkRelease,
+	fetcher: InstallerFetch,
+	deadline: number,
+): Promise<string> {
 	if (release.installer?.digest) return release.installer.digest;
 	let body = "";
 	const sources = installerDownloadSources(assetUrl(release, "SHA256SUMS"), false);
@@ -28,11 +34,16 @@ async function fetchSha256(release: ForkRelease, fetcher: InstallerFetch): Promi
 		let size = 0;
 		const decoder = new TextDecoder();
 		try {
-			await transferInstallerAsset(url, fetcher, async (value) => {
-				size += value.byteLength;
-				if (size > 64 * 1024) throw new ForkInstallerError("checksum", "SHA256SUMS is too large");
-				body += decoder.decode(value, { stream: true });
-			});
+			await transferInstallerAsset(
+				url,
+				fetcher,
+				async (value) => {
+					size += value.byteLength;
+					if (size > 64 * 1024) throw new ForkInstallerError("checksum", "SHA256SUMS is too large");
+					body += decoder.decode(value, { stream: true });
+				},
+				deadline,
+			);
 			body += decoder.decode();
 			break;
 		} catch (error) {
@@ -52,11 +63,20 @@ async function fetchSha256(release: ForkRelease, fetcher: InstallerFetch): Promi
 export async function downloadForkInstaller(
 	release: ForkRelease,
 	fetcher: InstallerFetch = (url, init) => fetch(url, init),
+	onProgress: (progress: NonNullable<ForkUpdateState["progress"]>) => void = () => {},
 ): Promise<{ setupPath: string; stagingDirectory: string }> {
 	const installer = release.installer;
 	if (!installer)
 		throw new ForkInstallerError("checksum", "Release has no versioned Windows installer");
-	const expectedDigest = await fetchSha256(release, fetcher);
+	const deadline = Date.now() + DOWNLOAD_TIMEOUT_MS;
+	onProgress({
+		phase: "connecting",
+		receivedBytes: 0,
+		totalBytes: installer.size,
+		attempt: 1,
+		attempts: 1,
+	});
+	const expectedDigest = await fetchSha256(release, fetcher, deadline);
 	if (!/^[0-9a-f]{64}$/.test(expectedDigest))
 		throw new ForkInstallerError("checksum", "Invalid Windows installer digest");
 	let stagingDirectory: string;
@@ -75,29 +95,53 @@ export async function downloadForkInstaller(
 			Boolean(installer.digest),
 		);
 		for (const [index, url] of sources.entries()) {
+			const report = (
+				phase: NonNullable<ForkUpdateState["progress"]>["phase"],
+				receivedBytes: number,
+			) =>
+				onProgress({
+					phase,
+					receivedBytes,
+					totalBytes: installer.size,
+					attempt: index + 1,
+					attempts: sources.length,
+				});
+			report("connecting", 0);
 			const handle = await open(partialPath, "w");
 			const digest = createHash("sha256");
 			let received = 0;
+			let lastReported = 0;
 			try {
-				await transferInstallerAsset(url, fetcher, async (value) => {
-					received += value.byteLength;
-					if (received > MAX_DOWNLOAD_BYTES || received > installer.size)
-						throw new ForkInstallerError(
-							"checksum",
-							"Windows installer exceeded its declared size",
-						);
-					digest.update(value);
-					try {
-						await handle.writeFile(value);
-					} catch {
-						throw new ForkInstallerError("storage", "Could not write the Windows installer");
-					}
-				});
+				await transferInstallerAsset(
+					url,
+					fetcher,
+					async (value) => {
+						received += value.byteLength;
+						if (received > MAX_DOWNLOAD_BYTES || received > installer.size)
+							throw new ForkInstallerError(
+								"checksum",
+								"Windows installer exceeded its declared size",
+							);
+						digest.update(value);
+						try {
+							await handle.writeFile(value);
+						} catch {
+							throw new ForkInstallerError("storage", "Could not write the Windows installer");
+						}
+						if (Date.now() - lastReported >= 250 || received === installer.size) {
+							report("downloading", received);
+							lastReported = Date.now();
+						}
+					},
+					deadline,
+				);
+				report("verifying", received);
 				if (received !== installer.size)
 					throw new ForkInstallerError("network", "Windows installer download was incomplete");
 				if (digest.digest("hex") !== expectedDigest)
 					throw new ForkInstallerError("checksum", "Windows installer SHA-256 mismatch");
 				await handle.sync();
+				report("extracting", received);
 				break;
 			} catch (error) {
 				if (!retryableTransfer(error) || index === sources.length - 1) throw error;
@@ -148,7 +192,8 @@ export async function launchForkInstallerAfterExit(
 	const readyPath = join(input.stagingDirectory, "installer-helper.ready");
 	const script = [
 		"$ErrorActionPreference='Stop'",
-		`[System.IO.File]::WriteAllText(${powershellLiteral(readyPath)}, 'ready')`,
+		`[System.IO.File]::WriteAllText(${powershellLiteral(`${readyPath}.tmp`)}, [string]$PID)`,
+		`[System.IO.File]::Move(${powershellLiteral(`${readyPath}.tmp`)}, ${powershellLiteral(readyPath)})`,
 		`$running = Get-Process -Id ${input.processId} -ErrorAction SilentlyContinue`,
 		"if ($running) { $running | Wait-Process -Timeout 120 -ErrorAction Stop }",
 		"try {",
@@ -158,27 +203,44 @@ export async function launchForkInstallerAfterExit(
 		"}",
 	].join("\n");
 	const encoded = Buffer.from(script, "utf16le").toString("base64");
-	const helper = Bun.spawn(
-		["powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded],
-		{ stdout: "ignore", stderr: "ignore", stdin: "ignore", windowsHide: true, detached: true },
+	const bootstrapScript = `$ErrorActionPreference='Stop'; Start-Process -FilePath 'powershell.exe' -ArgumentList '-NoProfile','-NonInteractive','-EncodedCommand','${encoded}' -WindowStyle Hidden`;
+	const bootstrap = Bun.spawn(
+		[
+			"powershell.exe",
+			"-NoProfile",
+			"-NonInteractive",
+			"-EncodedCommand",
+			Buffer.from(bootstrapScript, "utf16le").toString("base64"),
+		],
+		{
+			stdout: "ignore",
+			stderr: "ignore",
+			stdin: "ignore",
+			windowsHide: true,
+			timeout: 5_000,
+			cwd: tmpdir(),
+		},
 	);
-	helper.unref();
+	let helperProcessId: number | undefined;
 	try {
-		await Promise.race([
-			(async () => {
-				const deadline = Date.now() + 5_000;
-				while (!existsSync(readyPath)) {
-					if (Date.now() >= deadline) throw new Error("Windows installer helper did not start");
-					await new Promise((resolve) => setTimeout(resolve, 50));
-				}
-			})(),
-			helper.exited.then((code) => {
-				throw new Error(`Windows installer helper exited before handoff (${code})`);
-			}),
-		]);
+		const deadline = Date.now() + 5_000;
+		const exitCode = await bootstrap.exited;
+		if (exitCode !== 0) throw new Error(`Windows installer bootstrap failed (${exitCode})`);
+		while (!existsSync(readyPath)) {
+			if (Date.now() >= deadline) throw new Error("Windows installer helper did not start");
+			await new Promise((resolve) => setTimeout(resolve, 50));
+		}
+		const helperId = Number(readFileSync(readyPath, "utf8"));
+		if (!Number.isSafeInteger(helperId) || helperId <= 0)
+			throw new Error("Windows installer helper did not acknowledge its identity");
+		helperProcessId = helperId;
 		await quit();
 	} catch (error) {
-		helper.kill();
+		if (helperProcessId) {
+			try {
+				process.kill(helperProcessId);
+			} catch {}
+		}
 		rmSync(input.stagingDirectory, { recursive: true, force: true });
 		throw error;
 	}
