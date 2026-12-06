@@ -8,7 +8,7 @@ Use for a requested Draft PR/MR push/create/update. A stage label or stage-repor
 
 ## Automatic steps
 
-1. Read fresh repository identity, source/target branches, commit and provider capability facts.
+1. Read fresh `issue_context` and repository identity, source/target branches, commit and provider capability facts. Select the participating repository matching the requested delivery and pass its local `projectId` explicitly; never substitute the provider Issue reference's project id. When existing intent and host facts identify one repository, select it without asking again. Ask only if the target remains ambiguous or outside the requested scope.
 2. Check for the same active request and verify repository, source and target identity before reuse.
 3. Run the requested delivery through advertised `issue_run_operation` without another questionnaire; use legacy fallback in `SKILL.md` only if unavailable.
 4. Push only the authorized exact commit, non-force by default; create a Draft request or update the matching active request, never a duplicate.
@@ -28,6 +28,16 @@ request and must not be selected autonomously.
 ## Completion, questions and recovery
 
 A completed stage record is not proof of delivery, and a failed stage record does not block independently eligible delivery. Changed repository, branch, request or commit invalidates the frozen operation. Do not adopt a request that appeared after the operation snapshot. For refusals or uncertain dispatch, follow `refusals-and-recovery.md` under the original operationId; never blindly resend.
+
+For `repository-not-participating-select-explicit-repository`, refresh `issue_context` and resolve the
+participating repository as in step 1. This is a repository-input refusal, not a request for an original
+confirmation card or renewed delivery authorization. When the target is clear and preparation reserved
+no intent, correct `projectId` and run the already-requested delivery directly through
+`issue_run_operation` with a fresh operationId. Do not switch to legacy confirmation to repair this
+error; legacy fallback applies only when the direct tool is unavailable. If an operation was already
+prepared or dispatch is uncertain, inspect/reconcile its original operationId before proceeding. If no
+participating repository matches, report the missing binding; if several remain plausible, ask only
+which repository to deliver.
 
 ## Handoff
 
