@@ -16,6 +16,7 @@ export interface ForkUpdateControllerDependencies {
 	latestRelease(): Promise<ForkRelease | null>;
 	downloadInstaller?(
 		release: ForkRelease,
+		onProgress: (progress: NonNullable<ForkUpdateState["progress"]>) => void,
 	): Promise<{ setupPath: string; stagingDirectory: string }>;
 	launchInstaller?(installer: { setupPath: string; stagingDirectory: string }): Promise<void>;
 	notify(version: string): void;
@@ -61,7 +62,7 @@ export function createForkUpdateController(
 		patch: Partial<
 			Pick<
 				ForkUpdateState,
-				"status" | "availableVersion" | "installerAvailable" | "error" | "failure"
+				"status" | "availableVersion" | "installerAvailable" | "error" | "failure" | "progress"
 			>
 		>,
 	): void => {
@@ -72,6 +73,7 @@ export function createForkUpdateController(
 			next.availableVersion === state.availableVersion &&
 			next.installerAvailable === state.installerAvailable &&
 			next.failure === state.failure &&
+			next.progress === state.progress &&
 			next.error === state.error
 		)
 			return;
@@ -174,14 +176,17 @@ export function createForkUpdateController(
 			)
 				return;
 			installing = true;
-			publish({ status: "downloading", error: null, failure: null });
+			publish({ status: "downloading", error: null, failure: null, progress: null });
 			void (async () => {
 				let installingSetup = false;
 				try {
-					const installer = await dependencies.downloadInstaller?.(candidate);
+					const installer = await dependencies.downloadInstaller?.(candidate, (progress) => {
+						if (state.status === "downloading")
+							publish({ progress: Object.freeze({ ...progress }) });
+					});
 					if (!installer || disposed) return;
 					installingSetup = true;
-					publish({ status: "installing" });
+					publish({ status: "installing", progress: null });
 					await dependencies.launchInstaller?.(installer);
 				} catch (error) {
 					if (!disposed) {
@@ -189,6 +194,7 @@ export function createForkUpdateController(
 							status: "failed",
 							error: installingSetup ? "install" : "download",
 							failure: error instanceof ForkInstallerError ? error.reason : null,
+							progress: null,
 						});
 					}
 					desktopError(

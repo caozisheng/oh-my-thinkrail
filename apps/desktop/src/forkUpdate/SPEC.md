@@ -35,13 +35,25 @@ ZIP is downloaded to a bounded temporary path, verified before extraction, and i
 executable is launched only after ThinkRail's coordinated shutdown. Every failure leaves the offered
 version available for retry and never executes unverified bytes.
 
-Each transfer has bounded header and idle-read deadlines as well as a total deadline. A failed direct
-transfer retries once with a fresh request, then may use the same fixed GitHub download mirrors as
+The PowerShell handoff uses a bounded bootstrap invoking `Start-Process -WindowStyle Hidden` to launch
+the waiting helper outside Bun's child-process job. Bun 1.4.4's detached PowerShell exits successfully
+before executing its script (oven-sh/bun#14148); ordinary Bun children die with their parent. The helper
+acknowledges readiness with its PID before quitting, survives the parent to launch setup, and is stopped
+if handoff fails. Recheck readiness and parent-exit probes before changing this spawn behavior.
+
+Each transfer has bounded header and idle-read deadlines; checksum and archive attempts share one
+ten-minute download deadline. A connection delivering less than 64 KiB/s over a fifteen-second window
+advances to the next source instead of keeping the UI busy with a trickle. A failed direct
+transfer may use the same fixed GitHub download mirrors as
 rimeterm. Mirror fallback requires the SHA-256 obtained directly from GitHub's asset metadata; checksum
 documents are fetched only from GitHub, never from a mirror. Every attempt starts a fresh partial file,
 and size/hash verification still gates extraction. Network timeout, network failure, integrity mismatch,
 local storage failure and extraction failure are projected as closed, translated error reasons; raw paths,
 URLs and third-party error text stay outside the bridge and analytics properties.
+
+The installer reports throttled byte counts, attempt counts and download/extraction phase through the
+controller's revisioned snapshot. Retries reset byte counts; the release-page fallback stays usable
+throughout downloading. Source URLs remain native-only.
 
 ## Version verdict
 

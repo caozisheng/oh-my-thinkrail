@@ -78,6 +78,13 @@ export interface ForkUpdateState {
 	installerAvailable: boolean;
 	error: "download" | "install" | null;
 	failure?: "timeout" | "network" | "checksum" | "storage" | "extract" | null;
+	progress?: {
+		phase: "connecting" | "downloading" | "verifying" | "extracting";
+		receivedBytes: number;
+		totalBytes: number;
+		attempt: number;
+		attempts: number;
+	} | null;
 }
 
 export interface ForkUpdateBridge {

@@ -22,6 +22,13 @@ const FAILURE_COPY = {
 	extract: "updates.fork.failed.extract",
 } as const;
 
+const PHASE_COPY = {
+	connecting: "updates.fork.progress.connecting",
+	downloading: "updates.fork.progress.downloading",
+	verifying: "updates.fork.progress.verifying",
+	extracting: "updates.fork.progress.extracting",
+} as const;
+
 function forkStatusCopy(t: Translate, state: ForkUpdateState): { title: string; detail: string } {
 	switch (state.status) {
 		case "available":
@@ -41,7 +48,20 @@ function forkStatusCopy(t: Translate, state: ForkUpdateState): { title: string; 
 		case "downloading":
 			return {
 				title: t("updates.fork.downloading.title"),
-				detail: t("updates.fork.downloading.detail"),
+				detail: state.progress
+					? t(PHASE_COPY[state.progress.phase], {
+							attempt: state.progress.attempt,
+							attempts: state.progress.attempts,
+							received: (state.progress.receivedBytes / 1024 / 1024).toFixed(1),
+							total: (state.progress.totalBytes / 1024 / 1024).toFixed(1),
+							percent: Math.min(
+								100,
+								Math.floor(
+									(state.progress.receivedBytes / Math.max(1, state.progress.totalBytes)) * 100,
+								),
+							),
+						})
+					: t("updates.fork.downloading.detail"),
 			};
 		case "installing":
 			return {
@@ -105,7 +125,7 @@ export function ForkUpdateSettings({ updates }: ForkUpdateSettingsProps) {
 					<span data-testid="update-version" className="text-text-muted tr-text-metadata">
 						{t("updates.fork.version.current", { version: state.version })}
 					</span>
-					{available && state.availableVersion ? (
+					{state.availableVersion ? (
 						<span className="text-text-muted tr-text-metadata">
 							{t("updates.version.available", { version: state.availableVersion })}
 						</span>
@@ -130,7 +150,7 @@ export function ForkUpdateSettings({ updates }: ForkUpdateSettingsProps) {
 						)}
 					</Button>
 				) : null}
-				{available ? (
+				{available || state.status === "downloading" ? (
 					<Button
 						variant="outline"
 						size="l"

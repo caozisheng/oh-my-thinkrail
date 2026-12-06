@@ -72,6 +72,10 @@ used by native updates asks before dispatch. Download or handoff failures stay v
 the fixed release-page link remains a secondary fallback. The topbar chip appears while a release is
 available or an install attempt needs attention. Its strings live in `updates.fork.*`.
 
+Optional fork progress shows received/total bytes, percent, source attempt and extraction phase. Older
+snapshots retain their generic download text. The release-page action remains available during a
+download so a slow connection does not trap the user in a busy card.
+
 The fork failure snapshot may include a closed `failure` reason for timeout, network, checksum, storage
 or extraction. The settings surface translates that reason; older snapshots without it retain the generic
 download/install explanation. No raw native diagnostic, download URL or filesystem path crosses the bridge.

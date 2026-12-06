@@ -313,7 +313,8 @@ async function start(): Promise<void> {
 			}),
 		version,
 		latestRelease: () => fetchLatestForkRelease(),
-		downloadInstaller: (release) => downloadForkInstaller(release),
+		downloadInstaller: (release, onProgress) =>
+			downloadForkInstaller(release, undefined, onProgress),
 		launchInstaller: ({ setupPath, stagingDirectory }) =>
 			launchForkInstallerAfterExit(
 				{
