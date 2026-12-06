@@ -371,7 +371,7 @@ test("plain F labels Settings from a nav tab, a content row and a search result,
 	page,
 }) => {
 	await openFixtureProject(page);
-	const dialog = await openSettingsSection(page, "privacy");
+	const dialog = await openSettingsSection(page, "notifications");
 	const chat = page.getByTestId("settings-nav-chat");
 	await settle(page);
 	await page.keyboard.press("f");
