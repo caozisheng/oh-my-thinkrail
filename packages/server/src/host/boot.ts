@@ -3,6 +3,7 @@ import { resolveShellEnv } from "@thinkrail/shared/shellEnv";
 import { reportError } from "../analytics";
 import { applyHostEnvironment } from "../environment";
 import { initLogging, logger } from "../log";
+import { getConfig } from "../settings";
 import { installCrashLog } from "./crashLog";
 import { initializeHostRuntime } from "./hostRuntime";
 import { type CreateServerOptions, createServer, type RunningServer } from "./server";
@@ -71,8 +72,8 @@ export async function bootHost(options: BootHostOptions): Promise<BootedHost> {
 	await initializeHostRuntime();
 
 	const requested = options.port;
-	const port =
-		options.portMode === "free" ? await findFreePort(requested, options.host) : requested;
+	const host = getConfig().externalAccessEnabled ? "0.0.0.0" : options.host;
+	const port = options.portMode === "free" ? await findFreePort(requested, host) : requested;
 	const running = await createServer({
 		port,
 		host: options.host,

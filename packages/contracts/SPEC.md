@@ -11,6 +11,11 @@ tags: [wire]
 
 ## Responsibility
 
+`externalAccessEnabled` is a persisted boolean defaulting to false. Protocol v160 adds
+`connection.get` returning effective listener exposure, actual port, LAN URLs, Tailscale URLs and
+Tailscale state (`unavailable`, `offline`, `online`, `error`). `settings.update` applies the switch
+through the running host before persisting/broadcasting, with rollback on failure.
+
 Native update snapshots may advertise `automaticDownload`; absent means manual download for older
 bridges. It changes explanatory copy only; the native authority continues to own every operation.
 

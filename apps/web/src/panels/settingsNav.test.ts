@@ -101,6 +101,7 @@ describe("settingsNavGroups", () => {
 				SettingsSection.Github,
 				SettingsSection.Notifications,
 				SettingsSection.Privacy,
+				SettingsSection.Connection,
 				SettingsSection.Updates,
 			],
 		]);

@@ -485,6 +485,7 @@ export const SettingsSection = {
 	Review: "review",
 	Notifications: "notifications",
 	Privacy: "privacy",
+	Connection: "connection",
 	Feedback: "feedback",
 	Extensions: "extensions",
 	Environment: "environment",
@@ -1288,6 +1289,7 @@ interface AppState {
 	themeMode: ThemeMode;
 	systemThemePair: SystemThemePair | undefined;
 	analyticsEnabled: boolean;
+	externalAccessEnabled: boolean;
 	analyticsConsentConfirmed: boolean;
 	notificationsEnabled: boolean;
 	subagentsEnabled: boolean;
@@ -1773,6 +1775,7 @@ function configPatch(config: AppConfig) {
 	return {
 		...themePreference,
 		systemThemePair: themePreference.systemThemePair,
+		externalAccessEnabled: config.externalAccessEnabled === true,
 		analyticsEnabled:
 			typeof config.analyticsEnabled === "boolean"
 				? config.analyticsEnabled
@@ -2827,6 +2830,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 	themeMode: DEFAULT_CONFIG.themeMode,
 	systemThemePair: DEFAULT_CONFIG.systemThemePair,
 	analyticsEnabled: DEFAULT_CONFIG.analyticsEnabled,
+	externalAccessEnabled: DEFAULT_CONFIG.externalAccessEnabled,
 	analyticsConsentConfirmed: DEFAULT_CONFIG.analyticsConsentConfirmed,
 	notificationsEnabled: DEFAULT_CONFIG.notificationsEnabled,
 	subagentsEnabled: DEFAULT_CONFIG.subagentsEnabled,

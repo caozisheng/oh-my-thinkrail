@@ -2,6 +2,9 @@ import { mkdirSync } from "node:fs";
 import { isAbsolute, relative, sep } from "node:path";
 import type {
 	Ack,
+	AppConfig,
+	AppConfigUpdate,
+	ConnectionStatus,
 	OpenBranchReview,
 	Project,
 	ReviewComment,
@@ -471,6 +474,8 @@ export function releaseDisabledExtensionQueries(): void {
 }
 
 export interface RequestContext {
+	connectionStatus?: () => Promise<ConnectionStatus>;
+	updateSettings?: (config: AppConfigUpdate) => AppConfig;
 	clientKey: string;
 	/** The socket's advertised protocol; absent for in-process callers, who speak the current one. */
 	protocolVersion?: number;
@@ -2176,7 +2181,11 @@ const handlers: WsHandlers = {
 		) {
 			throw new Error("CIDR extension settings require protocol v150");
 		}
-		return updateConfig(config);
+		return ctx.updateSettings ? ctx.updateSettings(config) : updateConfig(config);
+	},
+	"connection.get": (_params, ctx) => {
+		if (!ctx.connectionStatus) throw new Error("Connection status is unavailable.");
+		return ctx.connectionStatus();
 	},
 	"environment.get": () => hostEnvironmentStatus(),
 	"environment.update": (params) => updateHostEnvironment(params.environment),

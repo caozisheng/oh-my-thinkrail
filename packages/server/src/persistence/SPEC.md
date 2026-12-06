@@ -9,6 +9,8 @@ depends-on: [module-contracts]
 
 ## Responsibility
 
+Missing or malformed `externalAccessEnabled` loads as false; only literal `true` enables sharing.
+
 Group owner records (`Project.kind: "group"`) and their `Workspace.kind: "group"` records partition
 into `group-contexts.json` (version 1), alongside the existing stores. Reads merge these contexts into
 the domain lists; writes preserve the other half of that document. Repository JSON never contains

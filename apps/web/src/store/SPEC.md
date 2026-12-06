@@ -9,6 +9,9 @@ depends-on: [module-contracts]
 
 ## Responsibility
 
+`externalAccessEnabled` projects the saved host sharing preference through welcome/settings snapshots;
+listener discovery stays a fresh Settings read rather than another domain store.
+
 The update restart interruption selector derives whether any normalized session is working or an
 unreserved terminal remains open across workspaces. Update UI uses it at the install action boundary;
 it does not copy running-work state into its own store.

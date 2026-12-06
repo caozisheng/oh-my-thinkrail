@@ -49,6 +49,7 @@ type RuntimeAppConfigUpdate = AppConfigUpdate & {
 };
 
 const ACCEPTED_UPDATE_KEYS = {
+	externalAccessEnabled: true,
 	theme: true,
 	themeMode: true,
 	systemThemePair: true,
@@ -243,7 +244,10 @@ export function getConfig(): AppConfig {
 	return cached;
 }
 
-export function updateConfig(partial: AppConfigUpdate): AppConfig {
+export function updateConfig(
+	partial: AppConfigUpdate,
+	beforeSave?: (next: AppConfig) => void,
+): AppConfig {
 	assertUpdateShape(partial);
 	const runtimeUpdate: RuntimeAppConfigUpdate = { ...partial };
 	delete runtimeUpdate.chatMessageOrder;
@@ -271,6 +275,7 @@ export function updateConfig(partial: AppConfigUpdate): AppConfig {
 		["fileLineWidthBounded", runtimeUpdate.fileLineWidthBounded],
 		["voiceInputEnabled", runtimeUpdate.voiceInputEnabled],
 		["analyticsEnabled", runtimeUpdate.analyticsEnabled],
+		["externalAccessEnabled", runtimeUpdate.externalAccessEnabled],
 		["analyticsConsentConfirmed", runtimeUpdate.analyticsConsentConfirmed],
 		["notificationsEnabled", runtimeUpdate.notificationsEnabled],
 		["reviewAutoFix", runtimeUpdate.reviewAutoFix],
@@ -529,6 +534,7 @@ export function updateConfig(partial: AppConfigUpdate): AppConfig {
 		if (reviewEffort === null) delete next.reviewEffort;
 		else next.reviewEffort = reviewEffort;
 	}
+	beforeSave?.(next);
 	saveConfig(next);
 	cached = next;
 	publishSettings?.(next, runtimeUpdate);

@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { homedir } from "node:os";
 import { join, normalize } from "node:path";
 import type {
+	AppConfigUpdate,
 	HostPlatform,
 	HostUpdateNotice,
 	ServerWelcome,
@@ -161,7 +162,7 @@ import {
 	setProjectPublisher,
 } from "../projects";
 import { reanchorWorkspace, resolveCommentFromAgent, setReviewPublisher } from "../reviews";
-import { getConfig, setSettingsPublisher } from "../settings";
+import { getConfig, setSettingsPublisher, updateConfig } from "../settings";
 import {
 	createSpeechRelay,
 	initSpeech,
@@ -217,6 +218,12 @@ import { AbandonmentReporter } from "./abandonmentReporter";
 import { createArtifactEventMapper } from "./artifactEvents";
 import { serveChatAttachments } from "./attachments";
 import { seesChats } from "./chats";
+import {
+	connectionHost,
+	discoverTailscale,
+	isLoopbackHost,
+	localConnectionUrls,
+} from "./connection";
 import { continueToolHost, observeContinuation, setContinuationPublisher } from "./continuations";
 import { serveExtensionAsset } from "./extensionRoutes";
 import {
@@ -491,9 +498,7 @@ export async function createServer(options: CreateServerOptions = {}): Promise<R
 		);
 	};
 
-	const server = Bun.serve<SocketData, never>({
-		port,
-		hostname: host,
+	const serverOptions = {
 		async fetch(req, srv) {
 			const url = new URL(req.url);
 			if (url.pathname === "/ws") {
@@ -697,6 +702,13 @@ export async function createServer(options: CreateServerOptions = {}): Promise<R
 								const result = await handleRequest(method, params, {
 									clientKey: ws.data.clientKey,
 									protocolVersion: ws.data.protocolVersion,
+									updateSettings,
+									connectionStatus: async () => ({
+										enabled: !isLoopbackHost(listenHost),
+										port: actualPort,
+										localUrls: localConnectionUrls(actualPort, listenHost),
+										tailscale: await discoverTailscale(actualPort),
+									}),
 									...(hostUpdate ? { runHostUpdate: requestHostUpdate } : {}),
 								});
 								return JSON.stringify({ id: requestId, ok: true, result });
@@ -747,7 +759,37 @@ export async function createServer(options: CreateServerOptions = {}): Promise<R
 				armClientReap(clientKey);
 			},
 		},
-	});
+	} satisfies Bun.Serve.Options<SocketData, never>;
+	const listen = (hostname: string, listenPort: number) =>
+		Bun.serve<SocketData, never>({ ...serverOptions, hostname, port: listenPort });
+
+	let listenHost = getConfig().externalAccessEnabled ? "0.0.0.0" : host;
+	let server = listen(listenHost, port);
+	const actualPort = server.port ?? port;
+	const rebind = (nextHost: string): void => {
+		if (listenHost === nextHost) return;
+		server.stop(true);
+		try {
+			server = listen(nextHost, actualPort);
+		} catch (error) {
+			server = listen(listenHost, actualPort);
+			throw error;
+		}
+		listenHost = nextHost;
+	};
+	const updateSettings = (config: AppConfigUpdate) => {
+		const previousHost = listenHost;
+		try {
+			return updateConfig(config, (next) => {
+				if (config.externalAccessEnabled !== undefined) {
+					rebind(connectionHost(host, next.externalAccessEnabled));
+				}
+			});
+		} catch (error) {
+			rebind(previousHost);
+			throw error;
+		}
+	};
 
 	const backpressureReconciler = setInterval(() => {
 		for (const socket of sockets.values()) {

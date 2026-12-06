@@ -761,6 +761,7 @@ export function loadConfig(): AppConfig {
 				? value.analyticsEnabled
 				: DEFAULT_CONFIG.analyticsEnabled,
 		analyticsConsentConfirmed: value.analyticsConsentConfirmed === true,
+		externalAccessEnabled: value.externalAccessEnabled === true,
 		notificationsEnabled:
 			typeof value.notificationsEnabled === "boolean"
 				? value.notificationsEnabled

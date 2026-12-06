@@ -72,6 +72,13 @@ const userMcpReachable = (context: SettingsCatalogContext) =>
 	context.hasWorkspace || (context.protocolVersion ?? 0) >= MCP_USER_SERVERS_PROTOCOL_VERSION;
 
 export const SETTING = {
+	externalAccess: {
+		id: "external-access",
+		section: SettingsSection.Connection,
+		label: "settings.connection.enable",
+		description: "settings.connection.enableDescription",
+		keywords: ["phone", "mobile", "LAN", "tailscale", "VPN", "IP", "sharing"],
+	},
 	chatModel: {
 		id: "chat-model",
 		section: SettingsSection.Models,
