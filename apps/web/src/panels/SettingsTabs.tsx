@@ -4,7 +4,7 @@ import { cn } from "@thinkrail/ui/utils";
 import { Fragment, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { LOCAL_KEY_DEFAULTS } from "@/keybindings";
 import { navAction, navIndex } from "@/settingsKit";
-import { SettingsSection } from "@/store";
+import type { SettingsSection } from "@/store";
 import type { SettingsNavGroup } from "./settingsNav";
 
 export const SETTINGS_PANEL_ID = "settings-panel";
@@ -12,10 +12,7 @@ export const SETTINGS_PANEL_ID = "settings-panel";
 export const settingsTabId = (section: SettingsSection) => `settings-tab-${section}`;
 
 export function settingsTabOrder(groups: readonly SettingsNavGroup[]): SettingsSection[] {
-	return [
-		...groups.flatMap((group) => group.sections.map((section) => section.id)),
-		SettingsSection.Feedback,
-	];
+	return groups.flatMap((group) => group.sections.map((section) => section.id));
 }
 
 export interface SettingsTabsProps {
@@ -60,7 +57,7 @@ export function SettingsTabs({
 		event.currentTarget.querySelector<HTMLElement>(`#${settingsTabId(next)}`)?.focus();
 	};
 
-	const tab = (id: SettingsSection, content: ReactNode, feedback = false) => {
+	const tab = (id: SettingsSection, content: ReactNode) => {
 		const active = id === selected;
 		return (
 			<button
@@ -76,10 +73,9 @@ export function SettingsTabs({
 				onClick={() => onSelect(id)}
 				className={cn(
 					TAB,
-					feedback && "text-primary",
 					active && !searching && "bg-primary-subtle text-primary",
 					active && searching && "bg-control-bg text-primary",
-					!active && !feedback && "text-text-muted hover:text-text-default",
+					!active && "text-text-muted hover:text-text-default",
 					!active && "hover:bg-control-bg-hovered",
 				)}
 			>
@@ -117,15 +113,6 @@ export function SettingsTabs({
 					)}
 				</Fragment>
 			))}
-			<div
-				role="presentation"
-				className="hidden shrink-0 border-border-default border-t md:mt-auto md:mb-4 md:block"
-			/>
-			{tab(
-				SettingsSection.Feedback,
-				<span className="min-w-0 wrap-anywhere">{t("settings.dialog.feedbackCta")}</span>,
-				true,
-			)}
 		</div>
 	);
 }

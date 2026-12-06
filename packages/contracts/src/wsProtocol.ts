@@ -269,7 +269,6 @@ export const PROJECTS_FOLDER_PROTOCOL_VERSION = 136;
 export const BROWSER_VIEW_PROTOCOL_VERSION = 122;
 export const WORKSPACE_VIEW_ROUTE = "/view/";
 export const IMAGES_ROUTE = "/images/";
-export const GITHUB_STAR_PROTOCOL_VERSION = 103;
 export const ISSUES_IMPLEMENTATION_PROTOCOL_VERSION = 108;
 export const ISSUES_DESIGN_APPROVAL_PROTOCOL_VERSION = 107;
 export const ISSUES_APPROVAL_PROTOCOL_VERSION = 106;
@@ -815,7 +814,6 @@ export const WS_CHANNELS = {
 	settingsChanged: "settings.changed",
 	hostUpdateAvailable: "host.updateAvailable",
 	feedbackInterview: "feedback.interview",
-	feedbackGithubStar: "feedback.githubStar",
 	reviewChanged: "review.changed",
 	reviewFailed: "review.failed",
 	turnChanged: "turn.changed",

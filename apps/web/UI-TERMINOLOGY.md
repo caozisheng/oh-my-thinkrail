@@ -482,7 +482,7 @@ are the Top Bar's Connection Status and the Chat Header's Session Stats Bar.
 
 | Canonical name | Implementation | `data-testid` | Responsibility |
 |---|---|---|---|
-| Section List | `panels/SettingsTabs.tsx` → `SettingsTabs` | `settings-nav-<section>` (`data-active`) | The tablist of sections in three groups (Agent, Interface, System) plus Share feedback; one Tab stop |
+| Section List | `panels/SettingsTabs.tsx` → `SettingsTabs` | `settings-nav-<section>` (`data-active`) | The tablist of sections in three groups (Agent, Interface, System); one Tab stop |
 | Settings Search | `panels/SettingsSearchView.tsx` → `SettingsSearchField` | `settings-search` | Searches individual settings; `S` or `/` from the Section List |
 | Search Results | `panels/SettingsSearchView.tsx` → `SettingsSearchResults` | `settings-search-results`, `settings-search-result` | Matching settings, each labelled with its section; Enter jumps to one |
 | Section Page | `settingsKit/SettingsPage.tsx` → `SettingsPage` | `settings-<section>` | A section's title, one-line description and groups |
@@ -518,7 +518,6 @@ are the Top Bar's Connection Status and the Chat Header's Session Stats Bar.
 | Notifications | `panels/NotificationsSettings.tsx` → `NotificationsSettings` | Attention notifications and browser permission |
 | Privacy | `panels/PrivacySettings.tsx` → `PrivacySettings` | Additional usage-data sharing |
 | Updates | `updates/UpdateSettings.tsx` → `UpdateSettings` (injected, desktop only) | Software updates |
-| Share feedback | `panels/FeedbackSettings.tsx` → `FeedbackSettings` | Survey, Discord and email |
 
 ---
 
@@ -665,7 +664,7 @@ its alternatives in parentheses.
   **Settings List**, **Jump Flash**. Sections: Agent (**Models**, **Providers**, **Subagents**, **Extensions
   & skills**, **MCP servers**, **Prompt templates**, **Environment**), Interface (**Appearance**, **Text &
   fonts**, **Chat**, **Layout**, **Keyboard**, **Language**, **Voice input**, **Terminal**), System
-  (**Workspaces**, **Integrations**, **Notifications**, **Privacy**, **Updates**), and **Share feedback**.
+  (**Workspaces**, **Integrations**, **Notifications**, **Privacy**, **Updates**).
 
 **Shared primitives**
 

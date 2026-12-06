@@ -24,7 +24,6 @@ const LATEST: SettingsCatalogContext = {
 	hostPlatform: "darwin",
 	signedInProviders: true,
 	voiceFiles: true,
-	survey: true,
 };
 
 const ids = (context: SettingsCatalogContext, hasUpdates = true) =>
@@ -55,7 +54,6 @@ describe("the settings catalog", () => {
 
 	test("every entry lives in a live section", () => {
 		const live = new Set<SettingsSection>([
-			SettingsSection.Feedback,
 			...settingsNavGroups(Number.MAX_SAFE_INTEGER, true).flatMap((group) =>
 				group.sections.map((section) => section.id),
 			),
@@ -97,7 +95,6 @@ describe("availableSettings", () => {
 		const available = ids(LATEST);
 		expect(available).toContain("chat-model");
 		expect(available).toContain("subagents-workspace");
-		expect(available).toContain("feedback-survey");
 		expect(available).not.toContain("windows-shell");
 		expect(ids({ ...LATEST, hostPlatform: "win32" })).toContain("windows-shell");
 	});
@@ -111,7 +108,6 @@ describe("availableSettings", () => {
 		const none = ids({ ...LATEST, protocolVersion: null }, false);
 		expect(none).not.toContain("chat-model");
 		expect(none).not.toContain("software-updates");
-		expect(none).toContain("feedback-discord");
 	});
 
 	test("the terminal font size is offered only by a host that stores it, beside the code size", () => {
@@ -130,10 +126,9 @@ describe("availableSettings", () => {
 		expect(outside).toContain("global-templates");
 	});
 
-	test("signed-in providers, voice files and the survey are offered only while there are any", () => {
+	test("signed-in providers and voice files are offered only while there are any", () => {
 		expect(ids({ ...LATEST, signedInProviders: false })).not.toContain("signed-in-providers");
 		expect(ids({ ...LATEST, voiceFiles: false })).not.toContain("voice-files");
-		expect(ids({ ...LATEST, survey: false })).not.toContain("feedback-survey");
 		expect(ids(LATEST)).toEqual(expect.arrayContaining(["signed-in-providers", "voice-files"]));
 	});
 

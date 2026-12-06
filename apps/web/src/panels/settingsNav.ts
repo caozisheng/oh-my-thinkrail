@@ -180,7 +180,7 @@ export function resolveSettingsSection(
 ): SettingsSection {
 	const available = groups.flatMap((g) => g.sections);
 	const live = RETIRED_SETTINGS_SECTIONS[section] ?? section;
-	if (live === SettingsSection.Feedback || available.some((s) => s.id === live)) {
+	if (available.some((s) => s.id === live)) {
 		return live;
 	}
 	if (available.some((s) => s.id === SettingsSection.Appearance)) {

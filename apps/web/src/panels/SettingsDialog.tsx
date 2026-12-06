@@ -29,13 +29,12 @@ import {
 	walkKey,
 } from "@/settingsKit";
 import { SettingsSection, selectInstalledExtensions, useAppStore } from "@/store";
-import { loadInAppSurvey, supportsExtensionSettings } from "@/transport";
+import { supportsExtensionSettings } from "@/transport";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { ChatSettings } from "./ChatSettings";
 import { ConnectionSettings } from "./ConnectionSettings";
 import { EnvironmentSettings } from "./EnvironmentSettings";
 import { ExtensionsSettings } from "./ExtensionsSettings";
-import { FeedbackSettings } from "./FeedbackSettings";
 import { GithubSettings } from "./GithubSettings";
 import { LanguageSettings } from "./LanguageSettings";
 import { MatrixSettings } from "./MatrixSettings";
@@ -120,8 +119,6 @@ function sectionContent(section: SettingsSection, injected: SectionContent): Rea
 			return <PrivacySettings />;
 		case SettingsSection.Updates:
 			return injected.updateSettings ?? <AppearanceSettings />;
-		case SettingsSection.Feedback:
-			return <FeedbackSettings />;
 		default:
 			return <AppearanceSettings />;
 	}
@@ -435,10 +432,6 @@ export function SettingsDialog(props: SettingsDialogProps) {
 	const open = useAppStore((s) => s.settingsOpen);
 	const lastFocused = useRef(new Map<SettingsSection, string>());
 	const [dialogEl, setDialogEl] = useState<HTMLElement | null>(null);
-
-	useEffect(() => {
-		if (open) void loadInAppSurvey();
-	}, [open]);
 
 	return (
 		<Dialog

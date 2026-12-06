@@ -21,7 +21,6 @@ import {
 	EXTENSION_ASSETS_ROUTE,
 	FEEDBACK_SURVEY_PROTOCOL_VERSION,
 	FONTS_PROTOCOL_VERSION,
-	GITHUB_STAR_PROTOCOL_VERSION,
 	GROUP_WORKSPACE_PROTOCOL_VERSION,
 	IMAGES_ROUTE,
 	INSTALLED_EXTENSIONS_PROTOCOL_VERSION,
@@ -142,7 +141,6 @@ import {
 	refreshInAppSurvey,
 	releaseInvitation,
 	setFeedbackPublisher,
-	setGithubStarPublisher,
 } from "../feedback";
 import { watchUserFonts } from "../fonts";
 import { ignoredPaths } from "../git";
@@ -970,26 +968,6 @@ export async function createServer(options: CreateServerOptions = {}): Promise<R
 		);
 	});
 
-	const githubStarSocket = (clientKey: string) => {
-		const ws = sockets.get(clientKey);
-		return ws && ws.data.protocolVersion >= GITHUB_STAR_PROTOCOL_VERSION ? ws : undefined;
-	};
-	setGithubStarPublisher({
-		canAsk: (clientKey) => githubStarSocket(clientKey) !== undefined,
-		ask: (clientKey, ask) => {
-			const ws = githubStarSocket(clientKey);
-			if (!ws) return false;
-			return (
-				sendOrQuarantine(
-					ws,
-					JSON.stringify({ channel: WS_CHANNELS.feedbackGithubStar, data: ask }),
-					`${WS_CHANNELS.feedbackGithubStar} push`,
-					warnSlowConsumer,
-				) !== "dropped"
-			);
-		},
-	});
-
 	setSkillAdmissionResolver((workspaceId) => {
 		try {
 			const { projectId, skillOverrides } = getWorkspace(workspaceId);
@@ -1497,7 +1475,6 @@ function restoreSeamDefaults(): void {
 	setSessionProjectResolver(() => null);
 	setTerminalPublisher(() => "unavailable");
 	setFeedbackPublisher(null);
-	setGithubStarPublisher(null);
 	setSearchTextPublisher(null);
 	configureSurveySource(null);
 	setSkillAdmissionResolver(null);

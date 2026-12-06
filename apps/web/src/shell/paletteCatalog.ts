@@ -731,21 +731,24 @@ function settingEntryItems(deps: PaletteCatalogDeps): PaletteItem[] {
 	const sections = new Map(
 		deps.settingsGroups.flatMap((group) => group.sections.map((section) => [section.id, section])),
 	);
-	return deps.settingEntries.map((entry): PaletteItem => {
+	return deps.settingEntries.flatMap((entry): PaletteItem[] => {
 		const section = sections.get(entry.section);
-		return {
-			id: `setting:${entry.id}`,
-			kind: "setting",
-			title: t(entry.label),
-			subtitle: t("search.item.settingsPath", {
-				group: section ? t(section.label) : t("settings.dialog.feedbackCta"),
-			}),
-			group: "settings",
-			scope: "commands",
-			icon: section?.icon ?? RiSettings3Line,
-			keywords: ["settings", ...(entry.keywords ?? [])],
-			run: () => deps.actions.openSettings(entry.section, entry.id),
-		};
+		if (!section) return [];
+		return [
+			{
+				id: `setting:${entry.id}`,
+				kind: "setting",
+				title: t(entry.label),
+				subtitle: t("search.item.settingsPath", {
+					group: t(section.label),
+				}),
+				group: "settings",
+				scope: "commands",
+				icon: section.icon,
+				keywords: ["settings", ...(entry.keywords ?? [])],
+				run: () => deps.actions.openSettings(entry.section, entry.id),
+			},
+		];
 	});
 }
 

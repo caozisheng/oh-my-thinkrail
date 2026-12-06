@@ -17,7 +17,7 @@
 - **Releases & changelogs:** https://github.com/JetBrains/thinkrail/releases
 - **Issues & feature requests:** https://github.com/JetBrains/thinkrail/issues
 - **Discord community:** https://thinkrail.ai/discord
-- **Contact / feedback:** **Settings › Share feedback** inside the app, or `info@thinkrail.ai`
+- **Contact / feedback:** `info@thinkrail.ai`
 
 ## Standalone `pi` packages published by ThinkRail
 

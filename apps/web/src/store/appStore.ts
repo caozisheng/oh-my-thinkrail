@@ -486,7 +486,6 @@ export const SettingsSection = {
 	Notifications: "notifications",
 	Privacy: "privacy",
 	Connection: "connection",
-	Feedback: "feedback",
 	Extensions: "extensions",
 	Environment: "environment",
 	Voice: "voice",

@@ -96,7 +96,6 @@ export default async function globalSetup(config?: FullConfig): Promise<void> {
 				acceptedMessages: 0,
 				nextInvitationAt: 20,
 				dismissed: true,
-				githubStarAsked: true,
 			}),
 		);
 		mkdirSync(E2E_HOME_DIR, { recursive: true });

@@ -20,10 +20,10 @@ const markup = (selected: SettingsSection, searching = false) =>
 	);
 
 describe("the Settings section tabs", () => {
-	test("the arrows walk the nav order, with Share feedback last", () => {
+	test("the arrows walk only the available nav sections", () => {
 		const order = settingsTabOrder(groups);
 		expect(order[0]).toBe(SettingsSection.Models);
-		expect(order.at(-1)).toBe(SettingsSection.Feedback);
+		expect(order).toEqual(groups.flatMap((group) => group.sections.map((section) => section.id)));
 		expect(order.indexOf(SettingsSection.Text)).toBe(order.indexOf(SettingsSection.Appearance) + 1);
 		expect(order).not.toContain(SettingsSection.Updates);
 		expect(new Set(order).size).toBe(order.length);
@@ -41,15 +41,9 @@ describe("the Settings section tabs", () => {
 				`id="${settingsTabId(SettingsSection.Chat)}" aria-selected="true"[^>]*tabindex="0"`,
 			),
 		);
-		expect(html).toContain('data-testid="settings-nav-feedback"');
+		expect(html).not.toContain('data-testid="settings-nav-feedback"');
 		expect(html).toContain('data-testid="settings-nav-chat" data-active="true"');
 		expect(html).toContain('data-testid="settings-nav-models" data-active="false"');
 		expect(html).toContain('aria-controls="settings-panel"');
-	});
-
-	test("Share feedback is a tab like the others and can hold the selection", () => {
-		const html = markup(SettingsSection.Feedback, true);
-		expect(html).toContain('data-testid="settings-nav-feedback" data-active="true"');
-		expect(html.match(/tabindex="-1"/g)).toHaveLength(settingsTabOrder(groups).length - 1);
 	});
 });

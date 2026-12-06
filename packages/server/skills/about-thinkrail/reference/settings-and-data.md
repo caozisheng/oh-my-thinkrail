@@ -53,7 +53,6 @@ Open Settings with `⌘,` / `Ctrl+,` (desktop), the gear button, or the command 
   with local network IP/port URLs and available Tailscale IP/MagicDNS URLs. The switch applies
   immediately and persists across restarts; reachable devices receive full host access.
 - **Settings › Updates** — desktop update channel (stable / nightly) and manual update check.
-- **Settings › Share feedback** — short product feedback survey, Discord link, and email contact.
 
 ## Where data is stored on disk
 
@@ -108,5 +107,4 @@ ThinkRail enforces explicit trust for cloned repositories:
   credentials, or error message text) use a random installation ID.
 - Additional product usage is opt-in via **Settings › Privacy** (or disabled per launch with
   `thinkrail --no-analytics` / `THINKRAIL_NO_ANALYTICS=1`).
-- Feedback surveys are only sent when you explicitly press **Send** in **Settings › Share
-  feedback**.
+- Feedback surveys are only sent when you explicitly press **Send** in the survey window.

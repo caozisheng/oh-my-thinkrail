@@ -138,12 +138,11 @@ describe("settingsNavGroups", () => {
 		expect(ids(LATEST, true)).toContain(SettingsSection.Updates);
 	});
 
-	test("retired sections and Feedback are never listed", () => {
+	test("retired sections are never listed", () => {
 		const available = ids(Number.MAX_SAFE_INTEGER, true);
 		expect(available).not.toContain(SettingsSection.Review);
 		expect(available).not.toContain(SettingsSection.LineWidth);
 		expect(available).not.toContain(SettingsSection.Artifacts);
-		expect(available).not.toContain(SettingsSection.Feedback);
 	});
 
 	test("groups left without an available section disappear", () => {
@@ -195,16 +194,6 @@ describe("resolveSettingsSection", () => {
 		for (const id of ids(Number.MAX_SAFE_INTEGER, true)) {
 			expect(resolveSettingsSection(id, groups)).toBe(id);
 		}
-	});
-
-	test("Feedback is always resolvable", () => {
-		for (const version of [LATEST, 1, null]) {
-			const groups = settingsNavGroups(version, false);
-			expect(resolveSettingsSection(SettingsSection.Feedback, groups)).toBe(
-				SettingsSection.Feedback,
-			);
-		}
-		expect(resolveSettingsSection(SettingsSection.Feedback, [])).toBe(SettingsSection.Feedback);
 	});
 
 	test("a retired section opens the section its settings moved to", () => {

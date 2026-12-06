@@ -604,7 +604,6 @@ describe("palette Settings rows", () => {
 		hostPlatform: "darwin",
 		signedInProviders: true,
 		voiceFiles: true,
-		survey: true,
 	};
 	const settingsRows = (overrides: Partial<SettingsCatalogContext>, opened: unknown[][] = []) =>
 		buildSettingsItems(
@@ -635,9 +634,7 @@ describe("palette Settings rows", () => {
 			["keyboard", "double-shift"],
 			["appearance"],
 		]);
-		expect(rows.find((item) => item.id === "setting:feedback-survey")?.subtitle).toBe(
-			"Settings › Share feedback",
-		);
+		expect(ids.some((id) => id.startsWith("setting:feedback"))).toBe(false);
 	});
 
 	test("a setting the host, workspace or platform does not offer has no row", () => {

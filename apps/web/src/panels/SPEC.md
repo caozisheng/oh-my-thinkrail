@@ -1019,9 +1019,8 @@ a project picker, the prompt hero, and the reused
   **Interface** (Appearance, Text & fonts — fonts, custom fonts and both line widths —, Chat, Layout,
   Keyboard, Language, Voice input, Terminal) · **System** (Workspaces, Integrations, Notifications, Privacy,
   Updates). Integrations keeps section id `github`: today it is the GitHub CLI page
-  and it is the home for further integrations. Below `md` the same list is a horizontal scrolling strip without group labels. The
-  Feedback tab (`settings-nav-feedback`, “Share feedback”) belongs to that list at
-  every width, pinned to the rail's bottom at `md`+. There is no Artifacts section (its one switch, Smart
+  and it is the home for further integrations. Below `md` the same list is a horizontal scrolling strip
+  without group labels. The section tabs and search use only the available nav groups. There is no Artifacts section (its one switch, Smart
   view, moved to Layout and was later removed for the Artifacts view dropdown). The pure nav data — groups, protocol and
   injected-content gating, and resolving a requested section to an available one (a retired id opens where
   its settings moved — the store's `RETIRED_SETTINGS_SECTIONS`: `artifacts` → Layout, `line-width` → Text &
@@ -1716,9 +1715,6 @@ a project picker, the prompt hero, and the reused
   decisions survive restarts and change later through Settings. The dialog keeps only the short
   product-usage copy and shared switch; Settings adds the optional outcomes, report dimensions, and
   excluded content. Older hosts retain their legacy privacy control without the new consent dialog.
-  **`FeedbackSettings`** is the always-present Feedback pane: **Take the survey** (only while a survey is
-  launched and unfinished) opens the survey window, beside the Discord link and `info@thinkrail.ai`. Settings
-  never draws the questions itself and never calls `feedback.respond`.
   **`SurveyInvitationDialog`** is the automatic invitation: **Never show again** records `never`, **Not
   now** and closing record `postpone`, and **Take the survey** opens the window and records `postpone`, so
   leaving the survey unsent re-invites later. Each action closes the dialog at once; a failed response is a
@@ -2035,7 +2031,7 @@ a project picker, the prompt hero, and the reused
   live in `panels/environmentDraft.ts`; the props-driven `EnvironmentForm` is what tests render. No folder
   picker: `dialog.selectDirectory` is the project-setup picker and records setup analytics.
   `ProvidersSettings`/`McpSettings`/`AppearanceSettings`/`LineWidthControl`/`ChatSettings`/`SubagentsSettings`/`TemplatesSettings`/
-  `WorkspacesSettings`/`PrivacySettings`/`ModelsSettings`/`FeedbackSettings`/`ExtensionsSettings`/`EnvironmentSettings`, the onboarding
+  `WorkspacesSettings`/`PrivacySettings`/`ModelsSettings`/`ExtensionsSettings`/`EnvironmentSettings`, the onboarding
   `ConnectProviderDialog`/`CreateProjectDialog`/`OnboardingWizard`, and the app-wide **`SurveyInvitationDialog`** /
   **`SurveyWindow`** are the panels-owned **integration pieces** (store + transport).
   `SettingsDialog` receives the Layout and Keyboard sections, the optional Updates section and the

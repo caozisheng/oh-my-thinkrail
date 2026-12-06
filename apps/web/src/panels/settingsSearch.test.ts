@@ -18,7 +18,6 @@ const LATEST: SettingsCatalogContext = {
 	hostPlatform: "win32",
 	signedInProviders: true,
 	voiceFiles: true,
-	survey: true,
 };
 
 const groups = (hasUpdates = true, protocolVersion: number | null = PROTOCOL_VERSION) =>
@@ -102,7 +101,6 @@ describe("Settings search", () => {
 		expect(all).toContain("windows-shell");
 		expect(all).toContain("mcp-project-servers");
 		expect(all).toContain("software-updates");
-		expect(all).toContain("feedback-survey");
 
 		const elsewhere = settingsSearchEntries(t, groups(false), {
 			...LATEST,

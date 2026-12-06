@@ -119,8 +119,8 @@ test("↑/↓/j/k/Home/End open a section at once and keep focus on its tab; oth
 	await page.keyboard.press("ArrowUp");
 	await expectSection(page, "appearance");
 	await page.keyboard.press("End");
-	await expectSection(page, "feedback");
-	await expect(page.getByTestId("settings-feedback")).toBeVisible();
+	await expectSection(page, "connection");
+	await expect(page.getByTestId("settings-connection")).toBeVisible();
 	await page.keyboard.press("Home");
 	await expectSection(page, "models");
 
@@ -130,16 +130,15 @@ test("↑/↓/j/k/Home/End open a section at once and keep focus on its tab; oth
 	await expectSection(page, "models");
 });
 
-test("→, l and Enter go into the content on the setting focused last there, else on its first; ← comes back", async ({
+test("Right, l and Enter restore the last focused setting row; Left returns to the section tab", async ({
 	page,
 }) => {
 	await openFixtureProject(page);
-	await openSettingsSection(page, "feedback");
+	await openSettingsSection(page, "connection");
 	const rows = settingsDialog(page).locator("#settings-panel [data-setting-row]");
 	await expect(rows.first()).toBeVisible();
 	const first = await rows.first().getAttribute("data-setting-row");
 	const second = await rows.nth(1).getAttribute("data-setting-row");
-
 	await page.keyboard.press("ArrowRight");
 	await expect.poll(() => focusedRow(page)).toBe(first);
 	await page.keyboard.press("ArrowDown");
@@ -151,9 +150,6 @@ test("→, l and Enter go into the content on the setting focused last there, el
 	await page.keyboard.press("j");
 	await expect.poll(() => focusedRow(page)).toBe(second);
 	await page.keyboard.press("ArrowLeft");
-	await expectSection(page, "feedback");
-
-	await page.keyboard.press("ArrowUp");
 	await expectSection(page, "connection");
 	await page.keyboard.press("ArrowUp");
 	await expectSection(page, "privacy");
@@ -161,11 +157,8 @@ test("→, l and Enter go into the content on the setting focused last there, el
 	await expect.poll(() => focusedRow(page)).toBe("usage-analytics");
 	await page.keyboard.press("h");
 	await expectSection(page, "privacy");
-
 	await page.keyboard.press("ArrowDown");
 	await expectSection(page, "connection");
-	await page.keyboard.press("ArrowDown");
-	await expectSection(page, "feedback");
 	await page.keyboard.press("l");
 	await expect.poll(() => focusedRow(page)).toBe(second);
 });
