@@ -9,7 +9,7 @@ import {
 	reserveInstalledOwner,
 	setInstalledToolRenderers,
 } from "../chat/toolRegistry";
-import { clientErrorReport, getTransport, reportClientError } from "../transport";
+import { getTransport } from "../transport";
 
 export interface InstalledWebExtension {
 	name: string;
@@ -58,8 +58,7 @@ export const browserLoaderEnvironment: LoaderEnvironment = {
 	baseUrl: () => getTransport().httpBase(),
 	importModule: (url) => import(/* @vite-ignore */ url),
 	linkStylesheet,
-	report: (error, reason) =>
-		reportClientError(clientErrorReport("rejection", error, `extension-load:${reason}`)),
+	report: (error, reason) => console.warn("extension load failed", reason, error),
 };
 
 interface LoaderState {

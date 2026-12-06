@@ -96,7 +96,7 @@ hung process fails its job, and with it "CI passed", within minutes instead of h
 six-hour default.
 
 **Change classifier.** A `changes` job diffs the PR or merge group against its base, counting a rename as
-both its old and new path. When every changed path lies outside the app — the website and its analytics
+both its old and new path. When every changed path lies outside the app — the website
 package, the website workflows, README and PR screenshots, the root README, CONTRIBUTING, CODE_OF_CONDUCT
 and LICENSE, and GitHub's issue/PR templates, CODEOWNERS and this spec — the classifier skips the pi-package, browser, binary,
 Windows and desktop jobs; any other path, or a failed diff, runs them all. The exclusion list is a path
@@ -207,7 +207,7 @@ from one resolved identity. The upstream version is resolved once from `JetBrain
 published non-prerelease Release and must be a `vX.Y.Z` or `X.Y.Z` tag. It labels the current fork
 checkout, not upstream source: the release version is `X.Y.Z.<first 8 hex of fork SHA>`. Full fork SHA
 and upstream Release provenance accompany the assets and SHA-256 checksums. Shared version stamping
-stays in the disposable build checkout; the fork build carries no upstream analytics project key.
+stays in the disposable build checkout; the fork build has no telemetry.
 Its native update feed stays disabled until Windows qualification passes.
 
 Expanded-app and first-install smoke, plus Linux CLI `--version`/`--help`/binary smoke, are required
@@ -230,7 +230,7 @@ tag, and its page is where a user installs the next version by hand.
 builds and smokes without publishing) and builds only the unsigned single-file Linux CLI. A prepare job
 resolves the same `X.Y.Z.<fork sha8>` identity as the Windows release once, refuses an existing tag, and
 hands it to native `ubuntu-24.04` / `ubuntu-24.04-arm` builds; each re-verifies it against its checkout,
-stamps shared version (stable channel, no analytics key), builds the web UI and `thinkrail-linux-<arch>`,
+stamps shared version (stable channel), builds the web UI and `thinkrail-linux-<arch>`,
 then requires `--version` to report that version, `--help`, and the [[module-artifact-tests]] binary
 smoke. A separate contents-write job re-checks every checksum, writes `SHA256SUMS` and `build-info.json`,
 and creates a Release at the full fork SHA.
@@ -254,7 +254,6 @@ resolve `JetBrains/thinkrail` stable `vX.Y.Z` tags, so fork CLI installs are man
 
 The private native matrix checks out an explicit public source commit and invokes
 `.github/actions/build-binary`. The action accepts `version`, `channel`, and a host-matching `target`,
-plus optional `posthog-cli-api-key` / `posthog-cli-project-id` for source-map upload (below).
 Its stable public outputs are:
 
 - `artifact-name` / `artifact-path` — native CLI;
@@ -334,25 +333,9 @@ versions its update feed still advertises, so deleting a release and its tag nev
 `--tags` is therefore a consumed interface, not a test-only hook.
 
 Signing credentials and access to `codesign.labs.jb.gg` stay in the protected private pipeline. Hosted
-native jobs receive no service credentials except one owner-approved exception: a PostHog personal API
-key (error-tracking write, organization read) for source-map upload. PostHog's `posthog-cli` must stamp
-chunk ids into the JS before packaging and needs that key to do so, and the maps must never ship, so the
-upload cannot move to a later protected job. The key reaches only the web build, `desktop:build` and desktop
-packaging steps (never smokes; the identity-stamping step sees only whether it is set) and is absent from PR CI, whose builds are unchanged. Protected internal
-jobs otherwise perform service calls but do not build product source or assemble archives.
+native jobs receive no telemetry service credentials.
 
-**Source maps.** When `posthog-cli-api-key` is set, those steps receive
-`THINKRAIL_SOURCEMAPS_RELEASE=<version>` and the CLI credentials (EU host). The web build emits hidden
-maps and runs `posthog-cli sourcemap process --release-mode symbol-set --delete-after` (release
-`thinkrail@<version>`); desktop's `preBuild` injects the runtime bundle's chunk id itself and uploads it
-([[module-desktop]]). `@posthog/cli` is pinned once in the root catalog, and its npm wrapper downloads the
-native binary on first use without any integrity check, so every invocation goes through the root
-`posthog-cli` script (`apps/web/posthogCli.ts`): it refuses a wrapper version other than the pinned one and
-a binary whose SHA-256 is not one of the seven pinned per platform — taken from archives whose digests
-matched PostHog's GitHub release — before the binary sees the key or rewrites shipped JS. Bumping
-`@posthog/cli` means re-pinning. Builds fail rather than package any
-web `.map`, and turbo hashes the release variable so a cache hit restores the injected, map-free output.
-The CLI binary embeds its own map instead ([[module-cli]]).
+**Source maps.** Web and desktop packaging refuses web source maps and performs no upload. The CLI embeds its own map for local stack traces. Release builds need no telemetry service credentials or injected tracking identifiers.
 
 CodeSign and checksum actions are private and versioned with
 the release workflow.

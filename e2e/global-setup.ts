@@ -10,7 +10,6 @@ import { join } from "node:path";
 import type { FullConfig } from "@playwright/test";
 import { removeTree } from "@thinkrail/shared/removeTree";
 import { seedAgentDefinitionFixtures } from "./fixtures/agents";
-import { E2E_BASE_CONFIG, seedAnalyticsConsent } from "./fixtures/analyticsConsent";
 import {
 	CentralSetupError,
 	findGlobalCentralArtifact,
@@ -21,6 +20,7 @@ import {
 	waitForCentralTarget,
 	writeE2eAgentSettings,
 } from "./fixtures/centralAgent";
+import { E2E_BASE_CONFIG } from "./fixtures/config";
 import { writeFakeGh, writeHermeticE2eShell } from "./fixtures/executables";
 import { assertE2eHost, assertE2eTree, assertNoE2eHost } from "./fixtures/isolation";
 import {
@@ -155,7 +155,6 @@ export default async function globalSetup(config?: FullConfig): Promise<void> {
 					wire.close();
 				}
 			})
-			.then(() => seedAnalyticsConsent(baseURL, false, true))
 			.then(() => undefined);
 	}
 	return E2eWire.connect()

@@ -22,30 +22,6 @@ export class RequestReplayOverflowError extends CodedError {
 	}
 }
 
-export class RequestAbandonedError extends Error {
-	readonly code = "REQUEST_ABANDONED";
-
-	constructor() {
-		super("the page gave up on a request before its handler settled");
-		this.name = "RequestAbandonedError";
-	}
-}
-
-export class AbandonmentReportBudget {
-	private readonly reported = new Set<string>();
-	private readonly allowance: number;
-
-	constructor(allowance = 10) {
-		this.allowance = allowance;
-	}
-
-	admit(method: string): boolean {
-		if (this.reported.has(method) || this.reported.size >= this.allowance) return false;
-		this.reported.add(method);
-		return true;
-	}
-}
-
 export class RequestReplayUnretainedError extends Error {
 	constructor(id: string) {
 		super(`request id "${id}" already executed; its response exceeded the retention budget`);
@@ -81,15 +57,6 @@ function replayLoad(
 		load[entry.label] = counts;
 	}
 	return load;
-}
-
-export function heaviestReplayMethod(load: ReplayLoad): string | undefined {
-	const occupancy = (counts: ReplayLoad[string]) =>
-		counts.pending + counts.settled + counts.abandoned;
-	return Object.entries(load).sort(
-		([nameA, a], [nameB, b]) =>
-			occupancy(b) - occupancy(a) || b.pending - a.pending || nameA.localeCompare(nameB),
-	)[0]?.[0];
 }
 
 export class RequestReplayCache<T> {
@@ -229,4 +196,13 @@ export class RequestReplayCache<T> {
 	private resultWeight(value: T): number {
 		return typeof value === "string" ? value.length : 1;
 	}
+}
+
+export function heaviestReplayMethod(load: ReplayLoad): string | undefined {
+	const occupancy = (counts: ReplayLoad[string]) =>
+		counts.pending + counts.settled + counts.abandoned;
+	return Object.entries(load).sort(
+		([nameA, a], [nameB, b]) =>
+			occupancy(b) - occupancy(a) || b.pending - a.pending || nameA.localeCompare(nameB),
+	)[0]?.[0];
 }

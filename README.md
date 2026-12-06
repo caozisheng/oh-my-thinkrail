@@ -276,7 +276,7 @@ directly from GitHub's asset metadata; each downloaded package still has to matc
 page remains available as a fallback. The desktop check selects its matching Windows installer asset, so
 the added Linux CLI assets do not affect it. Older installations need one manual installation of an
 update-capable build; later releases install through Settings. Release builds
-carry no upstream PostHog project key. Source-run privacy behavior is unchanged below.
+collect no product telemetry. See Privacy below.
 
 
 
@@ -349,8 +349,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for development details and
 ## Privacy
 
 Issues are intended for deliberate summaries and handoffs, never credentials or full conversation
-exports. Upstream telemetry behavior has not been removed: basic usage analytics and classifier-only
-error reporting remain enabled; additional sharing is controlled in **Settings → Privacy**.
+exports. This fork removes product telemetry, remote error reporting, website tracking and installation attribution. It has no analytics preference or consent prompt. Diagnostic and crash logs stay local.
 
 Fatal crashes also leave a local report in `~/.oh-my-thinkrail/logs/crash.log`. Each record keeps error text and stack frames, masks common credential fields and formats, and is limited to 64 KiB. The directory and file use owner-only permissions on POSIX systems. These local records are not sent as analytics; they can still contain project text that automatic credential redaction cannot recognize.
 

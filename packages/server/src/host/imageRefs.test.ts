@@ -13,7 +13,7 @@ import {
 	removeWorkspaceSessions,
 	setSessionManagerFactory,
 } from "../agent";
-import { resetAnalyticsForTests } from "../analytics";
+
 import { resetJbcentralStateForTests } from "../auth";
 import { resetConfigCache } from "../settings";
 import { setTrashImplementationForTests } from "../trash";
@@ -82,7 +82,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
 	await server.shutdown();
-	resetAnalyticsForTests();
+
 	await resetJbcentralStateForTests();
 	configurePiRuntimeFactory();
 	configurePiRuntime(null);

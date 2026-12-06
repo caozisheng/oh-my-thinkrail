@@ -5,7 +5,6 @@ import { join } from "node:path";
 import type { PiEvent, SessionEventPayload } from "@thinkrail/contracts";
 import { PROTOCOL_VERSION, WS_CHANNELS } from "@thinkrail/contracts";
 import * as agent from "../agent";
-import { resetAnalyticsForTests } from "../analytics";
 import { resetJbcentralStateForTests } from "../auth";
 import { resetConfigCache } from "../settings";
 import { createServer, type RunningServer } from "./server";
@@ -49,7 +48,7 @@ afterAll(async () => {
 	await server.shutdown();
 	sendSpy.mockRestore();
 	publisherSpy.mockRestore();
-	resetAnalyticsForTests();
+
 	await resetJbcentralStateForTests();
 	agent.configurePiRuntime(null);
 	resetConfigCache();

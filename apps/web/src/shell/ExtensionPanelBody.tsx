@@ -123,7 +123,7 @@ export function ExtensionPanelFrame({
 	const t = useT();
 	const Panel = lazyPanel(declaration);
 	return (
-		<ErrorBoundary label={t(declaration.title)} reportId="extension-panel" resetKeys={resetKeys}>
+		<ErrorBoundary label={t(declaration.title)} resetKeys={resetKeys}>
 			<Suspense
 				fallback={
 					<LoadingRegion
@@ -143,11 +143,7 @@ export function ExtensionPanelFrame({
 
 export function PanelToolCallView({ call }: { call: PanelToolCall }) {
 	return (
-		<ErrorBoundary
-			label={call.toolName}
-			reportId="extension-panel-tool-call"
-			resetKeys={[call.toolCallId]}
-		>
+		<ErrorBoundary label={call.toolName} resetKeys={[call.toolCallId]}>
 			<div data-testid="extension-panel-tool-call" data-tool={call.toolName}>
 				<ToolCallPreview
 					toolCallId={call.toolCallId}

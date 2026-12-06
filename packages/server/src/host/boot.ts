@@ -1,6 +1,5 @@
 import { findFreePort } from "@thinkrail/shared/freePort";
 import { resolveShellEnv } from "@thinkrail/shared/shellEnv";
-import { reportError } from "../analytics";
 import { applyHostEnvironment } from "../environment";
 import { initLogging, logger } from "../log";
 import { getConfig } from "../settings";
@@ -15,7 +14,7 @@ export interface BootHostOptions {
 	staticDir?: string;
 	projectPath?: string;
 	appVersion?: string;
-	analytics?: CreateServerOptions["analytics"];
+
 	hostUpdate?: CreateServerOptions["hostUpdate"];
 	verbose?: boolean;
 	resolveShellEnv?: boolean;
@@ -54,7 +53,7 @@ function attachProcessSignals(server: RunningServer): RunningServer {
 		get port() {
 			return server.port;
 		},
-		startAttributionClaim: () => server.startAttributionClaim(),
+
 		stop,
 		shutdown,
 	};
@@ -80,7 +79,6 @@ export async function bootHost(options: BootHostOptions): Promise<BootedHost> {
 		...(options.staticDir ? { staticDir: options.staticDir } : {}),
 		...(options.projectPath ? { projectPath: options.projectPath } : {}),
 		...(options.appVersion ? { appVersion: options.appVersion } : {}),
-		...(options.analytics ? { analytics: options.analytics } : {}),
 		...(options.hostUpdate ? { hostUpdate: options.hostUpdate } : {}),
 	});
 	const server = attachProcessSignals(running);
@@ -89,5 +87,5 @@ export async function bootHost(options: BootHostOptions): Promise<BootedHost> {
 }
 
 export function reportDesktopError(error: unknown, scope: string): void {
-	reportError(error, { source: "desktop", handled: true, scope });
+	logger("desktop").warn(scope, error);
 }

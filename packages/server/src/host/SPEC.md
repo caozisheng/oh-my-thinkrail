@@ -143,6 +143,8 @@ This runner does not authorize remote mutations or auto-advance validation.
 
 ## Responsibility
 
+ThinkRail does not collect product telemetry, report errors to remote analytics services, or link website visits to installations. Local diagnostics remain local. Analytics preferences, consent prompts, remote surveys, installation identifiers and acquisition claims are removed.
+
 ### Connection sharing (v160)
 
 The host owns `connection.get` and live listener changes for `externalAccessEnabled` settings writes.
@@ -348,10 +350,7 @@ file is written first, so a reload that throws (a closed or unknown chat) is log
   counts at `warn` every 60 seconds when nonempty, and flushes the final partial interval on stop. Counts
   clear after each summary; reconnects and new client keys share the same interval. This keeps routine
   polling cancellation from flooding normal support logs (#1448), without losing the affected methods or
-  their frequency. The summary retains counts, never request ids or payloads. `RequestAbandonedError`
-  (`code: "REQUEST_ABANDONED"`, tagged with the method) is reported once per method per launch and for at most
-  10 methods, because it shares the `request` source's fixed per-launch report budget with genuine handler
-  failures and the overflow report, and a reload's new client key must not renew it. Requests that settle
+  their frequency. The summary retains counts, never request ids or payloads. Requests that settle Requests that settle
   inside the page deadline yet arrive faster than they settle can still fill the live limit; abandonment does
   not address that. `resume` is what makes receipts safe to lose — an ack can die in a socket buffer exactly like
   a response can, and nothing would ever re-send it, so each reconnect restates the whole truth instead of
@@ -418,61 +417,13 @@ file is written first, so a reload that throws (a closed or unknown chat) is log
   `stopAllWatches()` in `stop()`), `stopJbcentralRuntime()` and `cancelAllLogins()` in `stop()` before the
   socket close,
   an optional boot-time `openProject(projectPath)` (best-effort — a launcher convenience), the
-  **analytics wiring** (`initializeAnalytics` at boot from launcher provenance, destination, and per-run
-  additional-data suppression; startup grants the additional tier only when `analyticsEnabled &&
-  analyticsConsentConfirmed`. After boot, the settings publisher still broadcasts every merged config but
-  changes the analytics grant only when its successful applied update explicitly carries `analyticsEnabled`,
-  so unrelated writes preserve the current grant and the dialog's preference prime can enable it.
-  `analyticsConsentConfirmed` controls the web prompt lifecycle. Its unconfirmed on-prime may enable ordinary
-  additional capture, but browser attribution starts only from confirmed-on state: directly after the final
-  applied dialog update (the UI is ready), or for a saved choice only through the launcher's explicit
-  `RunningServer.startAttributionClaim()` readiness signal after normal UI readiness. Revocation cancels the
-  claim generation. Basic
-  events remain on in human runs. Consent changes clear additional-event correlation so re-enabling cannot
-  reconstruct pre-consent work; campaign-only enrichment is inactive while off and restored from its strict
-  server record when on without retrying a consumed claim.
-  `shutdownAnalytics()` remains a best-effort drain in `stop()` and awaited by graceful shutdown;
-  every capture site lives here, including the existing basic events: `chat_started` in `chatSession.ts#startChatSession`, every chat start's one path (the host's new-chat
-  resolution decides `none` for a chat created with no usable model instead of pi's placeholder; otherwise
-  the created session's actual model is reported), `message_sent` (via the
-  local `trackSend(mode, text)`) after an **accepted** `session.prompt`/`session.steer`/`session.followUp`
-  (`prompt`/`steer`/`follow_up`; skipped when contracts' `isControlMessage(text)` — the client's TODO
-  wake-nudge rides the same methods and is not a user message; `session.respondToTool` is a tool reply,
-  not a message either),
-  `provider_login` from the
-  login-publisher tee's terminal `success` frames with the method (`oauth`/`api-key`) looked up from
-  `loginAnalytics.ts` — the loginId→method map the `provider.loginStart` handler records (and
-  `provider.loginCancel` clears; an unknown loginId tracks nothing, fails closed) — +
-  a successful `provider.jbcentralConnect`→`applied` (failed actions never count) — per
-  `submodule-server-analytics`,
-  feature modules never track). Basic login/chat/send events add the closed auth category from their own
-  session/login generation, never from a later global runtime; sends snapshot provider/auth before dispatch.
-  Opaque-loader provider membership identifies Central without opening its auth/configuration surface.
-  Additional setup/run/task/review/PR observations use the closed triggers in
-  [[submodule-server-analytics]], with transient consent-scoped correlation and task-artifact reconciliation.
-  Host alone mediates these events; analytics initialization emits the packaged-install lifecycle event,
-  while no provider-change capture exists.
-  Setup observes existing read results, never triggers provider work; only explicit setup mutations count
-  (`dialog.selectDirectory` is one: `directory_pick` with a null path as `cancelled`; `project.open` maps the
-  projects module's `NOT_GIT` / `ALREADY_OPEN` coded errors to the closed reasons, everything else `unknown`).
-  Run timing starts at canonical `agent_start`, with local send intent recorded before calling pi (not
-  after `ackSend`); unproven provenance stays unknown and retries remain one cycle until `agent_settled`.
-  Accepted queued origins survive send resolution until canonical cycle observation; rejected sends do not
-  contribute. Consent clearing preserves pre-grant cycle markers, while settlement, queue clearing,
-  session deletion and full host reset release their corresponding transient intent state.
-  Task observation reads reduced group state synchronously through the existing pi-free `TodoStore` /
-  `groupStatus` boundary before a completion-capable mutation, then reads artifacts after reconciliation;
-  wire edits wait for existing artifact work rather than create new Git writes for telemetry.
-  Completion evidence and deduplication wait for the workspace's existing reconciliation queue to converge,
-  including replacement passes after plan drift, and retain the mutation's original consent grant.
-  Empty/newly-hydrated groups and completion by deletion do not count. These memory-only observations
-  retain a grant's capture before asynchronous work and never replay across revocation.
+  local diagnostic logging.
   `stop()` → immediate agent-session cleanup, then `persistTerminalSessions()` **before**
   `closeAllTerminals()`, then watcher/socket disposal and `restoreSeamDefaults()`: every resolver,
   handler and publisher `createServer` installed is scoped to the server's lifetime and returns to its
   module default, so a later server in the same process (the unit suite boots many) never inherits a
   stopped one's policy or publish path; `shutdown()` memoizes one asynchronous graceful
-  path: bounded `settleSessionsForShutdown()` + awaited `shutdownAnalytics()` + `stopWorkspaceCreations()`
+  path: bounded `settleSessionsForShutdown()` + `stopWorkspaceCreations()`
   (running checkouts are killed so the next start reports them `interrupted`) first, then
   `turnTracker.drain()` for the receipts those settlements started, then
   `settleCredentialWritesForShutdown()` — pi's `ModelRuntime.settleCredentialWrites()` on the active
@@ -489,8 +440,7 @@ file is written first, so a reload that throws (a closed or unknown chat) is log
   project text or unlabeled secrets are safe to share. The crash directory and file are created and
   tightened to `0700`/`0600` on reuse (POSIX permissions; no Windows ACL guarantee). Linked directories
   and linked or non-regular files are refused before chmod/write; a FIFO cannot block the fatal path.
-  Then — for the first fault only — an awaited, ≤ 1 s analytics `reportFatalError` (tagged with the crash
-  kind) precedes an awaited stderr flush, capped at another 1 s for a broken/stalled sink, and `exit(1)`.
+  The first fault awaits a bounded stderr flush and exits with status 1.
   Later faults in that window are still appended and their stderr writes join the flush, but
   neither re-report nor re-exit: in-process pi means such a
   fault is the whole host's, and a launcher started without a terminal otherwise loses its only trace.
@@ -498,8 +448,7 @@ file is written first, so a reload that throws (a closed or unknown chat) is log
   faults. It renders the throw via the `log` module's `describeError` with a credential-field replacer,
   then redacts and bounds that result before either destination. The synchronous file append and bounded
   stderr write callbacks do not depend on the logger's state; a formatting/file/stream failure cannot
-  recurse through the crash handler or prevent termination. Analytics keeps its existing classifier-only
-  payload, independent of this local diagnostic record);
+  recurse through the crash handler or prevent termination. This report stays local);
   `boot.ts` (`bootHost` → await `initLogging` — debug level when the launcher passed `verbose` — then
   install the crash report, await the login-shell environment when the launcher passed
   `resolveShellEnv: true` (started before `initLogging`), apply the stored host environment
@@ -509,7 +458,7 @@ file is written first, so a reload that throws (a closed or unknown chat) is log
   switched-off package) before choosing the serving port, await `createServer` (which idempotently enforces
   that bootstrap for low-level embedders), and write the `listening on` info line (see
   `submodule-server-log`); `reportDesktopError(error, scope)` is the desktop launcher's handled-error door
-  into analytics (source `desktop`). Its
+  into local scoped logging. Its
   SIGINT/SIGTERM handlers await that same shutdown before process exit. Settling aborts streaming sessions
   and waits bounded so pi persists their "Operation aborted" tool results and transcripts land paired,
   except a session blocked on `ask_user_question`: shutdown deliberately leaves that call dangling and the
@@ -519,11 +468,7 @@ file is written first, so a reload that throws (a closed or unknown chat) is log
   most params are not shape-validated at runtime; `issues.*` is an explicit exception (below). The registry includes `workspace.rename` as the direct manual door into
   `renameWorkspace(id, name)` (no `branch` option) — the workspaces module changes only the
   display label, persists, and publishes it, so the handler never mutates Git, emits, or patches a client
-  separately; `project.rename` and `project.move` likewise delegate to the projects module's `renameProject` / `moveProject`, which own validation and the push; both refuse the Chats container as either end. `client.reportError` hands the untrusted browser report to analytics' `reportClientError` (the
-  only sanitizer) and always acks. Error tracking also rides two `server.ts` seams: every failed WS request
-  is reported with its registered method (CodedErrors included), and `observeLoggedErrors` routes host
-  `log.warn/error(msg, err)` calls as `host_logged` — so host diagnostics that carry an error go through
-  the logger, never `console.*`. The host's `resolveNewChatModel` composes AppConfig settings with pi's global default model, the agent's settled available
+  separately; `project.rename` and `project.move` likewise delegate to the projects module's `renameProject` / `moveProject`, which own validation and the push; both refuse the Chats container as either end. The host's `resolveNewChatModel` composes AppConfig settings with pi's global default model, the agent's settled available
   model list and Pi thinking clamp; `model.default` and chat creation share that resolver.
   `chatSession.ts#startChatSession` delegates to the guarded `createHostSession` factory, the one
   `createSession` call (also used directly by Issue startup): `session.create`, the review chat,
@@ -531,8 +476,7 @@ file is written first, so a reload that throws (a closed or unknown chat) is log
   `start_workspace`), and a chat without a project — `chat.create` and recovery through `session.create`,
   inside its per-chat claim, whose `assertClaimed` refuses a chat being deleted before, around and after
   the agent's barrier — all start their chat through it, so no path can diverge on the scratch folder, the
-  resolver, the explicit model and effort, or `chat_started`. Its one bookkeeping in that factory (recent
-  pick + `chat_started`): only a user's pick (`pick` — `session.create`, `chat.create` and a dialog's
+  resolver, the explicit model and effort, or the creation guard. Its one bookkeeping in that factory (recent pick): only a user's pick (`pick` — `session.create`, `chat.create` and a dialog's
   kickoff that **named** a model) is recorded as recent through `settings`' `noteRecentModel`, as is every
   `session.setModel`; a default-resolved creation, the review chat, Continue's destination and an agent's
   `start_workspace` are the host's or the agent's choice, not the user's, and are not recorded. Without an
@@ -911,7 +855,7 @@ file is written first, so a reload that throws (a closed or unknown chat) is log
       cleanup cannot finish, that the partial workspace stays as an interrupted row to retry or dismiss. Once the hand-off runs, the workspace is registered and its chat starts
       regardless: the start completes and reports it.
     - An agent's spawn is not the user's explicit setup operation, so it records no `worktree_create`
-      setup action ([[submodule-server-analytics]]); its chat still reports `chat_started`.
+      setup action.
     - `origin: "agent"` (persisted on the creation record, so a hand-off replayed after a restart keeps
       it) makes the hand-off send through `ackSend` + `runObservation.send(…, "internal")` rather than
       `sendUserMessage`, and start the chat without the recent-model pick: an agent-sent prompt is not a
@@ -1002,7 +946,7 @@ file is written first, so a reload that throws (a closed or unknown chat) is log
   forking the conversation.
 - **Host session creation:** `createHostSession.ts` owns the existing new-chat orchestration;
   `session.create` delegates through `startChatSession`, with projectless-chat recovery owning its claim. It reuses workspace lookup/scratch seeding, new-chat model
-  resolution, agent creation, explicit-model recent history and chat-start analytics, without adding
+  resolution, agent creation, explicit-model recent history and recent-model bookkeeping, without adding
   lifecycle or tool setup. After model resolution it re-reads the workspace and rejects a removed or
   replaced record (identity, project or path changed), for every caller. An optional synchronous guard
   runs before starting, after model resolution, immediately before agent creation and after creation
@@ -1088,23 +1032,6 @@ file is written first, so a reload that throws (a closed or unknown chat) is log
   host restart and does not shut down or relaunch the unsupervised process; failure permits retry and exposes no
   child output or arbitrary diagnostic. Discovery failures preserve known state, shutdown makes late results
   inert, and the host never learns feed, installer, command, path, channel, or version selection.
-- **Survey invitation delivery:** the three user-send handlers share one post-`ackSend` path that
-  filters control traffic once, tracks anonymous `message_sent`, and records the local feedback count. The
-  feedback module's injected publisher maps an eligible claim to addressed `feedback.interview` delivery
-  for that request's opaque client key only when its socket-advertised protocol version supports the channel;
-  delivery failure or final client reap after the reconnect grace releases the claim, while a transient
-  reconnect retains and re-delivers it after `server.welcome`. A host restart has no claim to re-deliver, and
-  the welcome clears the frontend's stale popup projection. Popup `feedback.respond` actions are ordinary
-  replay-safe requests.
-- **Survey submission:** after `initializeAnalytics` the host configures the feedback survey source from
-  analytics' `surveyEndpoint()`, so unkeyed, CI and test runs never fetch and `THINKRAIL_POSTHOG_HOST`
-  applies. A source dev host fetches only when `THINKRAIL_DEV_POSTHOG=1` and `THINKRAIL_POSTHOG_PROJECT_KEY`
-  are both set. `feedback.survey.submit` re-reads the survey list (no cache), refuses with `SURVEY_INVALID`,
-  `SURVEY_UNAVAILABLE` (none launched, or already completed) or `SURVEY_CHANGED` (another id or
-  iteration, or the translation the user saw is gone), hands the built payload to `captureSurveyResponse`, and records completion only when that
-  capture is accepted (`SURVEY_NOT_SENT` otherwise, and when the list cannot be read). Once accepted the
-  answer counts as sent: a failed completion write is logged, never reported as unsent, so a retry cannot
-  send the answers twice.
 - **Chat titles:** `session.rename` resolves `workspaceId` to its cwd and delegates title validation plus the
   unconditional durable write to `agent`; it never patches one client directly. Automatic titles come only
   from the agent's `set_title` (above); sends carry no naming work. Both manual and automatic
@@ -1175,7 +1102,7 @@ file is written first, so a reload that throws (a closed or unknown chat) is log
   (an extension's `session_start` notice, an MCP startup notice; `getSessionAttribution`) — goes only to
   sockets that both see chats and fall within the request's own audience (an MCP notice for clients below
   `MCP_PROTOCOL_VERSION` therefore reaches no socket for a chat); `recentProjects` never carries the
-  container. Run analytics classify `workspace_kind: "chat"`.
+  container.
 - **Continue in workspace (`continuations.ts`):** one **in-memory** operation per user gesture and source
   chat (`chat.continue { workspaceId, projectId } → { operationId }`). A gesture for the same project
   joins the chat's operation while it is `requested`/`summarizing`/`creating`, and one still being
@@ -1260,10 +1187,10 @@ destination folder, and `workspace.remove` / `chat.delete` call `removeWorkspace
 workspace or chat record is gone.
 
 `RunningServer.startAttributionClaim()` is the explicit launcher-readiness signal and rechecks the saved
-enabled/confirmed choice before entering analytics attribution.
+local startup state.
 
 - **Public surface (barrel):** `createServer`, `CreateServerOptions`, `RunningServer`, `bootHost`,
-  `BootHostOptions`, `BootedHost`, `BuildKind`, `reportDesktopError`,
+  `BootHostOptions`, `BootedHost`, `reportDesktopError`,
   `createIssueAgentSessionHost`, `IssueAgentSessionHost`, `IssueAgentSessionHostOptions`,
   `createIssueSessionStore`, `IssueSessionAssociation`, `IssueSessionStore`.
 - **Allowed deps:** `contracts` (`PROTOCOL_VERSION`, feature-introduction versions, `WS_CHANNELS`); `shared` (`freePort`, `shellEnv` — for
@@ -1572,7 +1499,6 @@ One optional persisted `ReviewComment` field carries finding provenance: `origin
 sessionId }` — **landed**. The wire `stale?: boolean` is derived by the host per client snapshot, never
 stored. No new tool parameter, no new `status`/`anchorState` enum value.
 
-
 ## Issue detail read (v114)
 
 `issues.detail` accepts the exact shared `IssueTarget`, checks local project membership (not trust),
@@ -1736,7 +1662,6 @@ same unsupported/permission errors as the workflow receipt adapter. Durability r
 storage honoring file flush, rename and exclusive creation; network filesystems are outside this
 contract. This adapter does not compose host handlers, authenticate a binding, or perform Git/session
 operations itself.
-
 
 ### Issue actions (v104)
 
@@ -1991,7 +1916,6 @@ Windows unsupported directory-open/fsync errors are tolerated: file bytes are fl
 power-loss durability of directory entries is not promised. Reliable local exclusive-create/fsync
 semantics and durable root provisioning belong to the caller. This section introduces no wiring,
 agent behavior or UI surface.
-
 
 ### Confirmed Issue body replacement
 

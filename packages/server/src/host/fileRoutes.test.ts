@@ -3,7 +3,6 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, truncateSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { configurePiRuntime, configurePiRuntimeFactory } from "../agent";
-import { resetAnalyticsForTests } from "../analytics";
 import { resetJbcentralStateForTests } from "../auth";
 import { resetConfigCache } from "../settings";
 import {
@@ -243,7 +242,7 @@ test("the host passes /files its maxBytes from the request URL", async () => {
 	configurePiRuntimeFactory();
 	let server: RunningServer | undefined;
 	try {
-		server = await createServer({ port: 0, host: "127.0.0.1", analytics: { mute: true } });
+		server = await createServer({ port: 0, host: "127.0.0.1" });
 		const base = `http://127.0.0.1:${server.port}/files/w1/notes.md`;
 		expect((await fetch(`${base}?maxBytes=8`)).status).toBe(200);
 		expect((await fetch(`${base}?maxBytes=7`)).status).toBe(413);
@@ -255,7 +254,7 @@ test("the host passes /files its maxBytes from the request URL", async () => {
 		);
 	} finally {
 		await server?.shutdown();
-		resetAnalyticsForTests();
+
 		resetConfigCache();
 		await resetJbcentralStateForTests();
 		configurePiRuntimeFactory();

@@ -13,7 +13,7 @@ import {
 	sendReviewFixToSession,
 	setRequestReviewHandler,
 } from "../agent";
-import type { AdditionalAnalyticsCapture } from "../analytics";
+
 import { logger } from "../log";
 import {
 	addComment,
@@ -49,12 +49,7 @@ import {
 	onPlanChain,
 	releaseItemReview,
 } from "./planReviewQueue";
-import {
-	additionalCapture,
-	captureAdditional,
-	captureReviewCommentAdded,
-	captureReviewCommentsSent,
-} from "./productAnalytics";
+
 import { REVIEWER_OUTPUT_CONTRACT, REVIEWER_SYSTEM_PROMPT, REVIEWER_TOOLS } from "./reviewerRole";
 import { withReviewLock } from "./reviewLock";
 import { claimItemFix, itemFixFindings, itemOpenFindings, releaseItemFix } from "./todoReview";
@@ -218,22 +213,19 @@ async function fileFindings(
 	params: ReviewParams,
 	reviewedSha: string,
 	raw: ReviewFixComment[],
-	capture: AdditionalAnalyticsCapture | null,
-): Promise<{ filed: ReviewFixComment[]; comments: ReviewComment[] }> {
+): Promise<{ filed: ReviewFixComment[] }> {
 	const filed: ReviewFixComment[] = [];
-	const comments: ReviewComment[] = [];
 	try {
 		for (const f of raw) {
 			const persisted = await fileFinding(params, reviewedSha, f);
-			captureReviewCommentAdded(capture, persisted);
+
 			filed.push({ ...f, id: persisted.id });
-			comments.push(persisted);
 		}
 	} catch (err) {
 		for (const f of filed) await deleteComment(params.workspaceId, f.id).catch(() => {});
 		throw err;
 	}
-	return { filed, comments };
+	return { filed };
 }
 
 /** Undo just-filed findings while the review lock is held: roll back any `sent` assignment first, then
@@ -270,17 +262,15 @@ async function deliverFixToWorker(
 	raw: ReviewFixComment[],
 	round: number,
 	record: (autoCycles: number) => { item: Todo },
-	capture: AdditionalAnalyticsCapture | null,
 	recordGuide: () => Promise<void>,
 ): Promise<VerdictOutcome> {
 	let marked: string[] = [];
-	let sent: ReviewComment[] = [];
 	let filed: ReviewFixComment[] = [];
 	let recorded = false;
 	try {
 		const prepared = await withReviewLock(params.workspaceId, async () => {
 			const snapshot = await getReviewSnapshot(params.workspaceId);
-			filed = (await fileFindings(params, reviewedSha, raw, capture)).filed;
+			filed = (await fileFindings(params, reviewedSha, raw)).filed;
 			let item: Todo;
 			try {
 				item = record(round).item;
@@ -297,7 +287,6 @@ async function deliverFixToWorker(
 			if (sentIds.length > 0) {
 				await markCommentsSent(params.workspaceId, sentIds, params.sessionId);
 				marked = sentIds;
-				sent = findings;
 			}
 			return {
 				text: fixPackage
@@ -313,7 +302,7 @@ async function deliverFixToWorker(
 			};
 		});
 		await ackSend(sendReviewFixToSession(params.sessionId, prepared.text, prepared.details));
-		captureReviewCommentsSent(capture, sent);
+
 		return { kind: "changes", canAutoFix: true, findings: filed };
 	} catch (err) {
 		if (!recorded) throw err;
@@ -336,9 +325,6 @@ async function recordVerdict(
 	reviewedSha: string,
 	deliverFix: boolean,
 ): Promise<VerdictOutcome> {
-	const capture = additionalCapture();
-	const decided = (verdict: "approved" | "changes_requested") =>
-		captureAdditional(capture, { name: "review_decided", params: { actor: "agent", verdict } });
 	const recordGuide = async (): Promise<void> => {
 		try {
 			await setReviewGuide(params.workspaceId, {
@@ -360,7 +346,6 @@ async function recordVerdict(
 			if (open.length === 0) {
 				approveTodoReview(params, "agent");
 				await recordGuide();
-				decided("approved");
 				return { kind: "approved" };
 			}
 			cancelTodoReview(params);
@@ -373,7 +358,6 @@ async function recordVerdict(
 			return { kind: "approve-blocked", openFindings: open.length };
 		});
 	}
-	decided("changes_requested");
 	const spent = todoReviewAutoCycles(params) ?? 0;
 	const { reviewAutoFix, reviewAutoFixRounds } = getConfig();
 	const canAutoFix =
@@ -391,7 +375,7 @@ async function recordVerdict(
 		// draft `sent` between two writes (defeating fileFindings' compensation), and a record-write failure
 		// deletes the just-filed drafts rather than stranding them past the cancel. See planReview.SPEC.md.
 		const findings = await withReviewLock(params.workspaceId, async () => {
-			const { filed } = await fileFindings(params, reviewedSha, result.findings, capture);
+			const { filed } = await fileFindings(params, reviewedSha, result.findings);
 			try {
 				record(AUTO_CYCLES_TERMINAL);
 			} catch (err) {
@@ -409,8 +393,8 @@ async function recordVerdict(
 		// canonical ids the worker never received. `fileFindings` compensates a mid-loop persist failure;
 		// a mark failure deletes the just-filed drafts; a record failure rolls the sent findings back and
 		// deletes them so the cancel leaves nothing open. See planReview.SPEC.md.
-		const { filed: findings, comments } = await withReviewLock(params.workspaceId, async () => {
-			const filing = await fileFindings(params, reviewedSha, result.findings, capture);
+		const { filed: findings } = await withReviewLock(params.workspaceId, async () => {
+			const filing = await fileFindings(params, reviewedSha, result.findings);
 			const { filed } = filing;
 			try {
 				await markCommentsSent(
@@ -431,7 +415,7 @@ async function recordVerdict(
 			await recordGuide();
 			return filing;
 		});
-		captureReviewCommentsSent(capture, comments);
+
 		return { kind: "changes", canAutoFix: true, findings };
 	}
 	// Button path: when we win the fix claim, deliverFixToWorker files + records + marks-sent + sends as
@@ -446,11 +430,10 @@ async function recordVerdict(
 			result.findings,
 			round,
 			record,
-			capture,
 			recordGuide,
 		);
 	const findings = await withReviewLock(params.workspaceId, async () => {
-		const { filed } = await fileFindings(params, reviewedSha, result.findings, capture);
+		const { filed } = await fileFindings(params, reviewedSha, result.findings);
 		try {
 			record(AUTO_CYCLES_TERMINAL);
 		} catch (err) {

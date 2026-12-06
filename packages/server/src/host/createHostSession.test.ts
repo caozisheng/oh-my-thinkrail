@@ -53,16 +53,11 @@ function harness() {
 			expect(value).toBe(model);
 			calls.push("recent");
 		},
-		trackChatStarted: (value) => {
-			expect(value).toEqual({ sessionId: "chat", model: analyticsModel });
-			calls.push("analytics");
-		},
 		renameSession: (sessionId, workspaceId, cwd, title) => {
 			calls.push("rename");
 			return rename(sessionId, workspaceId, cwd, title);
 		},
 	});
-	let analyticsModel: WireModel | null = model;
 	return {
 		run,
 		calls,
@@ -85,47 +80,21 @@ function harness() {
 			create = value;
 		},
 		noModel: () => {
-			analyticsModel = null;
 			resolveModel = async () => ({ model: null, thinkingLevel: "medium" });
 		},
 	};
 }
 
-test("preserves explicit model/effort input, creation result, recent history and analytics", async () => {
-	const h = harness();
-	const input: WsParams<"session.create"> = { workspaceId: "ws", model, thinkingLevel: "high" };
-	h.setResolve(async (value) => {
-		expect(value).toBe(input);
-		return { model, thinkingLevel: "medium" };
-	});
-	h.setCreate(async (value) => {
-		expect(value).toEqual({ cwd: "/repo", workspaceId: "ws", model, thinkingLevel: "medium" });
-		return h.created;
-	});
-	expect(await h.run(input)).toBe(h.created);
-	expect(h.calls).toEqual([
-		"workspace",
-		"scratch",
-		"model",
-		"workspace",
-		"create",
-		"recent",
-		"analytics",
-	]);
-});
-
 test("default model is not recorded as recent", async () => {
 	const h = harness();
 	await h.run({ workspaceId: "ws" });
 	expect(h.calls).not.toContain("recent");
-	expect(h.calls).toContain("analytics");
 });
 
 test("an agent-picked explicit model is not recorded as a user recent", async () => {
 	const h = harness();
 	await h.run({ workspaceId: "ws", model }, undefined, { pick: false });
 	expect(h.calls).not.toContain("recent");
-	expect(h.calls).toContain("analytics");
 });
 
 test("no usable model omits model input and reports none rather than agent placeholder", async () => {
@@ -147,7 +116,6 @@ for (const field of ["removed", "id", "projectId", "worktreePath"] as const) {
 		});
 		await expect(h.run({ workspaceId: "ws" })).rejects.toThrow();
 		expect(h.calls).not.toContain("create");
-		expect(h.calls).not.toContain("analytics");
 	});
 }
 
@@ -166,7 +134,6 @@ test("guard runs at all four boundaries", async () => {
 		"guard",
 		"create",
 		"guard",
-		"analytics",
 	]);
 });
 
@@ -181,20 +148,9 @@ for (const failAt of [1, 2, 3, 4]) {
 		).rejects.toThrow("stale");
 		expect(h.calls.includes("create")).toBe(failAt === 4);
 		expect(h.calls).not.toContain("recent");
-		expect(h.calls).not.toContain("analytics");
 		if (failAt === 1) expect(h.calls).toEqual([]);
 	});
 }
-
-test("creation rejection propagates without recent history or analytics", async () => {
-	const h = harness();
-	h.setCreate(async () => {
-		throw new Error("create failed");
-	});
-	await expect(h.run({ workspaceId: "ws", model })).rejects.toThrow("create failed");
-	expect(h.calls).not.toContain("recent");
-	expect(h.calls).not.toContain("analytics");
-});
 
 test("a supplied title names the new chat and a failed rename keeps the chat", async () => {
 	const h = harness();
@@ -202,15 +158,7 @@ test("a supplied title names the new chat and a failed rename keeps the chat", a
 		h.created,
 	);
 	expect(h.renamed).toEqual([{ sessionId: "chat", title: "Add billing export" }]);
-	expect(h.calls).toEqual([
-		"workspace",
-		"scratch",
-		"model",
-		"workspace",
-		"create",
-		"rename",
-		"analytics",
-	]);
+	expect(h.calls).toEqual(["workspace", "scratch", "model", "workspace", "create", "rename"]);
 
 	const failed = harness();
 	failed.setRename(async () => {
@@ -219,9 +167,32 @@ test("a supplied title names the new chat and a failed rename keeps the chat", a
 	expect(
 		await failed.run({ workspaceId: "ws" }, undefined, { title: "Add billing export" }),
 	).toEqual(failed.created);
-	expect(failed.calls).toContain("analytics");
 
 	const untitled = harness();
 	expect(await untitled.run({ workspaceId: "ws" })).toEqual(untitled.created);
 	expect(untitled.renamed).toEqual([]);
+});
+
+test("preserves explicit model/effort input, creation result, recent history", async () => {
+	const h = harness();
+	const input: WsParams<"session.create"> = { workspaceId: "ws", model, thinkingLevel: "high" };
+	h.setResolve(async (value) => {
+		expect(value).toBe(input);
+		return { model, thinkingLevel: "medium" };
+	});
+	h.setCreate(async (value) => {
+		expect(value).toEqual({ cwd: "/repo", workspaceId: "ws", model, thinkingLevel: "medium" });
+		return h.created;
+	});
+	expect(await h.run(input)).toBe(h.created);
+	expect(h.calls).toEqual(["workspace", "scratch", "model", "workspace", "create", "recent"]);
+});
+
+test("creation rejection propagates without recent history", async () => {
+	const h = harness();
+	h.setCreate(async () => {
+		throw new Error("create failed");
+	});
+	await expect(h.run({ workspaceId: "ws", model })).rejects.toThrow("create failed");
+	expect(h.calls).not.toContain("recent");
 });

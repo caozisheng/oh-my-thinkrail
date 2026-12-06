@@ -26,8 +26,6 @@ const desktopDownloadUrls = [
 	"https://github.com/JetBrains/thinkrail/releases/latest/download/thinkrail-desktop-linux-arm64.tar.gz",
 ] as const;
 
-const analyticsFreePages = new Set(["404.html", "attribution/claim/index.html"]);
-
 const showcasePage = "extensions/index.html";
 const catalogFile = "extensions/catalog.json";
 const catalogRegionStart = '<div class="ext-grid" data-catalog-entries>';
@@ -310,26 +308,16 @@ export function validateExtensionsPage(html: string, catalogText: string): strin
 	return failures;
 }
 
-export function validateAnalyticsPages(
+export function validateNoTelemetryPages(
 	pages: readonly { path: string; runtimeContent: string }[],
 ): string[] {
-	const failures: string[] = [];
-	for (const { path, runtimeContent } of pages) {
-		const expectedLoaders = analyticsFreePages.has(path) ? 0 : 1;
-		if (occurrences(runtimeContent, "data-posthog-project") !== expectedLoaders) {
-			failures.push(`${path}: expected ${expectedLoaders} PostHog loaders`);
-		}
-		if (occurrences(runtimeContent, "data-gtm-container") !== expectedLoaders) {
-			failures.push(`${path}: expected ${expectedLoaders} GTM loaders`);
-		}
-		if (
-			expectedLoaders === 0 &&
-			(runtimeContent.includes("content_viewed") || runtimeContent.includes("attribution_claimed"))
-		) {
-			failures.push(`${path}: browser analytics leaked`);
-		}
-	}
-	return failures;
+	return pages.flatMap(({ path, runtimeContent }) =>
+		/posthog|data-gtm-container|googletagmanager|google-analytics|cookiebot|p\.thinkrail\.ai/i.test(
+			runtimeContent,
+		)
+			? [`${path}: telemetry runtime is forbidden`]
+			: [],
+	);
 }
 
 export async function validateBuild(distDirectory = `${import.meta.dir}/../dist`) {
@@ -337,14 +325,21 @@ export async function validateBuild(distDirectory = `${import.meta.dir}/../dist`
 	const glob = new Bun.Glob("**/*.{html,css,js,svg,txt,xml}");
 	for await (const path of glob.scan({ cwd: distDirectory, onlyFiles: true })) {
 		failures.push(
-			...forbiddenOutputFailures(path, await Bun.file(`${distDirectory}/${path}`).text()),
+			...forbiddenOutputFailures(
+				path.replaceAll("\\", "/"),
+				await Bun.file(`${distDirectory}/${path}`).text(),
+			),
 		);
 	}
 
 	const htmlPages = new Map<string, string>();
 	const htmlGlob = new Bun.Glob("**/*.html");
 	for await (const path of htmlGlob.scan({ cwd: distDirectory, onlyFiles: true })) {
-		htmlPages.set(path, ownedOutput(path, await Bun.file(`${distDirectory}/${path}`).text()));
+		const normalizedPath = path.replaceAll("\\", "/");
+		htmlPages.set(
+			normalizedPath,
+			ownedOutput(normalizedPath, await Bun.file(`${distDirectory}/${path}`).text()),
+		);
 	}
 	const requiredPage = (path: string): string => {
 		const html = htmlPages.get(path);
@@ -359,7 +354,6 @@ export async function validateBuild(distDirectory = `${import.meta.dir}/../dist`
 		vibecoding: requiredPage("vibecoding/index.html"),
 		agenticDevelopment: requiredPage("agentic-development/index.html"),
 		agenticIde: requiredPage("agentic-ide/index.html"),
-		claim: requiredPage("attribution/claim/index.html"),
 		docs: requiredPage("docs/index.html"),
 		buildAnExtension: requiredPage("docs/build-an-extension/index.html"),
 		extensionReference: requiredPage("docs/extension-reference/index.html"),
@@ -370,7 +364,6 @@ export async function validateBuild(distDirectory = `${import.meta.dir}/../dist`
 		"landing",
 		"blog",
 		"introducingThinkRail",
-		"claim",
 		"docs",
 		"buildAnExtension",
 		"extensionReference",
@@ -411,12 +404,6 @@ export async function validateBuild(distDirectory = `${import.meta.dir}/../dist`
 	}
 	if (pages.agenticDevelopment.includes("Vibe code without losing control.")) {
 		failures.push("agenticDevelopment: hero title fell back to the vibecoding default");
-	}
-	for (const required of [
-		'<meta name="robots" content="noindex, nofollow, noarchive">',
-		'<meta name="referrer" content="no-referrer">',
-	]) {
-		if (!pages.claim.includes(required)) failures.push(`claim: missing ${required}`);
 	}
 	if (!pages.agenticIde.includes("The agentic IDE that gets better every time you use it.")) {
 		failures.push("agenticIde: missing hero title");
@@ -478,7 +465,7 @@ export async function validateBuild(distDirectory = `${import.meta.dir}/../dist`
 		failures.push("landing: install command tabs are missing");
 	}
 	for (const [path, html] of htmlPages) {
-		if (!analyticsFreePages.has(path)) failures.push(...validateHeaderInstall(path, html));
+		if (path !== "404.html") failures.push(...validateHeaderInstall(path, html));
 		for (const id of duplicateIds(html)) failures.push(`${path} duplicate id: ${id}`);
 		if (!/^(?:blog|docs)\/[^/]+\/index\.html$/.test(path)) continue;
 		if (path.startsWith("blog/")) failures.push(...validatePostInstall(path, html));
@@ -548,11 +535,11 @@ export async function validateBuild(distDirectory = `${import.meta.dir}/../dist`
 		}
 	}
 
-	const analyticsPages: { path: string; runtimeContent: string }[] = [];
+	const runtimePages: { path: string; runtimeContent: string }[] = [];
 	for (const [path, html] of htmlPages) {
-		analyticsPages.push({ path, runtimeContent: await pageRuntimeContent(distDirectory, html) });
+		runtimePages.push({ path, runtimeContent: await pageRuntimeContent(distDirectory, html) });
 	}
-	failures.push(...validateAnalyticsPages(analyticsPages));
+	failures.push(...validateNoTelemetryPages(runtimePages));
 
 	for (const [name, html] of Object.entries(pages)) {
 		for (const url of localOutputUrls(html)) {
@@ -604,20 +591,7 @@ export async function validateBuild(distDirectory = `${import.meta.dir}/../dist`
 	if (sitemap.includes("https://thinkrail.ai/agentic-ide/")) {
 		failures.push("sitemap lists the non-canonical agentic-ide route");
 	}
-	if (sitemap.includes("https://thinkrail.ai/attribution/claim/")) {
-		failures.push("sitemap lists the non-indexed attribution claim route");
-	}
 	const headers = await Bun.file(`${distDirectory}/_headers`).text();
-	for (const required of [
-		"/attribution/claim/*",
-		"Cache-Control: no-store",
-		"Referrer-Policy: no-referrer",
-		"X-Robots-Tag: noindex, nofollow, noarchive",
-		"Content-Security-Policy: frame-ancestors 'none'",
-		"X-Frame-Options: DENY",
-	]) {
-		if (!headers.includes(required)) failures.push(`headers: missing ${required}`);
-	}
 	if (
 		!/^\/extensions\/catalog\.json\n(?:[ \t]+.*\n)*?[ \t]+Access-Control-Allow-Origin: \*$/m.test(
 			headers,

@@ -54,7 +54,6 @@ export function mayRepeat(text: string): boolean {
 const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
 const segmenter = new Intl.Segmenter(undefined, { granularity: "word" });
 
-const shownOnce = new Set<string>();
 const dismissedBy = new Map<string, Set<string>>();
 
 /** The hook's two host calls, injectable so its lifecycle is testable without a socket. */
@@ -203,13 +202,6 @@ export function useRepeatHint({
 	}, [enabled, draft, sessionId, workspaceId, projectId, key, wire]);
 
 	const fingerprint = shown?.match.fingerprint;
-	useEffect(() => {
-		if (!fingerprint) return;
-		const id = `${key}:${fingerprint}`;
-		if (shownOnce.has(id)) return;
-		shownOnce.add(id);
-		wire.report("shown");
-	}, [key, fingerprint, wire]);
 
 	const forget = useCallback(() => {
 		if (!fingerprint) return;
@@ -222,7 +214,6 @@ export function useRepeatHint({
 	const dismiss = useCallback(() => {
 		setSavedMessage(null);
 		if (!fingerprint) return;
-		wire.report("dismissed");
 		forget();
 	}, [fingerprint, forget, wire]);
 

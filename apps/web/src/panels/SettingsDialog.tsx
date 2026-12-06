@@ -41,7 +41,6 @@ import { MatrixSettings } from "./MatrixSettings";
 import { McpSettings } from "./McpSettings";
 import { ModelsSettings } from "./ModelsSettings";
 import { NotificationsSettings } from "./NotificationsSettings";
-import { PrivacySettings } from "./PrivacySettings";
 import { ProvidersSettings } from "./ProvidersSettings";
 import { SettingsSearchField, SettingsSearchResults } from "./SettingsSearchView";
 import { SETTINGS_PANEL_ID, SettingsTabs, settingsTabId } from "./SettingsTabs";
@@ -115,8 +114,6 @@ function sectionContent(section: SettingsSection, injected: SectionContent): Rea
 			return <MatrixSettings />;
 		case SettingsSection.Notifications:
 			return <NotificationsSettings />;
-		case SettingsSection.Privacy:
-			return <PrivacySettings />;
 		case SettingsSection.Updates:
 			return injected.updateSettings ?? <AppearanceSettings />;
 		default:

@@ -20,7 +20,6 @@ type StoreState = ReturnType<typeof useAppStore.getState>;
 
 export type ValueConfigKey = Extract<
 	keyof StoreState & keyof AppConfig,
-	| "analyticsEnabled"
 	| "notificationsEnabled"
 	| "terminalReplayKb"
 	| "terminalWindowsShell"

@@ -113,14 +113,7 @@ import {
 	stopSubagent,
 	writeCacheWarmingMode,
 } from "../agent";
-import {
-	type AdditionalAnalyticsCapture,
-	captureSurveyResponse,
-	type ErrorReport,
-	reportClientError,
-	type SendMode,
-	track,
-} from "../analytics";
+
 import {
 	discardArtifact,
 	listArtifacts,
@@ -161,18 +154,6 @@ import {
 } from "../editors";
 import { hostEnvironmentStatus, updateHostEnvironment } from "../environment";
 import { createExtensionQueries, listExtensionCatalog } from "../extensions";
-import {
-	completeSurvey,
-	confirmInAppSurvey,
-	currentInAppSurvey,
-	localizeSurvey,
-	parseSurveySubmission,
-	recordAcceptedMessage,
-	refreshInAppSurvey,
-	respondToInvitation,
-	surveyIsCompleted,
-	surveyResponse,
-} from "../feedback";
 import { fontsDir, listInstalledFonts, readUserFonts } from "../fonts";
 import {
 	copyWorktreeEntry,
@@ -293,7 +274,6 @@ import {
 	assertNotChatsContainer,
 	assertNotChatWorkspace,
 	assertWorkspaceAcceptsInput,
-	awaitWorkspaceCreation,
 	type CreationHandoff,
 	checkWorkspaceRemoval,
 	createWorkspace,
@@ -332,7 +312,6 @@ import {
 } from "../workspaces";
 import { ackSend } from "./ackSend";
 import { copyLocalAttachment } from "./attachments";
-import { sessionProviderAnalytics } from "./authAnalytics";
 import { startChatSession } from "./chatSession";
 import {
 	assertChatOpen,
@@ -385,7 +364,7 @@ import {
 	setIssueArchiveBarrier,
 	setIssueWorkspaceArchiver,
 } from "./issues";
-import { dropLogin, recordLoginStart } from "./loginAnalytics";
+
 import { matrixConfigure, matrixDisconnect, matrixStatus, matrixSync } from "./matrix";
 import {
 	mcpAdd,
@@ -416,19 +395,6 @@ import {
 	packagesUpdate,
 } from "./packages";
 import { planReviewRunning } from "./planReviewQueue";
-import {
-	additionalCapture,
-	captureAdditional,
-	captureReviewCommentAdded,
-	captureReviewCommentResolved,
-	captureReviewCommentsSent,
-	centralConnectOutcome,
-	directoryPickOutcome,
-	observePrAction,
-	observeSetupAction,
-	observeSetupRead,
-	providerAvailability,
-} from "./productAnalytics";
 import { fetchProjectGroup, projectGroupStatus } from "./projectGroupHome";
 import {
 	appendRuleFor,
@@ -440,7 +406,6 @@ import {
 } from "./repeatHint";
 import { startPlanReview } from "./requestReview";
 import { withChangeLock, withReviewLock } from "./reviewLock";
-import { runObservation } from "./runAnalytics";
 import { hostSearch, publishSearchText } from "./search";
 import { trailingSingleFlight } from "./sessionStateList";
 import {
@@ -450,7 +415,7 @@ import {
 	scheduleLifecyclePass,
 	stampTerminalActivity,
 } from "./settledLifecycle";
-import { taskObservation } from "./taskAnalytics";
+
 import { resolveTerminalPaths } from "./terminalPaths";
 import {
 	claimItemFix,
@@ -743,32 +708,16 @@ function removeSettledWorkspace(
 }
 
 async function sendUserMessage(
-	mode: SendMode,
 	sessionId: string,
-	text: string,
-	clientKey: string,
 	operation: () => Promise<void>,
 ): Promise<{ ok: true }> {
 	const workspaceId = getSessionWorkspaceId(sessionId);
 	if (workspaceId !== undefined) assertWorkspaceAcceptsInput(workspaceId);
-	const control = isControlMessage(text);
-	const provider = control ? undefined : sessionProviderAnalytics(sessionId);
-	await ackSend(runObservation.send(sessionId, control ? "internal" : "user", operation));
-	if (provider) {
-		track({
-			name: "message_sent",
-			params: { mode, provider: provider.provider, auth_method: provider.auth_method },
-		});
-		recordAcceptedMessage(clientKey);
-	}
+	await ackSend(operation());
 	return { ok: true };
 }
 
-const creationClients = new Map<string, string>();
-
 export const workspaceCreationHandoff: CreationHandoff = async (workspace, kickoff, origin) => {
-	const clientKey = creationClients.get(workspace.id) ?? "";
-	creationClients.delete(workspace.id);
 	provisionInitialTerminal(workspace);
 	if (!kickoff) return {};
 	await ensureWatch(workspace.id, { prewarm: false });
@@ -789,9 +738,7 @@ export const workspaceCreationHandoff: CreationHandoff = async (workspace, kicko
 	});
 	const send = () =>
 		promptSession(sessionId, kickoff.text, kickoff.images, { onPreflight: preflighted });
-	const sent = internal
-		? ackSend(runObservation.send(sessionId, "internal", send))
-		: sendUserMessage("prompt", sessionId, kickoff.text, clientKey, send);
+	const sent = internal ? ackSend(send()) : sendUserMessage(sessionId, send);
 	sent.catch(() => {});
 	try {
 		await Promise.race([preflight, sent]);
@@ -852,22 +799,18 @@ function fireReviewPrompt(
 	comments: readonly ReviewComment[],
 	sessionId: string,
 	pkg: string,
-	capture: AdditionalAnalyticsCapture | null,
 	send: (sessionId: string, text: string) => Promise<void> = promptSession,
 ): void {
 	const ids = comments.map((c) => c.id);
-	void ackSend(runObservation.send(sessionId, "internal", () => send(sessionId, pkg)))
-		.then(
-			() => captureReviewCommentsSent(capture, comments),
-			(err) => {
-				rollbackSend(workspaceId, ids, sessionId);
-				notifyExtUi(
-					sessionId,
-					`Review send failed: ${err instanceof Error ? err.message : String(err)}`,
-					"error",
-				);
-			},
-		)
+	void ackSend(send(sessionId, pkg))
+		.then(undefined, (err) => {
+			rollbackSend(workspaceId, ids, sessionId);
+			notifyExtUi(
+				sessionId,
+				`Review send failed: ${err instanceof Error ? err.message : String(err)}`,
+				"error",
+			);
+		})
 		.catch(() => {
 			log.warn("review send rollback failed");
 		});
@@ -880,32 +823,18 @@ function fireTodoFixPrompt(
 	previous: TodoReviewRecord | undefined,
 	requested: TodoReviewRecord,
 	findings: readonly ReviewComment[],
-	capture: AdditionalAnalyticsCapture | null,
 ): void {
 	const findingIds = findings.map((c) => c.id);
-	void ackSend(
-		runObservation.send(p.sessionId, "internal", () =>
-			sendReviewFixToSession(p.sessionId, pkg, details),
-		),
-	)
-		.then(
-			() => {
-				captureAdditional(capture, {
-					name: "review_decided",
-					params: { actor: "user", verdict: "changes_requested" },
-				});
-				captureReviewCommentsSent(capture, findings);
-			},
-			(err) => {
-				rollbackTodoFix(p, previous, requested);
-				if (findingIds.length > 0) rollbackSend(p.workspaceId, findingIds, p.sessionId);
-				notifyExtUi(
-					p.sessionId,
-					`Fix request send failed: ${err instanceof Error ? err.message : String(err)}`,
-					"error",
-				);
-			},
-		)
+	void ackSend(sendReviewFixToSession(p.sessionId, pkg, details))
+		.then(undefined, (err) => {
+			rollbackTodoFix(p, previous, requested);
+			if (findingIds.length > 0) rollbackSend(p.workspaceId, findingIds, p.sessionId);
+			notifyExtUi(
+				p.sessionId,
+				`Fix request send failed: ${err instanceof Error ? err.message : String(err)}`,
+				"error",
+			);
+		})
 		.catch((err) => {
 			log.warn("todo fix rollback failed", err);
 		})
@@ -930,7 +859,6 @@ async function sendToFileChat(
 	workspaceId: string,
 	comments: ReviewComment[],
 	opts: { model?: WireModel; thinkingLevel?: ThinkingLevel; sessionId?: string },
-	capture: AdditionalAnalyticsCapture | null,
 ): Promise<ReviewSendResult> {
 	const ids = comments.map((c) => c.id);
 	const pkg = await buildSendPackage(workspaceId, comments);
@@ -940,7 +868,7 @@ async function sendToFileChat(
 	const existing = opts.sessionId ?? (await fileReviewSession(workspaceId, path));
 	if (existing && (await ensureSessionAttached(existing, workspaceId, ws.worktreePath))) {
 		await markCommentsSent(workspaceId, ids, existing);
-		fireReviewPrompt(workspaceId, comments, existing, pkg, capture, followUpSession);
+		fireReviewPrompt(workspaceId, comments, existing, pkg, followUpSession);
 		return {
 			sessionId: existing,
 			model: null,
@@ -955,7 +883,7 @@ async function sendToFileChat(
 	}
 	const created = await startChatSession(ws, opts);
 	await markCommentsSent(workspaceId, ids, created.sessionId);
-	fireReviewPrompt(workspaceId, comments, created.sessionId, pkg, capture);
+	fireReviewPrompt(workspaceId, comments, created.sessionId, pkg);
 	return { ...created, reused: false };
 }
 
@@ -1044,22 +972,11 @@ async function deliverToolResponse(
 	return { ok: true };
 }
 
-function invalidSurveyOnThrow<T>(build: () => T): T {
-	try {
-		return build();
-	} catch {
-		throw new CodedError("SURVEY_INVALID", "Invalid survey submission");
-	}
-}
-
 const handlers: WsHandlers = {
-	"project.open": (params) => observeSetupAction("project_open", () => openProject(params.path)),
+	"project.open": (params) => openProject(params.path),
 	"project.inspect": (params) => inspectProjectPath(params.path),
-	"project.init": (params) => observeSetupAction("project_init", () => initProject(params.path)),
-	"project.create": (params) =>
-		observeSetupAction("project_create", () =>
-			createProject(params.parentPath, params.name, params.displayName),
-		),
+	"project.init": (params) => initProject(params.path),
+	"project.create": (params) => createProject(params.parentPath, params.name, params.displayName),
 	"project.cloneDestination": (params) => ({
 		path: inspectCloneDestination(params.parentPath, params.name),
 	}),
@@ -1083,18 +1000,12 @@ const handlers: WsHandlers = {
 	"project.fetchGroup": withProjectGroupHomeProtocol((params) => fetchProjectGroup(params)),
 	"project.removeGroup": withProjectGroupHomeProtocol((params) => removeProjectGroup(params)),
 	"project.list": (_params, ctx) =>
-		observeSetupRead(
-			() =>
-				listProjects().filter(
-					(project) =>
-						(seesChats(ctx.protocolVersion) || !isChatsContainer(project)) &&
-						(project.kind !== "group" ||
-							ctx.protocolVersion === undefined ||
-							ctx.protocolVersion >= GROUP_WORKSPACE_PROTOCOL_VERSION),
-				),
-			(projects) => ({
-				project_present: projects.some((project) => !isChatsContainer(project)) ? "yes" : "no",
-			}),
+		listProjects().filter(
+			(project) =>
+				(seesChats(ctx.protocolVersion) || !isChatsContainer(project)) &&
+				(project.kind !== "group" ||
+					ctx.protocolVersion === undefined ||
+					ctx.protocolVersion >= GROUP_WORKSPACE_PROTOCOL_VERSION),
 		),
 	"project.hasSpecs": (params) => {
 		const { projectId } = params;
@@ -1137,29 +1048,22 @@ const handlers: WsHandlers = {
 		}
 		return updated;
 	},
-	"workspace.create": (p) =>
-		observeSetupAction("worktree_create", () => createWorkspace(p.projectId, p.name, p.baseRef)),
-	"workspace.startCreate": (p, ctx) => {
+	"workspace.create": (p) => createWorkspace(p.projectId, p.name, p.baseRef),
+	"workspace.startCreate": (p) => {
 		const creation = startWorkspaceCreation(p.projectId, {
 			...(p.name ? { name: p.name } : {}),
 			...(p.baseRef ? { baseRef: p.baseRef } : {}),
 			...(p.kickoff ? { kickoff: p.kickoff } : {}),
 		});
-		creationClients.set(creation.id, ctx.clientKey);
-		void observeSetupAction("worktree_create", () => awaitWorkspaceCreation(creation.id)).catch(
-			() => {},
-		);
 		return creation;
 	},
 	"workspace.listCreations": () => listWorkspaceCreations(),
-	"workspace.retryCreation": (p, ctx) => {
+	"workspace.retryCreation": (p) => {
 		const creation = retryWorkspaceCreation(p.id);
-		creationClients.set(creation.id, ctx.clientKey);
 		return creation;
 	},
 	"workspace.dismissCreation": async (p) => {
 		const dismissed = await dismissWorkspaceCreation(p.id);
-		creationClients.delete(p.id);
 		return dismissed;
 	},
 	"workspace.listExisting": (params) => {
@@ -1167,9 +1071,7 @@ const handlers: WsHandlers = {
 		return listExistingWorktrees(params.projectId);
 	},
 	"workspace.openExisting": async (p) => {
-		return provisionInitialTerminal(
-			await observeSetupAction("worktree_attach", () => openExistingWorktree(p.projectId, p.path)),
-		);
+		return provisionInitialTerminal(await openExistingWorktree(p.projectId, p.path));
 	},
 	"workspace.rename": (p) => {
 		return renameWorkspace(p.id, p.name).workspace;
@@ -1352,20 +1254,18 @@ const handlers: WsHandlers = {
 	},
 	"pr.open": async (p, ctx) => {
 		recordWorkspaceActivity(p.workspaceId);
-		const { branch, ...result } = await observePrAction(async () => {
-			const opened = await openPr(p);
-			if (
-				opened.action === "compare" &&
-				opened.omittedBody !== undefined &&
-				ctx.protocolVersion !== undefined &&
-				ctx.protocolVersion < PR_COMPARE_BODY_PROTOCOL_VERSION
-			) {
-				throw new Error(
-					"Your branch was pushed, but the review page was not opened: the description is too long for the link and this client cannot show it separately. Copy or save your description before reloading ThinkRail, then try again.",
-				);
-			}
-			return opened;
-		}, p.source ?? "other");
+		const opened = await openPr(p);
+		if (
+			opened.action === "compare" &&
+			opened.omittedBody !== undefined &&
+			ctx.protocolVersion !== undefined &&
+			ctx.protocolVersion < PR_COMPARE_BODY_PROTOCOL_VERSION
+		) {
+			throw new Error(
+				"Your branch was pushed, but the review page was not opened: the description is too long for the link and this client cannot show it separately. Copy or save your description before reloading ThinkRail, then try again.",
+			);
+		}
+		const { branch, ...result } = opened;
 		if (result.review) {
 			setWorkspaceReview(
 				p.workspaceId,
@@ -1379,8 +1279,7 @@ const handlers: WsHandlers = {
 		}
 		return result;
 	},
-	"dialog.selectDirectory": () =>
-		observeSetupAction("directory_pick", selectDirectory, directoryPickOutcome),
+	"dialog.selectDirectory": () => selectDirectory(),
 	"fs.readDir": async (p) => {
 		void ensureWatch(p.workspaceId);
 		const nodes = readDir(p.workspaceId, p.path);
@@ -1496,38 +1395,12 @@ const handlers: WsHandlers = {
 		return specGraph(p.workspaceId);
 	},
 	"todo.list": (p) => {
-		if (p.opened)
-			captureAdditional(additionalCapture(), {
-				name: "plan_opened",
-				params: { surface: p.opened },
-			});
 		return listTodos(p);
 	},
-	"todo.add": async (p) => {
-		const capture = additionalCapture();
-		const result = await addTodo(p);
-		captureAdditional(capture, {
-			name: "plan_item_added",
-			params: { surface: p.surface ?? "chat" },
-		});
-		return result;
-	},
-	"todo.update": async (p) => {
-		const observeCompletion = taskObservation.begin(p.workspaceId, p.sessionId);
-		const result = await updateTodo(p);
-		if (p.status === "done") await observeCompletion();
-		return result;
-	},
+	"todo.add": (p) => addTodo(p),
+	"todo.update": (p) => updateTodo(p),
 	"todo.remove": (p) => removeTodo(p, () => isItemUnderActiveReview(p.sessionId, p.id)),
-	"todo.review": (params) => {
-		const capture = additionalCapture();
-		const result = approveTodoReview(params);
-		captureAdditional(capture, {
-			name: "review_decided",
-			params: { actor: "user", verdict: "approved" },
-		});
-		return result;
-	},
+	"todo.review": (params) => approveTodoReview(params),
 	"todo.startReview": async (p) => {
 		const ws = getWorkspace(p.workspaceId);
 		if (!(await ensureSessionAttached(p.sessionId, p.workspaceId, ws.worktreePath)))
@@ -1561,7 +1434,6 @@ const handlers: WsHandlers = {
 	},
 	"todo.generateSummary": (params) => generateTodoSummary(params),
 	"todo.requestFix": async (p) => {
-		const capture = additionalCapture();
 		if (!claimItemFix(p.sessionId, p.id))
 			throw new Error(`A fix request is already active for ${p.id}.`);
 		try {
@@ -1602,7 +1474,6 @@ const handlers: WsHandlers = {
 					prepared.previous,
 					prepared.requested,
 					prepared.findings,
-					capture,
 				);
 			} catch (error) {
 				if (prepared.findings.length > 0)
@@ -1883,36 +1754,29 @@ const handlers: WsHandlers = {
 		}
 		return startChatSession(ws, p, { pick: true });
 	},
-	"session.prompt": (p, ctx) => {
-		return sendUserMessage("prompt", p.sessionId, p.text, ctx.clientKey, () =>
-			promptSession(p.sessionId, p.text, p.images),
-		);
+	"session.prompt": (p) => {
+		return sendUserMessage(p.sessionId, () => promptSession(p.sessionId, p.text, p.images));
 	},
-	"session.steer": (p, ctx) => {
-		return sendUserMessage("steer", p.sessionId, p.text, ctx.clientKey, () =>
-			steerSession(p.sessionId, p.text, p.images),
-		);
+	"session.steer": (p) => {
+		return sendUserMessage(p.sessionId, () => steerSession(p.sessionId, p.text, p.images));
 	},
-	"session.followUp": (p, ctx) => {
-		return sendUserMessage("follow_up", p.sessionId, p.text, ctx.clientKey, () =>
-			followUpSession(p.sessionId, p.text, p.images),
-		);
+	"session.followUp": (p) => {
+		return sendUserMessage(p.sessionId, () => followUpSession(p.sessionId, p.text, p.images));
 	},
 	"session.clearQueue": (p) => {
 		const cleared = clearQueueSession(p.sessionId, p.requireTextOnly);
-		runObservation.clearQueue(p.sessionId);
+
 		return cleared;
 	},
 	"session.removeQueued": async (p) => {
 		const result = await removeQueuedSession(p.sessionId, p.kind, p.index);
 		if (result.queue.steering.length === 0 && result.queue.followUp.length === 0) {
-			runObservation.clearQueue(p.sessionId);
 		}
 		return result;
 	},
 	"session.abort": async (p) => {
 		const stopping = abortSession(p.sessionId, p.restoreQueue);
-		if (p.restoreQueue) runObservation.clearQueue(p.sessionId);
+
 		const restoredQueue = await stopping;
 		return {
 			ok: true,
@@ -1922,8 +1786,7 @@ const handlers: WsHandlers = {
 	"session.dispose": async (params) => {
 		const { sessionId } = params;
 		await removeSession(sessionId);
-		runObservation.forget(sessionId);
-		taskObservation.forget(sessionId);
+
 		return { ok: true } as const;
 	},
 	"session.delete": async (p) => {
@@ -1999,7 +1862,7 @@ const handlers: WsHandlers = {
 		if (!isControlMessage(p.text)) throw new Error("Session nudge must be a control message");
 		const nudge = nudgeSession(p.sessionId, p.text, p.images);
 		if (nudge.disposition !== "needs_input") {
-			await ackSend(runObservation.send(p.sessionId, "internal", nudge.send));
+			await ackSend(nudge.send());
 		}
 		return { disposition: nudge.disposition };
 	},
@@ -2082,20 +1945,12 @@ const handlers: WsHandlers = {
 	},
 	"session.respondToTool": (p) => deliverToolResponse(p.sessionId, p.toolCallId, p.response),
 	"session.answerQuestion": (p) => deliverToolResponse(p.sessionId, p.toolCallId, p.result),
-	"model.list": () =>
-		observeSetupRead(listAvailableModels, (models) => ({
-			model_available: models.length > 0 ? "yes" : "no",
-		})),
+	"model.list": () => listAvailableModels(),
 	"model.clampThinking": async (p) => {
 		return { level: await clampThinkingForModel({ provider: p.provider, id: p.id }, p.level) };
 	},
 	"model.refresh": (p) => {
-		return observeSetupRead(
-			() => refreshAvailableModels(p.force === true),
-			(result) => ({
-				model_available: result.models.length > 0 ? "yes" : result.complete ? "no" : "unknown",
-			}),
-		);
+		return refreshAvailableModels(p.force === true);
 	},
 	"model.contextSettings": () => listModelContextSettings(),
 	"model.setContextWindow": (p) => {
@@ -2107,21 +1962,14 @@ const handlers: WsHandlers = {
 	"customEndpoints.probe": (p) => probeCustomEndpoint(p),
 	"customEndpoints.save": (p) => saveCustomEndpoint(p),
 	"customEndpoints.remove": (p) => removeCustomEndpoint(p.id),
-	"model.default": () =>
-		observeSetupRead(
-			() => resolveNewChatModel({}),
-			(result) => (result.model ? { model_available: "yes" } : {}),
-		),
-	"provider.status": () =>
-		observeSetupRead(getProviderStatus, (report) => ({
-			provider_available: providerAvailability(report),
-		})),
+	"model.default": () => resolveNewChatModel({}),
+	"provider.status": () => getProviderStatus(),
 	"provider.detect": async () => ({ accounts: await detectAccounts() }),
 	"provider.loginStart": (p) => {
 		const type = p.type ?? "oauth";
-		const capture = additionalCapture();
-		const handle = startLogin(p.providerId, type, dropLogin);
-		recordLoginStart(handle.loginId, type, capture);
+
+		const handle = startLogin(p.providerId, type);
+
 		return handle;
 	},
 	"provider.loginReply": (reply, ctx) => {
@@ -2135,7 +1983,7 @@ const handlers: WsHandlers = {
 			cancelMcpProbe(loginId, ctx.clientKey);
 			return { ok: true } as const;
 		}
-		dropLogin(loginId);
+
 		cancelLogin(loginId);
 		return { ok: true } as const;
 	},
@@ -2147,8 +1995,7 @@ const handlers: WsHandlers = {
 		await disableAnthropicExtraUsageWarning();
 		return { ok: true } as const;
 	},
-	"provider.jbcentralConnect": () =>
-		observeSetupAction("provider_connect", connectJbcentral, centralConnectOutcome),
+	"provider.jbcentralConnect": () => connectJbcentral(),
 	"provider.jbcentralDisconnect": () => disconnectJbcentral(),
 	"provider.jbcentralStartProxy": () => startProxyJbcentral(),
 	"provider.jbcentralLogin": () => jbcentralLogin(),
@@ -2189,50 +2036,7 @@ const handlers: WsHandlers = {
 	},
 	"environment.get": () => hostEnvironmentStatus(),
 	"environment.update": (params) => updateHostEnvironment(params.environment),
-	"feedback.respond": (params) => {
-		respondToInvitation(params.action);
-		return { ok: true } as const;
-	},
-	"feedback.survey": async (params) => {
-		await refreshInAppSurvey();
-		const survey = currentInAppSurvey();
-		if (!survey || surveyIsCompleted(survey.id, survey.iteration)) return { survey: null };
-		const language =
-			typeof params?.language === "string" && params.language.length <= 35
-				? params.language
-				: undefined;
-		return { survey: localizeSurvey(survey, language) };
-	},
-	"feedback.survey.submit": async (params) => {
-		const submission = invalidSurveyOnThrow(() => parseSurveySubmission(params));
-		const survey = await confirmInAppSurvey().catch(() => {
-			throw new CodedError("SURVEY_NOT_SENT", "Survey could not be confirmed");
-		});
-		if (!survey || surveyIsCompleted(survey.id, survey.iteration)) {
-			throw new CodedError("SURVEY_UNAVAILABLE", "Survey is unavailable");
-		}
-		if (
-			survey.id !== submission.surveyId ||
-			survey.iteration !== submission.iteration ||
-			localizeSurvey(survey, submission.language).language !== submission.language
-		) {
-			throw new CodedError("SURVEY_CHANGED", "Survey changed");
-		}
-		const properties = invalidSurveyOnThrow(() => surveyResponse(survey, submission));
-		if (!captureSurveyResponse(properties)) {
-			throw new CodedError("SURVEY_NOT_SENT", "Survey answers were not sent");
-		}
-		try {
-			completeSurvey(survey.id, survey.iteration);
-		} catch (error) {
-			log.warn("survey completion was not persisted", error);
-		}
-		return { ok: true } as const;
-	},
-	"client.reportError": (params) => {
-		reportClientError(typeof params === "object" && params !== null ? params : {});
-		return { ok: true } as const;
-	},
+
 	"history.search": (p, ctx) => {
 		const { filter, labels } = buildHistoryScope(
 			p.scope,
@@ -2248,16 +2052,17 @@ const handlers: WsHandlers = {
 		});
 	},
 
+	"repeatHint.report": (p) => {
+		reportRepeatHint(p.action, p.fingerprint);
+		return { ok: true };
+	},
 	"history.repeat": (p) =>
 		checkRepeat({
 			text: p.text,
 			...(p.sessionId ? { sessionId: p.sessionId } : {}),
 			...authoringCwd(p),
 		}),
-	"repeatHint.report": (p) => {
-		reportRepeatHint(p.action, p.fingerprint);
-		return { ok: true } as const;
-	},
+
 	"authoring.targets": (p) => authoringTargetsFor(authoringCwd(p, true).cwd),
 	"skill.create": (p) =>
 		createSkillFor({
@@ -2285,25 +2090,13 @@ const handlers: WsHandlers = {
 		return markClientStale(await getReviewSnapshot(p.workspaceId), p.workspaceId);
 	},
 	"review.commentAdd": (p) => {
-		const capture = additionalCapture();
 		return withReviewLock(p.workspaceId, async () => {
-			const comment = await addComment(p);
-			captureReviewCommentAdded(capture, comment);
-			return comment;
+			return addComment(p);
 		});
 	},
 	"review.commentUpdate": (p) => {
-		const capture = additionalCapture();
 		return withReviewLock(p.workspaceId, async () => {
-			const terminal = p.status === "resolved" || p.status === "dismissed" ? p.status : null;
-			const before = terminal
-				? (await getReviewSnapshot(p.workspaceId)).comments.find((c) => c.id === p.id)?.status
-				: undefined;
 			const updated = await updateComment(p);
-			if (terminal && before !== terminal && updated.status === terminal)
-				captureReviewCommentResolved(capture, "user", terminal);
-			// Resolving/dismissing the item's last open finding must clear its changes_requested verdict
-			// too (no-op while findings remain), the same invariant as commentDelete.
 			if (updated.origin?.todoId)
 				await clearChangesRequestedIfResolved({
 					workspaceId: p.workspaceId,
@@ -2343,18 +2136,16 @@ const handlers: WsHandlers = {
 		});
 	},
 	"review.sendComment": (p) => {
-		const capture = additionalCapture();
 		return withReviewLock(p.workspaceId, async () =>
-			sendToFileChat(p.workspaceId, await sendableComments(p.workspaceId, [p.id]), p, capture),
+			sendToFileChat(p.workspaceId, await sendableComments(p.workspaceId, [p.id]), p),
 		);
 	},
 	"review.sendBatch": (p) => {
-		const capture = additionalCapture();
 		return withReviewLock(p.workspaceId, async () => {
 			const comments = await sendableComments(p.workspaceId, p.commentIds);
 			const sessions: ReviewSendResult[] = [];
 			for (const group of reviewSendGroups(comments, p.sessionId)) {
-				sessions.push(await sendToFileChat(p.workspaceId, group, p, capture));
+				sessions.push(await sendToFileChat(p.workspaceId, group, p));
 			}
 			if (sessions.length === 0) throw new Error("No draft comments to send.");
 			return { sessions };
@@ -2388,18 +2179,6 @@ function dispatch<M extends WsMethodName>(method: M, params: WsParams<M>, ctx: R
 
 export function requestMethodDiagnostic(method: string): string {
 	return isWsMethod(method) ? method : "unknown method";
-}
-
-export function requestErrorReport(method: string): ErrorReport {
-	return {
-		source: "request",
-		handled: true,
-		...(isWsMethod(method) ? { requestMethod: method } : {}),
-	};
-}
-
-function supportsBranchStatus(protocolVersion: number | undefined): boolean {
-	return protocolVersion === undefined || protocolVersion >= BRANCH_STATUS_PROTOCOL_VERSION;
 }
 
 export function shouldRefreshOpenReview(allowCached: boolean | undefined): boolean {
@@ -2516,4 +2295,8 @@ export async function handleRequest(
 		if (workspaceId !== null) assertChatOpen(workspaceId);
 	}
 	return dispatch(method, params as WsParams<typeof method>, ctx);
+}
+
+function supportsBranchStatus(protocolVersion: number | undefined): boolean {
+	return protocolVersion === undefined || protocolVersion >= BRANCH_STATUS_PROTOCOL_VERSION;
 }

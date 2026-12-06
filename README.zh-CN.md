@@ -100,7 +100,7 @@ bun run dev
 
 ## 隐私与反馈
 
-ThinkRail 会收集与随机安装 ID 关联的基础使用事件，并始终发送经过限制的错误分类信息。**Settings → Privacy** 中的 **Share additional usage data** 控制额外数据分享；它不关闭基础事件和错误报告。详细收集范围请阅读 [Analytics & privacy](README.md#analytics--privacy)。
+本分支已移除产品埋点、远程错误上报、官网追踪与安装归因，不再提供遥测开关或授权弹窗。运行与崩溃日志仅保留在本机。详见 [Privacy](README.md#privacy)。
 
 使用问题和交流可前往 [Discord](https://thinkrail.ai/discord)，缺陷和功能建议请提交到 [GitHub Issues](https://github.com/JetBrains/thinkrail/issues)。参与贡献前请阅读 [贡献指南](CONTRIBUTING.md) 和 [行为准则](CODE_OF_CONDUCT.md)。
 

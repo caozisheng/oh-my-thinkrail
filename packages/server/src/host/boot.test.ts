@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, expect, spyOn, test } from "bun:test";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { InMemoryCredentialStore } from "@earendil-works/pi-ai";
@@ -18,18 +18,10 @@ import {
 } from "../agent";
 import { delegationServiceFor, removeWorkspaceDelegation } from "../agent/delegation";
 import { disabledPackages } from "../agent/packages";
-import {
-	getAdditionalAnalyticsCapture,
-	initializeAnalytics,
-	resetAnalyticsForTests,
-} from "../analytics";
 import { resetJbcentralStateForTests } from "../auth";
-import { logger } from "../log";
 import { resetConfigCache, updateConfig } from "../settings";
 import { type BootedHost, bootHost } from "./boot";
 import { handleRequest } from "./handlers";
-
-const TEST_KEY = "phc_test";
 
 process.setMaxListeners(50);
 
@@ -154,7 +146,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
 	while (booted.length) await booted.pop()?.server.shutdown();
-	resetAnalyticsForTests();
+
 	resetConfigCache();
 	while (tmpDirs.length) rmSync(tmpDirs.pop() as string, { recursive: true, force: true });
 	if (originalDataDir === undefined) delete process.env.THINKRAIL_DATA_DIR;
@@ -278,230 +270,6 @@ for (const failure of ["bind", "persist"] as const) {
 		}
 	}, 10_000);
 }
-
-test("confirming consent observes current setup without another client read or provider refresh", async () => {
-	const dir = process.env.THINKRAIL_DATA_DIR;
-	if (!dir) throw new Error("missing fixture data directory");
-	writeFileSync(join(dir, "config.json"), JSON.stringify({ analyticsEnabled: true }));
-	writeFileSync(
-		join(dir, "projects.json"),
-		JSON.stringify([
-			{ id: "existing", name: "private", path: dir, slug: "existing", lastOpened: 1 },
-		]),
-	);
-	await boot({ port: 0, host: "127.0.0.1", portMode: "exact" });
-	const events: { event: string; properties: Record<string, unknown> }[] = [];
-	initializeAnalytics({
-		posthogApiKey: TEST_KEY,
-		additionalEnabled: false,
-		env: {},
-		fetchImpl: (async (_url: Parameters<typeof fetch>[0], init?: RequestInit) => {
-			events.push(...JSON.parse(String(init?.body)).batch);
-			return new Response("{}");
-		}) as typeof fetch,
-	});
-	const refresh = spyOn(testRuntime, "refresh");
-	try {
-		updateConfig({ analyticsEnabled: true, analyticsConsentConfirmed: true });
-		const snapshots = () => events.filter((event) => event.event === "setup_state_observed");
-		const deadline = Date.now() + 2_000;
-		while (snapshots().length === 0 && Date.now() < deadline) await Bun.sleep(5);
-		expect(snapshots()).toHaveLength(1);
-		expect(snapshots()[0]?.properties).toMatchObject({
-			project_present: "yes",
-			provider_available: "no",
-			model_available: "no",
-		});
-		expect(JSON.stringify(events)).not.toContain("private");
-		updateConfig({ theme: "light" });
-		await Bun.sleep(20);
-		expect(snapshots()).toHaveLength(1);
-		expect(refresh).not.toHaveBeenCalled();
-	} finally {
-		refresh.mockRestore();
-	}
-});
-
-test("the dialog prime enables ordinary additional events but schedules attribution only after confirmation", async () => {
-	const scheduled: Array<() => void> = [];
-	await boot({
-		port: 0,
-		host: "127.0.0.1",
-		portMode: "exact",
-		analytics: {
-			posthogApiKey: TEST_KEY,
-			build: "binary",
-			env: {},
-			fetchImpl: (async () => new Response("{}")) as unknown as typeof fetch,
-			attributionEndpoint: "http://127.0.0.1:4567",
-			attributionFetch: (async () => {
-				throw new Error("scheduled attribution must not run in this host test");
-			}) as unknown as typeof fetch,
-			openExternal: () => {},
-			attributionSchedule: (run) => scheduled.push(run),
-		},
-	});
-
-	updateConfig({ analyticsEnabled: true });
-	expect(getAdditionalAnalyticsCapture()).not.toBeNull();
-	expect(scheduled).toEqual([]);
-	updateConfig({ theme: "light" });
-	expect(getAdditionalAnalyticsCapture()).not.toBeNull();
-	expect(scheduled).toEqual([]);
-	updateConfig({ analyticsEnabled: true, analyticsConsentConfirmed: true });
-	expect(scheduled).toHaveLength(1);
-});
-
-test("a saved confirmed-on choice waits beyond one second for explicit launcher readiness", async () => {
-	const dir = process.env.THINKRAIL_DATA_DIR;
-	if (!dir) throw new Error("missing fixture data directory");
-	writeFileSync(
-		join(dir, "config.json"),
-		JSON.stringify({ analyticsEnabled: true, analyticsConsentConfirmed: true }),
-	);
-	const scheduled: Array<() => void> = [];
-	let opens = 0;
-	const host = await boot({
-		port: 0,
-		host: "127.0.0.1",
-		portMode: "exact",
-		analytics: {
-			posthogApiKey: TEST_KEY,
-			build: "desktop",
-			env: {},
-			fetchImpl: (async () => new Response("{}")) as unknown as typeof fetch,
-			attributionEndpoint: "http://127.0.0.1:4567",
-			attributionFetch: (async () => {
-				throw new Error("scheduled attribution must not run in this host test");
-			}) as unknown as typeof fetch,
-			openExternal: () => {
-				opens++;
-			},
-			attributionSchedule: (run) => scheduled.push(run),
-		},
-	});
-	await Bun.sleep(1_100);
-	expect(scheduled).toEqual([]);
-	expect(opens).toBe(0);
-	expect(existsSync(join(dir, "attribution.json"))).toBe(false);
-	host.server.startAttributionClaim();
-	expect(scheduled).toHaveLength(1);
-	expect(opens).toBe(0);
-	expect(existsSync(join(dir, "attribution.json"))).toBe(false);
-});
-
-test("launcher readiness cannot start attribution before an unconfirmed prime is resolved", async () => {
-	const dir = process.env.THINKRAIL_DATA_DIR;
-	if (!dir) throw new Error("missing fixture data directory");
-	writeFileSync(
-		join(dir, "config.json"),
-		JSON.stringify({ analyticsEnabled: true, analyticsConsentConfirmed: false }),
-	);
-	const scheduled: Array<() => void> = [];
-	const host = await boot({
-		port: 0,
-		host: "127.0.0.1",
-		portMode: "exact",
-		analytics: {
-			posthogApiKey: TEST_KEY,
-			build: "desktop",
-			env: {},
-			fetchImpl: (async () => new Response("{}")) as unknown as typeof fetch,
-			attributionEndpoint: "http://127.0.0.1:4567",
-			attributionFetch: (async () => {
-				throw new Error("scheduled attribution must not run in this host test");
-			}) as unknown as typeof fetch,
-			openExternal: () => {},
-			attributionSchedule: (run) => scheduled.push(run),
-		},
-	});
-
-	host.server.startAttributionClaim();
-	expect(scheduled).toEqual([]);
-	updateConfig({ analyticsEnabled: true, analyticsConsentConfirmed: true });
-	expect(scheduled).toHaveLength(1);
-});
-
-test("the host forwards successful login generation metadata into the basic event", async () => {
-	await boot({ port: 0, host: "127.0.0.1", portMode: "exact" });
-	const events: { event: string; properties: Record<string, unknown> }[] = [];
-	initializeAnalytics({
-		posthogApiKey: TEST_KEY,
-		additionalEnabled: false,
-		env: {},
-		fetchImpl: (async (_url: Parameters<typeof fetch>[0], init?: RequestInit) => {
-			events.push(...JSON.parse(String(init?.body)).batch);
-			return new Response("{}");
-		}) as typeof fetch,
-	});
-	const login = spyOn(testRuntime, "login").mockResolvedValue({
-		type: "oauth",
-		access: "private-token",
-		refresh: "private-refresh",
-		expires: Date.now() + 60_000,
-	});
-	try {
-		await handleRequest(
-			"provider.loginStart",
-			{ providerId: "anthropic", type: "oauth" },
-			{ clientKey: "client" },
-		);
-		const deadline = Date.now() + 2_000;
-		while (!events.some((event) => event.event === "provider_login") && Date.now() < deadline)
-			await Bun.sleep(5);
-		const logins = events.filter((event) => event.event === "provider_login");
-		expect(logins).toHaveLength(1);
-		expect(logins[0]?.properties).toMatchObject({
-			provider: "anthropic",
-			method: "oauth",
-			auth_method: "subscription",
-		});
-		expect(JSON.stringify(events)).not.toContain("private");
-	} finally {
-		login.mockRestore();
-	}
-});
-
-test("failed wire requests and logged host errors become sanitized exception reports", async () => {
-	const b = await boot({ port: 0, host: "127.0.0.1", portMode: "exact" });
-	const events: { event: string; properties: Record<string, unknown> }[] = [];
-	initializeAnalytics({
-		posthogApiKey: TEST_KEY,
-		additionalEnabled: false,
-		env: {},
-		fetchImpl: (async (_url: Parameters<typeof fetch>[0], init?: RequestInit) => {
-			events.push(...JSON.parse(String(init?.body)).batch);
-			return new Response("{}");
-		}) as typeof fetch,
-	});
-	const missing = join(process.env.THINKRAIL_DATA_DIR ?? tmpdir(), "private-client-project");
-	const collector = await collectSocket(b.port, "error-reports");
-	try {
-		collector.socket.send(
-			JSON.stringify({ id: "fail", method: "project.open", params: { path: missing } }),
-		);
-		const frame = await collector.waitForFrame((candidate) => candidate.id === "fail");
-		expect(frame.ok).toBe(false);
-		logger("probe").warn("probe failed", new Error(`could not read ${missing}`));
-		const exceptions = () => events.filter((event) => event.event === "$exception");
-		const deadline = Date.now() + 2_000;
-		while (exceptions().length < 2 && Date.now() < deadline) await Bun.sleep(5);
-		expect(
-			exceptions()
-				.map((event) => event.properties.source)
-				.sort(),
-		).toEqual(["host_logged", "request"]);
-		expect(
-			exceptions().find((event) => event.properties.source === "request")?.properties,
-		).toMatchObject({ handled: true, request_method: "project.open" });
-		expect(
-			exceptions().find((event) => event.properties.source === "host_logged")?.properties.scope,
-		).toBe("probe");
-		expect(JSON.stringify(exceptions())).not.toContain("private-client-project");
-	} finally {
-		collector.socket.close();
-	}
-});
 
 test("boot applies the stored environment before serving, and launch variables win", async () => {
 	const dir = process.env.THINKRAIL_DATA_DIR;

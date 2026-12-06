@@ -53,8 +53,7 @@ const ACCEPTED_UPDATE_KEYS = {
 	theme: true,
 	themeMode: true,
 	systemThemePair: true,
-	analyticsEnabled: true,
-	analyticsConsentConfirmed: true,
+
 	notificationsEnabled: true,
 	terminalReplayKb: true,
 	terminalWindowsShell: true,
@@ -274,9 +273,7 @@ export function updateConfig(
 		["chatLineWidthBounded", runtimeUpdate.chatLineWidthBounded],
 		["fileLineWidthBounded", runtimeUpdate.fileLineWidthBounded],
 		["voiceInputEnabled", runtimeUpdate.voiceInputEnabled],
-		["analyticsEnabled", runtimeUpdate.analyticsEnabled],
 		["externalAccessEnabled", runtimeUpdate.externalAccessEnabled],
-		["analyticsConsentConfirmed", runtimeUpdate.analyticsConsentConfirmed],
 		["notificationsEnabled", runtimeUpdate.notificationsEnabled],
 		["reviewAutoFix", runtimeUpdate.reviewAutoFix],
 		["agentReviewEnabled", runtimeUpdate.agentReviewEnabled],
@@ -320,12 +317,7 @@ export function updateConfig(
 			`fontWeightOffset must be a multiple of ${FONT_WEIGHT_OFFSET.step} from ${FONT_WEIGHT_OFFSET.min} to ${FONT_WEIGHT_OFFSET.max}`,
 		);
 	}
-	if (
-		runtimeUpdate.analyticsConsentConfirmed !== undefined &&
-		runtimeUpdate.analyticsEnabled === undefined
-	) {
-		throw new Error("analytics consent must include the sharing preference");
-	}
+
 	const {
 		worktreeDirectory,
 		defaultModel,
@@ -459,14 +451,7 @@ export function updateConfig(
 		throw new Error("systemThemePair must contain light and dark theme ids");
 	}
 	const current = getConfig();
-	if (
-		runtimeUpdate.analyticsEnabled === true &&
-		!current.analyticsEnabled &&
-		current.analyticsConsentConfirmed &&
-		runtimeUpdate.analyticsConsentConfirmed === undefined
-	) {
-		throw new Error("enabling additional analytics requires an explicit confirmation");
-	}
+
 	const nextThemeMode = themeMode ?? (theme !== undefined ? "fixed" : current.themeMode);
 	const nextSystemThemePair =
 		systemThemePair === undefined

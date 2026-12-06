@@ -11,6 +11,8 @@ references: [module-artifact-tests]
 
 ## Responsibility
 
+ThinkRail does not collect product telemetry, report errors to remote analytics services, or link website visits to installations. Local diagnostics remain local. Analytics preferences, consent prompts, remote surveys, installation identifiers and acquisition claims are removed.
+
 The engine host as an embeddable library. Serves the browser↔host wire (`Bun.serve` HTTP+WS, static SPA)
 and runs the `pi` agent in-process via `createAgentSession`. Launched in-process by `apps/cli` and the
 Electrobun `apps/desktop`; it has no standalone entrypoint of its own (a `dev.ts` boots it for development /
@@ -22,10 +24,11 @@ e2e).
   (project/workspace/git/fs/terminal + the in-process `AgentSession` manager), and `~/.thinkrail`
   persistence.
 - **Public surface:** `createServer(options) → Promise<RunningServer>`
-  (`{ port, startAttributionClaim, stop, shutdown }`) — saved-choice attribution waits for the launcher's
-  explicit UI-readiness call; `stop()` is synchronous resource disposal for low-level tests (Linux worktree
+  (`{ port, stop, shutdown }`)
+
+  `stop()` is synchronous resource disposal for low-level tests (Linux worktree
   watchers finish closing over the next turns, see `watch`) while `shutdown()` is the idempotent,
-  bounded production lifecycle (settle sessions + drain turn receipts/analytics and dispose sockets/PTYS/watchers)
+  bounded production lifecycle (settle sessions + drain turn receipts and dispose sockets/PTYS/watchers)
   every launcher must await — the public
   factory starts Central artifact watching and applies the initial current PI runtime before binding a socket
   or exposing handlers—falling back to a plain runtime with closed `load-failed` status when the configured
@@ -104,8 +107,6 @@ internals**. The edges between them are owned here (see the dependency graph), n
 | `auth` | provider status/login plus native JetBrains Central lifecycle and quota orchestration | [auth/SPEC.md](src/auth/SPEC.md) |
 | `matrix` | host-owned Matrix bot lifecycle and room/message projection through injected host ports | [matrix/SPEC.md](src/matrix/SPEC.md) |
 | `assist` | ad-hoc one-shot tasks (plan summaries, PR descriptions) on a cheap model, best-effort | [assist/SPEC.md](src/assist/SPEC.md) |
-| `analytics` | always-on basic events + sanitized error reports, and preference-controlled optional insights → PostHog sink (privacy contract in its spec) | [analytics/SPEC.md](src/analytics/SPEC.md) |
-| `feedback` | host-scoped usage count, addressed survey invitation lifecycle and the launched PostHog survey | [feedback/SPEC.md](src/feedback/SPEC.md) |
 | `dialog` | the host's native folder picker | [dialog/SPEC.md](src/dialog/SPEC.md) |
 | `editors` | detect installed editors/IDEs, launch one at a worktree, reveal a worktree in the file manager | [editors/SPEC.md](src/editors/SPEC.md) |
 | `history` | prompt recall + conversation search over pi's session files | [history/SPEC.md](src/history/SPEC.md) |
@@ -125,7 +126,7 @@ the host from env via `bootHost` for dev/e2e.
 no sibling feature; its host catalog and control adapters enforce the same trust and session ownership
 checks as web operations.
 
-- `host` → `projects`, `workspaces`, `git`, `github`, `gitlab`, `branch-review`, `pr`, `fs`, `spec`, `todos`, `reviews`, `changes`, `turns`, `watch`, `terminal`, `dialog`, `editors`, `agent`, `auth`, `assist`, `settings`, `environment`, `locales`, `themes`, `fonts`, `speech`, `history`, `search`, `templates`, `authoring`, `issues`, `analytics`, `feedback`, `artifacts`, `extension-catalog`, `trash` (a chat's folder), `log`, `persistence` (`dataDir`, for the crash report), `images` (the `/images` route, its source seam, and forgetting a deleted chat)
+- `host` → `projects`, `workspaces`, `git`, `github`, `gitlab`, `branch-review`, `pr`, `fs`, `spec`, `todos`, `reviews`, `changes`, `turns`, `watch`, `terminal`, `dialog`, `editors`, `agent`, `auth`, `assist`, `settings`, `environment`, `locales`, `themes`, `fonts`, `speech`, `history`, `search`, `templates`, `authoring`, `issues`, `artifacts`, `extension-catalog`, `trash` (a chat's folder), `log`, `persistence` (`dataDir`, for the crash report), `images` (the `/images` route, its source seam, and forgetting a deleted chat)
 - `search` → `contracts`, `git` (`gitAsyncStream` for `ls-files` and `grep`), `log`; `history`, `spec` and `todos` for types only — `host/search.ts` injects every reader (projects, workspace records, the history index's `sessions()`, spec snapshots, stored plans, the file check `fs.readableFileSize` and the text check `fs.classifyBytes`), the Default provisioning (`workspaces.listWorkspaces`) and the root watch (`watch.ensureWatch`, prewarm); it opens no file itself but the bounded text search's direct read of a chat folder's walked files (`git grep` reads a repository's) — files and specs preview client-side over `fs.readFile`
 - `issues` → root `@thinkrail/contracts` for public DTOs and guards, `@thinkrail/shared/codedError` for sanitized failures. Host composition owns binding persistence and wire/workspace/session adapters; Issues never imports host internals.
 - `workspaces` → `projects`, `git`, `persistence`
@@ -135,14 +136,14 @@ checks as web operations.
 - `git` → `subprocess` (every child that talks to a network or another CLI), `fs` (`resourceMeta`/`decodeText` — a diff side's content classification is the same one `fs.readFile` reports)
 - `fs` → `persistence` (workspace lookup), `trash` (`claimAndTrashFile` — the Files tree's Delete, the same claim-then-trash path `changes` uses)
 - `changes` → `git` (the scope→range resolver + the original side's blob at its resolved oid), `fs` (path containment + byte identity), `persistence` (workspace lookup), `trash` (a revert that removes a file)
-- `turns` → `git` (`snapshotWorktree` + the `turn` scope's `gitStatus`), `persistence` (`turns.json`), `log`; it never imports `agent` — `host` feeds it the session event stream and resolves a session to its workspace, the same composition the run analytics observer uses
+- `turns` → `git` (`snapshotWorktree` + the `turn` scope's `gitStatus`), `persistence` (`turns.json`), `log`; it never imports `agent` — `host` feeds it the session event stream and resolves a session to its workspace
 - `github` → `subprocess` (the `gh auth status` probe runs under the same bounded runner as `git`/`branch-review`)
 - `fonts` → `subprocess` (the installed-font query runs under the same bounded runner)
 - `speech` → `subprocess` (PATH probe, archive unpack), `persistence` (`dataDir`), `log`
-- `git`, `spec`, `watch`, `terminal`, `settings`, `locales`, `themes`, `fonts`, `analytics`, `feedback` → `persistence` (`locales` also → `@thinkrail/locales` root, external-style: catalog validation and file naming) (`spec` also → `pi-spec-graph/core`, external; `analytics` also → the pi-ai built-in provider/model catalog + `posthog-node`, external—the identity-bucketing vocabulary and delivery SDK)
+- `git`, `spec`, `watch`, `terminal`, `settings`, `locales`, `themes`, `fonts` → `persistence` (`locales` also → `@thinkrail/locales` root, external-style: catalog validation and file naming) (`spec` also → `pi-spec-graph/core`, external)
 - `log` → `persistence` (`dataDir`) — and **any feature module (+ `host`) may → `log`**: it is the one
   cross-cutting edge, like `persistence`, exempt from the never-each-other rule (today: `host`,
-  `agent`, `workspaces`, `watch`, `git`, `todos`, `reviews`, `analytics`, `resourceHistory`, `artifacts`, `fonts`, `speech`, `search`). `persistence` never imports
+  `agent`, `workspaces`, `watch`, `git`, `todos`, `reviews`, `resourceHistory`, `artifacts`, `fonts`, `speech`, `search`). `persistence` never imports
   `log` (would cycle); `initLogging` is called only from `host`'s `bootHost`
 - `todos` → `workspaces` (worktree path lookup) + `pi-todos/core` (external, value-imported, pi-free)
 - `reviews` → `workspaces` (worktree path lookup), `persistence` (data dir), `git` (the review's baseSha
@@ -184,9 +185,8 @@ own never import `host` either: they expose a **publisher-injection seam** (`set
 `project.updated` lifecycle, `workspaces`' `setWorkspacePublisher` for the
 `workspace.created`/`updated`/`removed` lifecycle trio, `settings`' `setSettingsPublisher` for
 `settings.changed` (full merged config plus the successful applied update for host-side explicit-field effects),
-`feedback`'s addressed invitation publisher, and auth's Central action analytics +
 `provider.changed` invalidation publishers) that
-`host` installs at `createServer`—so channel/analytics wiring lives only in `host`. Current layout has no
+`host` installs at `createServer`—so channel wiring lives only in `host`. Current layout has no
 host module, persistence, method, or publisher.
 
 `settings` validates the bounded resource-free custom-layout-preset catalog it owns. Current/default preset,
@@ -204,11 +204,7 @@ leaf: the repeat-hint handlers resolve the location, read `repeatHints` / the mu
 covered bodies from `templates` + `authoring`, call `history.findRepeat`, and after a save with a
 `sessionId` ask `agent` for the session's resource reload — none of the three leaves knows the others.
 
-Analytics is host-mediated the same way: **every capture call site lives in `host`**. Host translates
-existing boot, session, setup, task, review and PR observations into the closed event vocabulary and
-syncs the additional-data delivery gate from applied updates that explicitly contain `analyticsEnabled`;
-unrelated settings broadcasts preserve the current preference. Correlation stays host-local and clears when
-sharing is disabled. `analytics` has no `settings` edge and no feature module knows analytics exists.
+
 
 The Chat Resources integration adds `agent` → `pi-background-commands` as an external
 package edge, alongside its existing delegation packages. `host` continues to compose the wire

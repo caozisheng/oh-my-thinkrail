@@ -11,6 +11,8 @@ references: [module-ci-release, module-thinkrail-extensions, module-extension-sd
 
 ## Responsibility
 
+ThinkRail does not collect product telemetry, report errors to remote analytics services, or link website visits to installations. Local diagnostics remain local. Analytics preferences, consent prompts, remote surveys, installation identifiers and acquisition claims are removed.
+
 The project's public website at `thinkrail.ai`: the IDE-shell landing, its blog, the Docs section, the
 extensions showcase with the extension catalog it publishes, and the audience-specific
 vibecoding experience at `/vibecoding/` (also served, with per-route hero titles and copy variants
@@ -32,7 +34,7 @@ status bar is a plain copyright footer, not a live line counter.
 
 `/vibecoding/` deliberately uses a separate visual grammar: [[submodule-website-vibecoding]] owns the
 animated product story and install experience as a route-local React island with route-local Tailwind.
-It shares the website origin, artifact, analytics initializer, SEO outputs, and deployment—not the
+It shares the website origin, artifact, SEO outputs, and deployment—not the
 IDE-shell presentation.
 
 Not part of the product: nothing in the app depends on the public website, and it never ships in the
@@ -40,41 +42,8 @@ binary.
 
 ## Boundary
 
-- **Independently deployed leaf.** Its only workspace dependency is [[module-website-analytics]]; it
-  must never import contracts, server, shared, or web. It never joins the product host wire;
-  [[submodule-website-attribution]] alone owns an independent, bounded HTTP claim protocol and D1 state.
-- **One static Astro artifact plus same-project claim functions, with a route-local framework exception.**
-  The landing, blog, docs and extensions routes retain vanilla TypeScript + hand-written CSS: no React
-  island and no Tailwind stylesheet or runtime reaches those routes. [[submodule-website-attribution]] alone adds Pages Functions
-  and D1; only `/vibecoding/`, `/agentic-development/`, and `/agentic-ide/` may use the shared React
-  island and Tailwind v4. Astro's React integration and Tailwind Vite plugin are build-wide tooling; build validation
-  requires one island in each allowed route output and rejects islands in the fixed landing, blog,
-  article, claim, docs index, guide, reference, and extensions outputs. The browser analytics
-  workspace module is compiled into the static output. The `@fontsource-variable/*` packages are
-  build-time asset sources whose woff2 files are emitted into `dist/`. Shared with `apps/web`, they
-  come from the root `workspaces.catalog` — one pin for both apps that keeps the site's faces
-  identical to the app's.
-  - *Why Astro (decision, 2026-08):* the blog + planned docs fired the "bespoke SSG" tripwires
-    (RSS, OG, typed frontmatter, content DX). Astro is Vite underneath — the landing page ported
-    verbatim, `bun test` suites unchanged — and React 19 islands are available only where a route needs
-    one. Rejected: Next.js static export (ships the React runtime to static pages, non-Vite culture),
-    VitePress (Vue), Eleventy (docs features assemble-yourself — the bespoke trap again), Hugo/Zola
-    (non-TS toolchain, token/tests integration lost). The prior bespoke pipeline
-    (`scripts/build-blog.ts` + HTML string templates) is deleted.
-  - *Lint caveat:* Biome parses only `.astro` frontmatter, so `noUnusedVariables`/`noUnusedImports`
-    are disabled for `*.astro` in `biome.json` (template usage is invisible to it — every flag would
-    be a false positive). The typecheck covers the templates instead.
-  - *Typecheck:* TypeScript 7's `tsc --runExternalCode` checks `.astro` files through
-    `@astrojs/ts-content-mapper` (`contentMappers` in `tsconfig.json`; the mapper runs under `node`), since
-    `astro check` needs the TypeScript 6 programmatic API. `astro sync` runs first to generate
-    `.astro/types.d.ts`. `astro/client` pulls Astro's own `.astro` components into the program and
-    `skipLibCheck` does not skip them, so Astro must be >= 7.4.4, whose components pass under
-    `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess`. Astro 7.4.4 requires Node >= 22.23.4,
-    so the contributor Node floor in `CONTRIBUTING.md` and `README.md` is 22.23.4, above the 22.19 that
-    `pi` needs at runtime.
-  - *Test typecheck:* The `.astro` typecheck follows `tsconfig.json`, which excludes `*.test.ts`, so the
-    `typecheck` script also runs `tsconfig.test.json` over the site tests. `build` runs the whole
-    `typecheck`, so root CI and `site.yml` both check them.
+- **Independently deployed leaf.** It has no workspace runtime dependencies and never imports contracts, server, shared or web. The historical analytics-spec reference records the removed package only.
+- **One static Astro artifact with a route-local framework exception.** The landing, blog, docs and extensions retain vanilla TypeScript and CSS. React and Tailwind remain inside the vibecoding experience.
 
 The parent owns the route-composition edges; the vibecoding leaf has no sibling dependency:
 
@@ -212,113 +181,14 @@ IDE shell.
   query replaced by `utm_source=send_to_computer&utm_medium=share` and its fragment by the hero anchor, so
   the later desktop visit records a tagged first touch. Without Web Share, or when sharing fails for any
   reason except the visitor dismissing the sheet, it copies the link and briefly shows "Link copied". The
-  control carries `data-share-install-link` for analytics delegation and nothing else. The same device check
+  control carries `data-share-install-link` for its share control. The same device check
   (not viewport width — a narrow desktop window keeps the panel) hides the launchers' chips and Install buttons
   (`data-install-desktop`) and reveals their `data-send-link` share button instead: an icon in the title bar,
   labelled in the post row; its link carries no fragment.
 
-## Analytics and consent
+## Privacy
 
-`src/analytics.ts` is the site-local facade over [[module-website-analytics]]. It supplies the exact
-production hostname `thinkrail.ai`, the build-time `PUBLIC_POSTHOG_PROJECT_KEY` (never committed;
-production `site.yml` passes it from the `website` environment's secret and fails before building
-without it, while previews and local builds have none and stay silent), and adapts Cookiebot's response-aware Marketing state plus
-consent-ready/accept/decline events to the shared current-value/subscription contract; the shared module owns the PostHog endpoints and GTM identifiers,
-journey persistence, typed capture, privacy configuration, and script loaders. Unknown or denied Marketing
-state stays cookieless and carries no journey ID. Localhost, `astro dev`, every `pages.dev` deployment, the
-`jetbrains.github.io` address, and sibling subdomains send nothing.
-
-`src/components/Analytics.astro` initializes that facade and then the idempotent site event delegation
-once per document; it remains the analytics composition point for the IDE-shell and vibecoding routes.
-Content keys derive from `window.location.pathname`: `/` → `landing`, `/blog/` → `blog/index`, and
-other paths containing only lowercase safe characters become the path without outer slashes (so
-`/blog/<slug>/` → `blog/<slug>`, `/docs/` → `docs`, `/docs/<slug>/` → `docs/<slug>`, `/extensions/` →
-`extensions`). Keys allow only lowercase letters, digits, hyphens, and path
-separators and are limited to 105 characters, enough for `blog/` plus the maximum 100-character post
-slug; invalid paths emit no content or action events. Query and fragment strings are absent from
-`pathname`; dotted `index.html` paths are not route aliases. New pages and posts need no analytics code
-change. Only pages composed with Analytics load it: the authored `src/pages/404.astro` is a standalone,
-analytics-free page served for unknown URLs, and the standalone `/attribution/claim/` page remains
-analytics-free. Each valid document emits one explicit `content_viewed` with its derived key. Build
-validation recursively checks every emitted `.html` document for exactly one PostHog and GTM loader,
-except the explicit analytics-free `404.html` and `/attribution/claim/` outputs, which must contain
-neither loader nor browser analytics. Route-specific layout, artifact, and SEO checks remain focused
-on their owning routes.
-
-At initialization, the current page touch is recorded only when a consented journey already exists;
-journey appearance after initialization does not replay the page URL or referrer, and journey removal
-clears attribution context. Touches carry only bounded UTM values, referrer class, timestamp, and policy
-version; they do not transfer a page key. Website events retain their `content_key` and journey identity,
-so PostHog joins those events to the app's `acquisition_linked.journey_id` for landing/last-page analysis.
-Document-level `click`, middle-button `auxclick`, and disclosure `toggle`
-delegation instruments the static install controls without changing their navigation or no-JS behavior.
-Before each post-initialization install CTA, download, or CLI event, the current navigation touch is
-attempted so consent granted on the page can affect only a subsequent action; a page records that touch
-at most once per consented journey, so later actions on it never drop a bridge its download created
-(see [[submodule-website-attribution]]). Only the five exact stable
-GitHub desktop aliases are downloads. Their CTA location comes from the containing post-header install
-row (`post_header`, checked before the post), blog post, final CTA, quick start, install section, hero, or
-site `header` (the title bar and its install popover); one recognized activation emits `install_cta_clicked`
-(`desktop`) followed by `download_started`. When a consented journey context is available, the activation
-creates and stores a canonical per-download bridge ID before `download_started`, and that event carries
-the same ID. A later desktop download replaces only the stored latest bridge ID; a download without
-consent remains bridge-less. A primary click on one of those five downloads also opens the
-thank-you dialog and does not cancel the file. The dialog records the PostHog survey
-`Thanks for downloading ThinkRail`: `survey shown` when it opens, `survey dismissed` if it
-closes before an answer, and `survey sent` on each Continue or Finish. One
-`$survey_submission_id` ties those sends together, each send repeats the answers collected so
-far, and `$survey_completed` is true only on Finish, so the furthest event is how far that
-response went. A choice is sent as its label and a custom answer as its typed text; multiple-choice
-answers are arrays. The welcome screen says continuing accepts the privacy policy and links it. The
-dialog initializes only on pages with a valid content key, so its events always carry one. Survey events attempt no attribution touch: they are feedback, not acquisition
-actions, and the download that opened the dialog already recorded the page's touch and bridge.
-Closing the dialog resets it to the welcome screen. The next open is a new
-showing, with a new submission id and a new choice order; answers already sent stay on the
-submission that recorded them. Finishing the survey is remembered in `localStorage` under
-`thinkrail_download_survey_completed`, which holds the survey id and nothing else; it is the dialog's
-UX state, not analytics state, so consent does not gate it. Later downloads still open the dialog,
-but the survey card says the visitor has already answered and offers **Answer again**: `survey shown`
-is sent only when they take it, so closing such a dialog sends nothing, and a new survey id offers
-the survey again. Choice order is shuffled for each response, except a custom answer, which stays
-last. Required steps leave Continue disabled until the answer is valid. The first-try note and
-the email are optional. A filled-in email has to satisfy the browser's email field before
-Finish enables; a blank email does not. While Finish is disabled, a muted note on the same line as the
-button reads “— please enter a valid email or leave it blank”. Opening the command-line disclosure of the
-blog-post picker or of the header popover's picker emits only `install_cta_clicked` (`cli`, `blog_post` or
-`header`); closing it does not, and the landing's always-visible command tabs emit
-nothing. That open is browsing, not install intent: a
-primary-button click on a `[data-copy]` control whose value is a known install command emits
-`install_command_copied` with its `sh`/`powershell`/`cmd` shell and hero, install-section, blog-post, `header`
-(title-bar chip, popover) or `post_header` (post-row chip) location
-(other copy values emit nothing — the extensions page's `npm:<name>` Copy buttons included; selecting
-and copying the text manually is not observed). Any other
-link into the `JetBrains/thinkrail` repository (exact repo, `#`/`?` suffix, or sub-path; never a
-sibling repository or a desktop alias) emits `github_clicked` with a `repo`/`releases`/`other` target
-and a location from the containing blog post, final CTA, quick start, install section, hero (`#readme`
-or the vibecoding `#top`), header, footer, terminal, or mock-callout tooltip — `other` when none
-contains it. GitHub clicks are a separate signal: GTM reporting counts only `download_started` and
-`install_command_copied` as install intent, because a repository visit mixes starring and browsing with
-installing. A primary-button click on a `[data-share-install-link]` control in the hero, quick start,
-title bar (`header`) or post row (`post_header`) emits `install_link_share_clicked`; it records the activation, not whether the share sheet completed.
-Each of these events attempts the live navigation touch first, like the existing actions. No page or
-child module carries analytics imports, vendor configuration, or another loader; controls expose only
-the `data-copy` / `data-share-install-link` markers the delegation reads. The one exception is
-`src/downloadThanks.ts`: it owns the survey's step state, so it captures the three survey events itself
-through the site facade `src/analytics.ts`, and adds no vendor configuration or loader.
-
-The existing GTM container remains Cookiebot's control plane; route-specific downstream tags use a
-`thinkrail.ai` hostname condition plus Page Path, never another GTM container. Sharing the exact apex
-origin means Cookiebot scans and browser consent state apply to all three route families.
-
-Site tests pin production-host identity, disabled hosts, the Cookiebot adapter, every route key and
-stable desktop alias, event derivation, and initializer idempotence. The shared package tests the
-PostHog/GTM, journey and capture contracts. The shared contract deliberately has no `posthog-js`
-dependency, pasted bootstrap, or static GTM `noscript` iframe.
-
-The non-indexed `/attribution/claim/` route belongs to [[submodule-website-attribution]]; its
-analytics-free page silently attempts the claim bind on load only when the current Cookiebot
-`CookieConsent` cookie records a Marketing grant or `-1`, then navigates to `/blog/`. That module owns
-the claim protocol and framing protections.
+The website loads no analytics, tag manager, consent manager or tracking scripts. Downloads are direct GitHub links. The local download-thanks dialog offers community links without a questionnaire or persistent visitor identity. There are no attribution pages, claim APIs, D1 bindings or migrations. Builds require no telemetry key. Output validation rejects tracking loaders in every generated page and its scripts.
 
 ## Deploy
 
@@ -327,92 +197,7 @@ and local build tooling but has no website deployment, PR preview, or preview-cl
 The hosting and workflow descriptions below document upstream infrastructure only; references to
 `site.yml` and `site-preview.yml` do not name workflows present in this fork.
 
-Cloudflare Pages project `thinkrail-website` owns production and previews for the static artifact and
-claim Functions. Pinned Wrangler `4.124.0` deploys from `apps/website` so its configuration,
-`functions/`, and `dist` artifact form one deployment, tagged with the run's commit (`--commit-hash`). The top-level `ATTRIBUTION_DB` serves production
-and local Pages/D1 workflows; production applies committed attribution migrations before deploy. The
-build compiles the Functions, and a local Pages/D1 smoke starts Pages from the checked-in configuration,
-applies the actual migration, and exercises create, bind, and redeem. `.github/workflows/site.yml` runs
-`bun run --filter @thinkrail/website build` (the full `typecheck` — `.astro`, Functions and tests — the
-Functions build, `astro build`, and artifact validation) on pushes that
-touch this module, [[module-website-analytics]], the root package manifest, or the lockfile, **every hour**
-(`17 * * * *`) so the extension catalog follows npm, and on manual dispatch. Between the build and the
-D1 migrations, `src/deployGate.ts` decides whether the run deploys (below); when it does, the run
-applies migrations, deploys and verifies the provider URL before succeeding. `thinkrail.ai` is the project's custom apex
-domain; provider URLs are deployment probes, not product identities.
-
-Production concurrency never cancels an in-flight publish. Cloudflare retains successful production
-deployments as rollback targets, so rollback selects the prior `main` deployment instead of running a
-second hosting pipeline.
-
-### Scheduled runs and rollback
-
-A rollback is a person selecting an older production deployment in the Pages dashboard (or through its
-rollback API). The hourly run must not undo it, so `src/deployGate.ts` (run as `bun
-apps/website/src/deployGate.ts`; it writes `deploy=true|false` to `$GITHUB_OUTPUT`, and every later
-step of `site.yml` is conditional on it) decides per trigger:
-
-- **push and manual dispatch always deploy**, without asking Cloudflare. A push to `main` ends a
-  rollback, as before; **a manual run is how a person ends one on purpose** (re-run the workflow on
-  `main` once the cause is fixed or reverted).
-- **a scheduled run** reads the project (`GET …/pages/projects/thinkrail-website`) and its production
-  deployments (`…/deployments?env=production`) with the workflow's `CLOUDFLARE_*` secrets, and:
-  - **skips while a rollback is in effect** — the project's `canonical_deployment` (the deployment
-    serving production) is not the newest production deployment whose latest stage succeeded. The run
-    stays green and shows a `Deploy skipped` notice naming both deployments and saying to run the
-    workflow manually to end the rollback. Deployments are compared by id, not commit: hourly runs
-    deploy the same commit with different catalogs, so rolling back one hour's catalog keeps the commit;
-  - **skips when nothing changed** — the live deployment carries this run's commit and serves the same
-    `catalog.json` as the one just built, ignoring `generatedAt`. The live catalog is read from the live
-    deployment's own immutable `*.pages.dev` URL, so no cache can answer for it; when it cannot be read
-    the run deploys. The extensions page's "Catalog generated" time is therefore the time of the
-    deployment that last changed the catalog;
-  - otherwise deploys, printing why (a changed catalog, or `main` moved).
-  - A Cloudflare API failure (three attempts on 5xx/429, one otherwise) fails the run before anything is
-    deployed, like a registry failure: production keeps serving, and the red run is visible.
-
-Accepted gaps: the decision trusts that `canonical_deployment` follows a rollback (Cloudflare documents it
-as the project's production deployment; the gate was tested only against responses shaped after the
-documented schema, never against the live project). A pending push or manual run that GitHub's
-concurrency replaces with a scheduled run while a rollback is in effect is not deployed — the
-scheduled run skips — so a manual run meant to end a rollback can be lost if the hourly run fires
-while another run is in progress; the notice says to run the workflow manually, and the person starts
-it again. Rejected: a repository variable or file that pauses the
-schedule — it is a second switch a person must remember to flip back, while the dashboard rollback
-already says what is live.
-
-### PR preview deploys
-
-`.github/workflows/site-preview.yml` runs the same build command and uploads to branch `pr-<number>` in
-`thinkrail-website`. The Wrangler `env.preview` override gives preview deployments no D1 binding;
-the production-origin guard independently continues to return not-found for preview attribution
-requests before D1 access. The deterministic alias
-`https://pr-<number>.thinkrail-website.pages.dev` is surfaced as one sticky PR comment and one
-`Website preview` commit status covering `/`, `/blog/`, `/docs/`, `/extensions/`, `/vibecoding/`,
-`/agentic-development/`, and `/agentic-ide/`. It waits for all of those routes to serve before publishing the URL.
-
-Same-repository PRs only receive previews; fork PRs skip because Cloudflare credentials never cross the
-repository boundary. Preview URLs are public and analytics-silent while their PR is open. A separate
-close workflow recognizes the sticky preview marker, deletes every deployment for that PR branch, and
-marks its preview metadata retired; PRs without that marker are no-ops. The shared concurrency group
-prevents cleanup racing an in-flight publish. A newer push cancels only the superseded preview for that
-PR.
-
-One-time setup creates `thinkrail-website` with production branch `main`, using
-`CLOUDFLARE_API_TOKEN` (Pages:Edit plus D1:Edit for committed attribution migrations) and
-`CLOUDFLARE_ACCOUNT_ID` repository secrets, then attaches the `thinkrail.ai` custom domain after the
-provider-hosted main deployment is verified. The token permission update must land before the first
-claim-enabled production deployment.
-
-### Hosting and retired hostname
-
-Cloudflare-managed DNS routes `thinkrail.ai` to the verified `main` deployment. Production rollback
-selects a prior successful `main` deployment through Pages and holds until a push or a manual run of
-`site.yml` (§ Scheduled runs and rollback); legacy hosting is not part of the steady state.
-
-`vibecoding.thinkrail.ai` is a Cloudflare Single Redirect: hostname match, dynamic target
-`concat("https://thinkrail.ai/vibecoding", http.request.uri.path)`, status 301, and query preservation
-enabled. Its originless proxied `192.0.2.1` record keeps the redirect resolvable without a deployment.
+The site is built and validated locally; deployment remains a separate upstream concern. This fork contains no claim Functions, database bindings or telemetry configuration.
 
 ## Blog
 
@@ -483,7 +268,7 @@ current desktop-first hierarchy rather than freezing obsolete CLI-only instructi
   their own prose install guidance but no "go to the landing page to install" detours.
   Post cards are whole-card links that signal hover on the border alone (no underline, no movement)
   and share the landing feature cards' surface, which keeps the `--elevated` tag chips visible on
-  them. Theming: BaseHead (theme guard, fonts, analytics) + the `src/theme.ts` toggle via the
+  them. Theming: BaseHead (theme guard and fonts) + the `src/theme.ts` toggle via the
   shell's `main.ts` — same behavior as the landing page, one implementation.
 - **Authors are a shared entity, not a per-post string.** A second collection (`authors`) loads
   `content/authors.json` through Astro's `file()` loader — one object keyed by author key, schema
@@ -643,7 +428,7 @@ and a valid manifest; nothing reviewed, hidden or marked) are owned by [[module-
   listings built for a newer extension API; the app's Browse does.
 - **First-party output checks never read catalog-supplied text; catalog text is validated by its own
   rules.** `validateBuild`'s text checks — the forbidden artifact markers (`lovable`, the Google Fonts
-  hosts, …), the analytics-loader counts, the header install panel, the React-island ban, local-link
+  hosts, …), the absence of tracking loaders, the header install panel, the React-island ban, local-link
   existence — exist to catch the site's own regressions. Listings are unreviewed, so if those checks read
   card text, anyone could publish a package whose description says `Lovable integration` and block every
   push, manual and hourly deploy until a maintainer edits the denylist. Rules:
@@ -686,7 +471,7 @@ canonical URLs and do not become a second search identity.
 
 `public/_redirects` maps `/discord` to the community server invite, so `thinkrail.ai/discord` is the one
 Discord link the site, blog posts, README, and app use — a rotated invite is a one-line site deploy, never
-an app release. `validateBuild` fails a build that drops it. Discord clicks emit no analytics event yet.
+an app release. `validateBuild` fails a build that drops it. Discord links are ordinary navigation.
 
 `public/favicon.svg` is the IDE-shell landing/blog tab icon: a rounded tile in the brand primary green carrying the
 **header wordmark's TR mark** (same `viewBox` + paths, not redrawn) in black, centred with balanced

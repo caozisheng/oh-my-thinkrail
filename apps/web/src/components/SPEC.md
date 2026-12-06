@@ -24,12 +24,7 @@ shared shadcn primitives live in [[module-ui]] (`@thinkrail/ui/*`), not this mod
   - classifies failed dynamic `import()`s via the pure, unit-tested **`isChunkLoadError`** (stale Vite
     chunk / 504 / Safari "module script failed") and steers those to a page **reload** (re-fetches the
     chunk) rather than an in-place retry;
-  - logs the crash to the console (`componentDidCatch`) — the UI already degrades gracefully — and hands
-    it with the boundary's untranslated `reportId` (never the displayed, translated `label`) to the one
-    reporter installed via `setErrorBoundaryReporter` (wired by
-    `main.tsx` to the transport's error reports; reporter failures are swallowed). The seam keeps this
-    module store/transport-free. `reportBoundaryError(error, reportId)` is the same seam for a boundary
-    with its own fallback (chat's per-tool-renderer boundary).
+  - logs the crash locally in `componentDidCatch`; it has no store, transport or remote-reporting seam.
 - **`CustomIcon.tsx`** — renders an SVG from `public/custom-icons/` as a themeable `currentColor` glyph
   via a CSS `mask-image` span (`.custom-icon*` classes in `index.css`), so a custom glyph sizes with
   `size-*` and colours with `text-*` exactly like a Remix icon. Names are a typed union
@@ -98,7 +93,7 @@ shared shadcn primitives live in [[module-ui]] (`@thinkrail/ui/*`), not this mod
   chunk. A failed load reaches the `ErrorBoundary` as with plain `lazy`; renders never retry it, only the
   next `preload()` does. Known limit: on a slow link, or when the revealing data is already in the store
   at mount, the first mount still takes the `lazy` path.
-- **Public surface:** `ErrorBoundary`, `isChunkLoadError`, `setErrorBoundaryReporter`, `reportBoundaryError` — imported directly via
+- **Public surface:** `ErrorBoundary`, `isChunkLoadError` — imported directly via
   `@/components/ErrorBoundary` (no barrel; the placeholders come from `@thinkrail/ui/skeleton`); `AttentionDot` via
   `@/components/AttentionDot`; `RunningIcon` via `@/components/RunningIcon`; `CountBadge`, `badgedName`
   via `@/components/CountBadge`; `CustomIcon`,

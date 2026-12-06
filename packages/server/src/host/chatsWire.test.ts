@@ -18,7 +18,7 @@ import {
 	promptSession,
 	setSessionManagerFactory,
 } from "../agent";
-import { resetAnalyticsForTests } from "../analytics";
+
 import { resetJbcentralStateForTests } from "../auth";
 import { resetChatsStoreForTests } from "../persistence";
 import { openProject } from "../projects";
@@ -167,7 +167,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
 	await server.shutdown();
-	resetAnalyticsForTests();
+
 	await resetJbcentralStateForTests();
 	configurePiRuntimeFactory();
 	configurePiRuntime(null);

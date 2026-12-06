@@ -32,8 +32,6 @@ import {
 import { startChatSession } from "./chatSession";
 import { provisionInitialTerminal } from "./initialTerminal";
 import type { NewChatModelRequest } from "./newChatModel";
-import { runObservation } from "./runAnalytics";
-import { taskObservation } from "./taskAnalytics";
 
 const log = logger("host");
 
@@ -180,8 +178,6 @@ async function runChatDeletion(workspace: Workspace): Promise<void> {
 	const { id, worktreePath: cwd } = workspace;
 	await closeWorkspaceSessions(id, async () => {
 		for (const summary of await listSessions(id, cwd)) {
-			runObservation.forget(summary.sessionId);
-			taskObservation.forget(summary.sessionId);
 			await deleteSession(summary.sessionId, id, cwd);
 		}
 		await trashWorkspaceDelegation(id);

@@ -10,6 +10,8 @@ tags: [ui]
 
 ## Responsibility
 
+ThinkRail does not collect product telemetry, report errors to remote analytics services, or link website visits to installations. Local diagnostics remain local. Analytics preferences, consent prompts, remote surveys, installation identifiers and acquisition claims are removed.
+
 The mobile-first React UI. Ships as static assets and dials an engine host over the wire. Renders `pi`'s
 event stream as a chat-centric, multi-session IDE shell.
 
@@ -84,8 +86,7 @@ uses an opaque black background because iOS masks its own corners. Being real fi
 through to the host's SPA `index.html` fallback.
 `main.tsx` is the entry/composition root — it synchronously builds the bundled theme catalog, resolves and
 applies the versioned first-paint theme-preference hint (including the current system color scheme) pre-React,
-initializes transport and its client error reporting (window listeners + the error-boundary reporter
-seam), the client-local preference seams (chat presentation, hidden models, project
+initializes transport  the client-local preference seams (chat presentation, hidden models, project
 expansion) and navigation, installs the extension host object (`installExtensionHost`, before
 `registerWebExtensions()` and before any installed web half can load — [[submodule-web-extensions]]), starts
 following the host's installed web halves (`followInstalledWebExtensions` over the store's
@@ -107,13 +108,7 @@ development build (`NODE_ENV=development vite build --mode development`) streams
 (`e2e/perf/chatReplay`) into a mounted chat and must keep `performance.getEntriesByType("measure")` flat.
 On 19.2.0 it grew by about 1,500 entries per 12 KB message; on the fixed releases it stays at zero.
 
-**Release source maps are build-only and never shipped.** With `THINKRAIL_SOURCEMAPS_RELEASE` set (a
-credentialed release build, [[module-ci-release]]), `vite.config.ts` emits hidden maps and the
-`sourceMapUpload.ts` plugin runs `posthog-cli sourcemap process --delete-after` on `dist`, failing if
-any `.map` remains; without it the build is unchanged. `posthogCli.ts` is the repo's only way to run
-posthog-cli (the root `posthog-cli` script exposes it to desktop's `preBuild`): it checks the binary against
-pinned SHA-256s before running it ([[module-ci-release]]). The injected chunk-id registry is what
-`transport` reads for UI error reports.
+**Release web builds contain no source maps or remote error-reporting instrumentation.**
 
 **The React Compiler is on for every `apps/web` bundle** (`vite.config.ts`: `@rolldown/plugin-babel` running
 `@vitejs/plugin-react`'s `reactCompilerPreset()` over dev and build). Three devDependencies live in this
@@ -383,7 +378,7 @@ themselves.
   cannot drift; the imports are generated from it. Vite emits the woff2 files
   into `dist/assets`, and `apps/cli` embeds them. No font CDN — the host is local and often
   offline, and an external `<link>` also put first paint behind a third party and contacted it on every
-  load despite the analytics opt-out. `e2e/fonts.spec.ts` pins both halves (no CDN request; the real
+  load without an external request. `e2e/fonts.spec.ts` pins both halves (no CDN request; the real
   faces present).
   A user's own font files follow the same rule from the other side: the host serves them from
   `<dataDir>/fonts` on its `/fonts/` route ([[submodule-server-fonts]]), and [[submodule-web-fonts]]

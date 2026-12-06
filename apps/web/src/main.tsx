@@ -6,7 +6,7 @@ import { createRoot } from "react-dom/client";
 import { initChatPreferencesPersistence } from "./chat/chatPreferences";
 import { initModelVisibilityPersistence } from "./chat/modelVisibility";
 import { getStablePreferenceAdapter } from "./clientPreferences";
-import { ErrorBoundary, setErrorBoundaryReporter } from "./components/ErrorBoundary";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import {
 	followInstalledWebExtensions,
 	installExtensionHost,
@@ -30,21 +30,12 @@ import { initTerminalCopyOnSelectPersistence } from "./shell/terminalCopyOnSelec
 import { DictationLayer } from "./speech";
 import { selectInstalledWebHalves, useAppStore } from "./store";
 import { applyThemePreference, initializeThemes, readThemeHint } from "./themes";
-import {
-	clientErrorReport,
-	initTransport,
-	installClientErrorReporting,
-	reportClientError,
-} from "./transport";
+import { initTransport } from "./transport";
 
 initializeThemes();
 applyThemePreference(readThemeHint());
 initializeFonts();
 initTransport();
-installClientErrorReporting();
-setErrorBoundaryReporter((error, reportId) =>
-	reportClientError(clientErrorReport("render", error, reportId)),
-);
 initChatPreferencesPersistence();
 initModelVisibilityPersistence();
 initProjectExpansionPersistence();
@@ -85,7 +76,7 @@ function App() {
 	useLocaleSync();
 	const t = useT();
 	return (
-		<ErrorBoundary label={t("app.errorBoundary.label")} reportId="app">
+		<ErrorBoundary label={t("app.errorBoundary.label")}>
 			<TooltipProvider delayDuration={250} skipDelayDuration={400}>
 				<AppResourceHost>
 					<Shell />

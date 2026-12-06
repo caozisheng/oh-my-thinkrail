@@ -100,7 +100,7 @@ test("a match shown while drafting stays, marked sent, when the send clears the 
 	await hook.render("", { text: TEXT, seq: 1 });
 	await wait(20);
 	expect(hook.get()?.view).toEqual({ kind: "match", match: MATCH, sent: true });
-	expect(reports).toEqual([["shown", undefined]]);
+	expect(reports).toEqual([]);
 	await hook.render("", { text: "something else entirely, a new prompt here", seq: 2 });
 	await wait(20);
 	expect(hook.get()?.view).toBeNull();
@@ -117,7 +117,7 @@ test("pasting and sending before the pause still shows the hint for the sent tex
 	await hook.unmount();
 });
 
-test("dismiss hides the text for this chat and reports it; never reports the fingerprint", async () => {
+test("dismiss hides the text locally; never sends only the fingerprint for persistent muting", async () => {
 	const { wire, reports } = fakeWire();
 	const hook = mount("chat-c", wire);
 	await hook.render(TEXT);
@@ -128,7 +128,7 @@ test("dismiss hides the text for this chat and reports it; never reports the fin
 	await hook.render(TEXT);
 	await wait(REPEAT_CHECK_DELAY_MS + 50);
 	expect(hook.get()?.view).toBeNull();
-	expect(reports.map(([action]) => action)).toEqual(["shown", "dismissed"]);
+	expect(reports.map(([action]) => action)).toEqual([]);
 	await hook.unmount();
 
 	const other = mount("chat-d", wire);

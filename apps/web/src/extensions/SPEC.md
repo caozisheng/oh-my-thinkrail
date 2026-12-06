@@ -105,8 +105,7 @@ such command is the extension's own and unscoped.
   contesting one name and lasts until the first loads (normally milliseconds, from the host's own
   origin); closing it would need the server descriptor to carry tool names for a reserved slot to claim.
   The server half's precedence is unaffected. `loader.test.tsx` pins it.
-- **Reporting** is a classifier: `clientErrorReport("rejection", error, "extension-load:<reason>")`;
-  the message reaches the caller's result only, never error tracking.
+- **Diagnostics** stay in the browser console and caller result.
 - **Before first render, bounded.** `PRE_RENDER_WAIT_MS` (1000 ms) caps how long bootstrap holds the
   first render for the set (§ Following the host); a slow or hung bundle keeps loading and registers late
   through the subscribable registry. Rationale: the host serves the files from its own origin, so a

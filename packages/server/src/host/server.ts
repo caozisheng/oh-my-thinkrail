@@ -19,7 +19,6 @@ import {
 	CHAT_ATTACHMENTS_ROUTE,
 	CONTINUATION_PROTOCOL_VERSION,
 	EXTENSION_ASSETS_ROUTE,
-	FEEDBACK_SURVEY_PROTOCOL_VERSION,
 	FONTS_PROTOCOL_VERSION,
 	GROUP_WORKSPACE_PROTOCOL_VERSION,
 	IMAGES_ROUTE,
@@ -105,15 +104,7 @@ import {
 	setWorkspaceToolsHost,
 	watchUserMcpConfig,
 } from "../agent";
-import {
-	type AnalyticsOptions,
-	initializeAnalytics,
-	reportError,
-	shutdownAnalytics,
-	startAttributionClaim,
-	surveyEndpoint,
-	track,
-} from "../analytics";
+
 import {
 	checkArtifactFiles,
 	noteArtifactPathsChanged,
@@ -122,31 +113,18 @@ import {
 } from "../artifacts";
 import {
 	cancelAllLogins,
-	setJbcentralAppliedPublisher,
 	setJbcentralChangedPublisher,
 	setLoginPublisher,
 	setLogoutPublisher,
 	stopJbcentralRuntime,
 } from "../auth";
 import { forgetOpenBranchReview } from "../branch-review";
-import {
-	artifactTools,
-	installedExtensions,
-	setArtifactFileCheck,
-	startInstalledExtensions,
-} from "../extensions";
-import {
-	configureSurveySource,
-	redeliverInvitation,
-	refreshInAppSurvey,
-	releaseInvitation,
-	setFeedbackPublisher,
-} from "../feedback";
+import { artifactTools, setArtifactFileCheck, startInstalledExtensions } from "../extensions";
 import { watchUserFonts } from "../fonts";
 import { ignoredPaths } from "../git";
 import { forgetImageSession, resetImages, serveImage, setImageSource } from "../images";
 import { watchLocalLocales } from "../locales";
-import { logger, observeLoggedErrors } from "../log";
+import { logger } from "../log";
 import { dataDir, loadWorkspaces } from "../persistence";
 import {
 	getProjects,
@@ -237,7 +215,6 @@ import { applyGitCeiling } from "./gitCeiling";
 import {
 	handleRequest,
 	releaseDisabledExtensionQueries,
-	requestErrorReport,
 	requestMethodDiagnostic,
 	workspaceCreationHandoff,
 } from "./handlers";
@@ -245,7 +222,6 @@ import { HeldSnapshots, terminalsMayResume } from "./heldSnapshots";
 import { initializeHostRuntime } from "./hostRuntime";
 import { provisionInitialTerminal } from "./initialTerminal";
 import { issuesHost } from "./issues";
-import { trackLoginOutcome } from "./loginAnalytics";
 import {
 	matrixStatus,
 	observeMatrixSessionEvent,
@@ -254,19 +230,10 @@ import {
 	setMatrixPublisher,
 	stopMatrix,
 } from "./matrix";
-import {
-	additionalCapture,
-	applyAdditionalAnalyticsSettings,
-	captureReviewCommentResolved,
-	initialAdditionalAnalyticsEnabled,
-	observeCurrentSetup,
-	setupObservation,
-} from "./productAnalytics";
+
 import { projectToolsHost } from "./projectTools";
 import {
-	heaviestReplayMethod,
 	type ReplayLoad,
-	RequestAbandonedError,
 	RequestReplayCache,
 	RequestReplayOverflowError,
 } from "./requestReplayCache";
@@ -275,7 +242,7 @@ import {
 	maybeAutoReReview,
 	setReviewFailedPublisher,
 } from "./requestReview";
-import { runObservation } from "./runAnalytics";
+
 import { hostSearch, setSearchTextPublisher } from "./search";
 import {
 	REVIEW_REFRESH_INTERVAL_MS,
@@ -285,7 +252,6 @@ import {
 } from "./settledLifecycle";
 import { type SlowConsumerError, sendOrQuarantine, settleSlowConsumer } from "./socketSend";
 import { resolveSubagentMaxConcurrent, resolveSubagentsEnabled } from "./subagentPolicy";
-import { taskObservation } from "./taskAnalytics";
 import {
 	BACKPRESSURE_RECONCILE_MS,
 	drainedClientKeys,
@@ -301,25 +267,7 @@ export interface CreateServerOptions {
 	staticDir?: string;
 	projectPath?: string;
 	appVersion?: string;
-	analytics?: Pick<
-		AnalyticsOptions,
-		| "channel"
-		| "build"
-		| "posthogApiKey"
-		| "posthogHost"
-		| "appRoot"
-		| "remapBase"
-		| "mute"
-		| "env"
-		| "fetchImpl"
-		| "openExternal"
-		| "attributionEndpoint"
-		| "attributionFetch"
-		| "attributionSleep"
-		| "attributionSchedule"
-		| "attributionRequestTimeoutMs"
-		| "attributionDeadlineMs"
-	>;
+
 	hostUpdate?: {
 		intervalMs: number;
 		check(): Promise<HostUpdateNotice | null>;
@@ -330,7 +278,7 @@ export interface CreateServerOptions {
 
 export interface RunningServer {
 	readonly port: number;
-	startAttributionClaim: () => void;
+
 	stop: () => void;
 	shutdown: () => Promise<void>;
 }
@@ -432,7 +380,7 @@ export async function createServer(options: CreateServerOptions = {}): Promise<R
 		staticDir,
 		projectPath,
 		appVersion,
-		analytics,
+
 		hostUpdate,
 		outboundBufferLimitBytes = WS_OUTBOUND_BUFFER_LIMIT_BYTES,
 	} = options;
@@ -456,9 +404,7 @@ export async function createServer(options: CreateServerOptions = {}): Promise<R
 	const sockets = new Map<string, Bun.ServerWebSocket<SocketData>>();
 	const reapTimers = new Map<string, ReturnType<typeof setTimeout>>();
 	const requestReplays = new RequestReplayCache<string>();
-	const abandonmentReports = new AbandonmentReporter(log, (method) =>
-		reportError(new RequestAbandonedError(), requestErrorReport(method)),
-	);
+	const abandonmentReports = new AbandonmentReporter(log);
 	const terminalBackpressured = new Set<string>();
 	let hostUpdateNotice: HostUpdateNotice | undefined;
 	let hostUpdateTimer: ReturnType<typeof setInterval> | undefined;
@@ -489,7 +435,7 @@ export async function createServer(options: CreateServerOptions = {}): Promise<R
 					return;
 				}
 				clearTerminalClient(clientKey);
-				releaseInvitation(clientKey);
+
 				cancelMcpProbesOwnedBy(clientKey);
 				hostSearch().forgetClient(clientKey);
 			}, CLIENT_REPLAY_RETENTION_MS),
@@ -617,7 +563,7 @@ export async function createServer(options: CreateServerOptions = {}): Promise<R
 					process.platform === "darwin" || process.platform === "win32"
 						? process.platform
 						: "linux";
-				const setupCapture = additionalCapture();
+
 				const chats = seesChats(ws.data.protocolVersion);
 				const welcome: ServerWelcome = {
 					protocolVersion: PROTOCOL_VERSION,
@@ -629,11 +575,7 @@ export async function createServer(options: CreateServerOptions = {}): Promise<R
 					...(appVersion ? { appVersion } : {}),
 					...(hostUpdateNotice ? { hostUpdate: hostUpdateNotice } : {}),
 				};
-				setupObservation.observe(setupCapture, {
-					project_present: welcome.projects.some((project) => !isChatsContainer(project))
-						? "yes"
-						: "no",
-				});
+
 				const welcomeStatus = ws.send(
 					JSON.stringify({ channel: WS_CHANNELS.serverWelcome, data: welcome }),
 				);
@@ -646,7 +588,6 @@ export async function createServer(options: CreateServerOptions = {}): Promise<R
 					terminalBackpressured.add(ws.data.clientKey);
 				}
 				resumeClientTerminals(ws.data.clientKey);
-				redeliverInvitation(ws.data.clientKey);
 			},
 			async message(ws, message) {
 				if (ws.data.speechSocket) {
@@ -712,7 +653,7 @@ export async function createServer(options: CreateServerOptions = {}): Promise<R
 								return JSON.stringify({ id: requestId, ok: true, result });
 							} catch (err) {
 								log.debug(`ws ${methodDiagnostic} failed`);
-								reportError(err, requestErrorReport(method));
+
 								return failureReply(requestId, err);
 							}
 						},
@@ -722,7 +663,6 @@ export async function createServer(options: CreateServerOptions = {}): Promise<R
 				} catch (err) {
 					if (err instanceof RequestReplayOverflowError && err.load) {
 						log.warn(`replay namespace full; held requests: ${formatReplayLoad(err.load)}`);
-						reportError(err, requestErrorReport(heaviestReplayMethod(err.load) ?? method));
 					}
 					sendOrQuarantine(
 						ws,
@@ -955,19 +895,6 @@ export async function createServer(options: CreateServerOptions = {}): Promise<R
 		);
 	});
 
-	setFeedbackPublisher((clientKey) => {
-		const ws = sockets.get(clientKey);
-		if (!ws || ws.data.protocolVersion < FEEDBACK_SURVEY_PROTOCOL_VERSION) return false;
-		return (
-			sendOrQuarantine(
-				ws,
-				JSON.stringify({ channel: WS_CHANNELS.feedbackInterview, data: {} }),
-				`${WS_CHANNELS.feedbackInterview} push`,
-				warnSlowConsumer,
-			) !== "dropped"
-		);
-	});
-
 	setSkillAdmissionResolver((workspaceId) => {
 		try {
 			const { projectId, skillOverrides } = getWorkspace(workspaceId);
@@ -1022,16 +949,7 @@ export async function createServer(options: CreateServerOptions = {}): Promise<R
 
 	setProjectPublisher((project) => {
 		if (project.kind === "group") groupContextIds.add(project.id);
-		const capture = additionalCapture();
-		if (capture) {
-			try {
-				setupObservation.observe(capture, {
-					project_present: listProjects().some((candidate) => !isChatsContainer(candidate))
-						? "yes"
-						: "no",
-				});
-			} catch {}
-		}
+
 		publishScoped(WS_CHANNELS.projectUpdated, project, { projectId: project.id });
 	});
 
@@ -1163,9 +1081,8 @@ export async function createServer(options: CreateServerOptions = {}): Promise<R
 		publishScoped(WS_CHANNELS.reviewFailed, payload);
 	});
 	setReviewCommentHandler((sessionId, commentId, note) => {
-		const capture = additionalCapture();
 		const resolved = resolveCommentFromAgent(sessionId, commentId, note);
-		captureReviewCommentResolved(capture, "agent", "resolved");
+
 		return { resolvedBody: resolved.body };
 	});
 	installRequestReviewSeam();
@@ -1192,19 +1109,7 @@ export async function createServer(options: CreateServerOptions = {}): Promise<R
 
 	setSettingsPublisher((config, appliedUpdate) => {
 		publishScoped(WS_CHANNELS.settingsChanged, config);
-		if (applyAdditionalAnalyticsSettings(config, appliedUpdate)) {
-			setupObservation.clear();
-			runObservation.clear();
-			taskObservation.clear();
-			void observeCurrentSetup();
-		}
-		if (
-			config.analyticsEnabled &&
-			config.analyticsConsentConfirmed &&
-			(appliedUpdate.analyticsEnabled === true || appliedUpdate.analyticsConsentConfirmed === true)
-		) {
-			startAttributionClaim();
-		}
+
 		if (appliedUpdate.subagentsEnabled !== undefined) refreshSubagentTools();
 		if (appliedUpdate.subagentMaxConcurrent !== undefined) refreshSubagentConcurrency();
 		if (appliedUpdate.agentReviewEnabled !== undefined) refreshAgentReviewTool();
@@ -1243,8 +1148,7 @@ export async function createServer(options: CreateServerOptions = {}): Promise<R
 
 	setSessionDeletedPublisher((payload: SessionDeletedPayload) => {
 		forgetImageSession(payload.sessionId);
-		runObservation.forget(payload.sessionId);
-		taskObservation.forget(payload.sessionId);
+
 		for (const socket of sockets.values()) socket.data.held?.forgetSession(payload.sessionId);
 		publishScoped(WS_CHANNELS.sessionDeleted, payload, { workspaceId: payload.workspaceId });
 	});
@@ -1298,7 +1202,7 @@ export async function createServer(options: CreateServerOptions = {}): Promise<R
 	});
 	setSessionPublisher((payload, workspaceId) => {
 		observeMatrixSessionEvent(payload);
-		runObservation.observe(payload.sessionId, payload.event);
+
 		observeContinuation(payload.sessionId, payload.event);
 		void turnTracker.observe(payload.sessionId, payload.event);
 		if (payload.event.type === "agent_settled") {
@@ -1313,23 +1217,19 @@ export async function createServer(options: CreateServerOptions = {}): Promise<R
 				(error) => log.warn("artifacts observation failed", error),
 			);
 		}
-		if (payload.event.type === "tool_execution_start") {
-			taskObservation.toolStarted(workspaceId, payload.sessionId, payload.event);
-		}
 		const frame = JSON.stringify({ channel: WS_CHANNELS.piEvent, data: payload });
 		fanOut(WS_CHANNELS.piEvent, admitsScope({ workspaceId }), (socket) => {
 			if (socket.data.held) socket.data.held.deliver(payload, frame);
 			else pushTo(WS_CHANNELS.piEvent, frame)(socket);
 		});
-		if (isTodoToolEnd(payload.event)) {
-			const observeCompletion = taskObservation.toolFinished(payload.sessionId, payload.event);
-			if (isChatWorkspaceId(workspaceId) || groupWorkspaceIds.has(workspaceId))
-				void observeCompletion();
-			else
-				void maybeAttachChangeArtifacts(workspaceId, payload.sessionId).then(async () => {
-					await observeCompletion();
-					await maybeAutoReReview(workspaceId, payload.sessionId);
-				});
+		if (
+			isTodoToolEnd(payload.event) &&
+			!isChatWorkspaceId(workspaceId) &&
+			!groupWorkspaceIds.has(workspaceId)
+		) {
+			void maybeAttachChangeArtifacts(workspaceId, payload.sessionId).then(() =>
+				maybeAutoReReview(workspaceId, payload.sessionId),
+			);
 		}
 	});
 
@@ -1352,16 +1252,9 @@ export async function createServer(options: CreateServerOptions = {}): Promise<R
 	const publishProviderChanged = () => {
 		publishScoped(WS_CHANNELS.providerChanged, {});
 	};
-	setLoginPublisher((push, generation) => {
+	setLoginPublisher((push) => {
 		publishScoped(WS_CHANNELS.providerLogin, push);
 		if (push.frame.kind === "success" && !push.target) publishProviderChanged();
-		trackLoginOutcome(push, generation);
-	});
-	setJbcentralAppliedPublisher(() => {
-		track({
-			name: "provider_login",
-			params: { provider: "jbcentral", method: "central", auth_method: "central" },
-		});
 	});
 	setJbcentralChangedPublisher(publishProviderChanged);
 	setLogoutPublisher(publishProviderChanged);
@@ -1369,18 +1262,6 @@ export async function createServer(options: CreateServerOptions = {}): Promise<R
 	setModelListingPublisher(publishProviderChanged);
 
 	resetMatrixForHostStart();
-	const initialConfig = getConfig();
-	initializeAnalytics({
-		...(appVersion ? { appVersion } : {}),
-		...(analytics ?? {}),
-		foreignFrameRoots: () => installedExtensions()?.codeRoots() ?? [join(dataDir(), "extensions")],
-		additionalEnabled: initialAdditionalAnalyticsEnabled(initialConfig),
-	});
-	configureSurveySource(surveyEndpoint());
-	void refreshInAppSurvey();
-	observeLoggedErrors((scope, error) =>
-		reportError(error, { source: "host_logged", handled: true, scope }),
-	);
 	reviveTerminalSessions();
 	for (const workspace of loadWorkspaces()) provisionInitialTerminal(workspace);
 
@@ -1392,19 +1273,13 @@ export async function createServer(options: CreateServerOptions = {}): Promise<R
 		}
 	}
 
-	void observeCurrentSetup();
-
 	const stop = (): void => {
 		if (stopping) return;
 		stopping = true;
 		clearInterval(reviewRefreshTimer);
 		clearInterval(abandonmentSummaryTimer);
 		abandonmentReports.flush();
-		setupObservation.clear();
-		runObservation.reset();
-		taskObservation.clear();
-		observeLoggedErrors(null);
-		void shutdownAnalytics();
+
 		stopHostUpdateChecks();
 		cancelAllLogins();
 		cancelAllMcpProbes();
@@ -1435,7 +1310,6 @@ export async function createServer(options: CreateServerOptions = {}): Promise<R
 			stopHostUpdateChecks();
 			await Promise.allSettled([
 				settleSessionsForShutdown(),
-				shutdownAnalytics(),
 				stopWorkspaceCreations(),
 				stopMatrix(),
 			]);
@@ -1451,11 +1325,6 @@ export async function createServer(options: CreateServerOptions = {}): Promise<R
 		hostUpdateTimer = setInterval(() => void checkForHostUpdate(), hostUpdate.intervalMs);
 	}
 
-	const startAttributionClaimWhenReady = (): void => {
-		const config = getConfig();
-		if (config.analyticsEnabled && config.analyticsConsentConfirmed) startAttributionClaim();
-	};
-
 	const abandonmentSummaryTimer = setInterval(() => abandonmentReports.flush(), 60_000);
 	abandonmentSummaryTimer.unref?.();
 
@@ -1463,7 +1332,7 @@ export async function createServer(options: CreateServerOptions = {}): Promise<R
 		get port() {
 			return server.port ?? port;
 		},
-		startAttributionClaim: startAttributionClaimWhenReady,
+
 		stop,
 		shutdown,
 	};
@@ -1474,9 +1343,9 @@ function restoreSeamDefaults(): void {
 	setPiTrustSeed(null);
 	setSessionProjectResolver(() => null);
 	setTerminalPublisher(() => "unavailable");
-	setFeedbackPublisher(null);
+
 	setSearchTextPublisher(null);
-	configureSurveySource(null);
+
 	setSkillAdmissionResolver(null);
 	setMcpPolicyResolver(null);
 	setMcpToolGrantWriter(() => {});
@@ -1523,7 +1392,6 @@ function restoreSeamDefaults(): void {
 	setSessionPublisher(() => {});
 	setExtUiPublisher(() => {});
 	setLoginPublisher(() => {});
-	setJbcentralAppliedPublisher(() => {});
 	setJbcentralChangedPublisher(() => {});
 	setLogoutPublisher(() => {});
 	setModelsFilePublisher(null);

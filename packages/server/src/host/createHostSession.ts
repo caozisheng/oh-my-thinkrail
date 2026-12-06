@@ -2,7 +2,6 @@ import type { WsParams, WsResult } from "@thinkrail/contracts";
 import { createSession, renameSession } from "../agent";
 import { noteRecentModel } from "../settings";
 import { ensureWorkspaceScratchDir, getWorkspace } from "../workspaces";
-import { trackChatStarted } from "./authAnalytics";
 import { resolveNewChatModel } from "./newChatModel";
 
 type Dependencies = {
@@ -11,7 +10,6 @@ type Dependencies = {
 	resolveNewChatModel: typeof resolveNewChatModel;
 	createSession: typeof createSession;
 	noteRecentModel: (model: Parameters<typeof noteRecentModel>[0]) => void;
-	trackChatStarted: typeof trackChatStarted;
 	renameSession: typeof renameSession;
 };
 
@@ -57,10 +55,6 @@ export function createHostSessionFactory(dependencies: Dependencies) {
 		}
 		if (options.pick !== false && input.model && created.model)
 			dependencies.noteRecentModel(created.model);
-		dependencies.trackChatStarted({
-			sessionId: created.sessionId,
-			model: defaults.model ? created.model : null,
-		});
 		return created;
 	};
 }
@@ -71,6 +65,5 @@ export const createHostSession = createHostSessionFactory({
 	resolveNewChatModel,
 	createSession,
 	noteRecentModel,
-	trackChatStarted,
 	renameSession,
 });

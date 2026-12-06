@@ -46,36 +46,18 @@ import {
 	type WorkspaceCreation,
 	type WorkspaceKickoff,
 } from "@thinkrail/contracts";
-import {
-	claimBrowserAttributionAttemptIn,
-	readAcquisitionIn,
-	replaceAcquisitionWithTerminalMarkerIn,
-	saveAcquisitionIn,
-} from "./attribution";
-import { type AcquisitionRecord, isRecord } from "./attributionProtocol";
-import { createGroupContextStore } from "./groupContexts";
-import { claimAppInstalledIn, ensureInstallationIn, type InstallationRecord } from "./installation";
 
-export {
-	type AcquisitionRecord,
-	ATTRIBUTION_LIFETIME_MS,
-	ATTRIBUTION_MAX_POLLS,
-	ATTRIBUTION_ORIGIN,
-	ATTRIBUTION_POLL_INTERVAL_MS,
-	type AttributionTouch,
-	claimIdPattern,
-	hasExactKeys,
-	isRecord,
-	parseRedeemedAttribution,
-	type RedeemedAttribution,
-} from "./attributionProtocol";
-export type { InstallationRecord } from "./installation";
+import { createGroupContextStore } from "./groupContexts";
 
 /**
  * The app state root. `THINKRAIL_DATA_DIR` relocates it (a supported override). Blank means unset; any other
  * value is used as written, surrounding spaces included. A leading `~` is the home directory, since launchers
  * that set it outside a shell never expand it.
  */
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 export function dataDir(): string {
 	const override = process.env.THINKRAIL_DATA_DIR;
 	if (!override?.trim()) return join(homedir(), ".oh-my-thinkrail");
@@ -748,6 +730,8 @@ export function loadConfig(): AppConfig {
 	if (!value) return structuredClone(DEFAULT_CONFIG);
 	const extensions = { ...value };
 	delete extensions.configVersion;
+	delete extensions.analyticsEnabled;
+	delete extensions.analyticsConsentConfirmed;
 	delete extensions.chatMessageOrder;
 	delete extensions.layout;
 	delete extensions.themeMode;
@@ -756,11 +740,7 @@ export function loadConfig(): AppConfig {
 	return {
 		...extensions,
 		...normalizeThemePreference(value),
-		analyticsEnabled:
-			typeof value.analyticsEnabled === "boolean"
-				? value.analyticsEnabled
-				: DEFAULT_CONFIG.analyticsEnabled,
-		analyticsConsentConfirmed: value.analyticsConsentConfirmed === true,
+
 		externalAccessEnabled: value.externalAccessEnabled === true,
 		notificationsEnabled:
 			typeof value.notificationsEnabled === "boolean"
@@ -877,28 +857,4 @@ export function loadHostEnvironment(): HostEnvironment {
 
 export function saveHostEnvironment(environment: HostEnvironment): void {
 	writeJsonAtomic("environment.json", environment, 0o600);
-}
-
-export function ensureInstallation(): InstallationRecord {
-	return ensureInstallationIn(dataDir());
-}
-
-export function claimAppInstalled(): boolean {
-	return claimAppInstalledIn(dataDir());
-}
-
-export function readAcquisition(now = Date.now()): AcquisitionRecord | undefined {
-	return readAcquisitionIn(dataDir(), now);
-}
-
-export function claimBrowserAttributionAttempt(): boolean {
-	return claimBrowserAttributionAttemptIn(dataDir());
-}
-
-export function saveAcquisition(record: AcquisitionRecord): void {
-	saveAcquisitionIn(dataDir(), record);
-}
-
-export function replaceAcquisitionWithTerminalMarker(): void {
-	replaceAcquisitionWithTerminalMarkerIn(dataDir());
 }

@@ -10,6 +10,8 @@ tags: [public-surface-checked]
 
 ## Responsibility
 
+ThinkRail does not collect product telemetry, report errors to remote analytics services, or link website visits to installations. Local diagnostics remain local. Analytics preferences, consent prompts, remote surveys, installation identifiers and acquisition claims are removed.
+
 The host's diagnostic record: every module logs through `logger(scope)` instead of `console.*`.
 Operators see readable stderr, while the same application records land as structured JSONL under
 `<dataDir>/logs/` so users can send them to ThinkRail for agent-led reproduction and investigation.
@@ -70,8 +72,7 @@ through a reviewed `logger(scope)` call with an intentionally bounded message.
 
 `observeLoggedErrors(observer | null)` is the single seam through which a `warn`/`error` call that carries
 an error object is also handed to one observer (scope + error), independent of the level threshold;
-observer failures are swallowed. The host wires it to analytics error reports at server start and clears
-it on stop, so `log` stays free of any analytics edge.
+observer failures are swallowed. It is used by local diagnostic tests only; the production host does not install a remote reporting observer.
 
 ## Boundary
 
