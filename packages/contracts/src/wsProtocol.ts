@@ -204,7 +204,8 @@ export type TemplateReadLocation =
 	| { projectId: string; workspaceId?: never; baseRef?: string }
 	| { workspaceId?: never; projectId?: never; baseRef?: never };
 
-export const PROTOCOL_VERSION = 159;
+export const PROTOCOL_VERSION = 160;
+export const CONNECTION_SHARING_PROTOCOL_VERSION = 160;
 export const REVIEW_FIX_ROUNDS_SETTING_PROTOCOL_VERSION = 153;
 export const MATRIX_PROTOCOL_VERSION = 143;
 export const MATRIX_PRIVATE_NETWORK_PROTOCOL_VERSION = 144;
@@ -339,6 +340,16 @@ export interface HostUpdateNotice {
 	availableVersion: string;
 	channel: string;
 	status?: HostUpdateStatus;
+}
+
+export interface ConnectionStatus {
+	enabled: boolean;
+	port: number;
+	localUrls: string[];
+	tailscale: {
+		state: "unavailable" | "offline" | "online" | "error";
+		urls: string[];
+	};
 }
 
 export interface ServerWelcome {
@@ -731,6 +742,7 @@ export const WS_METHODS = {
 	providerJbcentralQuota: "provider.jbcentralQuota",
 	hostUpdate: "host.update",
 	settingsUpdate: "settings.update",
+	connectionGet: "connection.get",
 	environmentGet: "environment.get",
 	environmentUpdate: "environment.update",
 	feedbackRespond: "feedback.respond",
@@ -1712,6 +1724,7 @@ export interface WsMethodMap {
 	"provider.jbcentralQuota": { params: { force?: boolean }; result: JbcentralQuotaSnapshot };
 	"host.update": { params: Record<string, never>; result: Ack };
 	"settings.update": { params: { config: AppConfigUpdate }; result: AppConfig };
+	"connection.get": { params: Record<string, never>; result: ConnectionStatus };
 	"environment.get": { params: Record<string, never>; result: HostEnvironmentStatus };
 	"environment.update": {
 		params: { environment: HostEnvironment };

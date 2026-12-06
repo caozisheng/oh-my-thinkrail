@@ -165,6 +165,10 @@ setting:
 
 ### Workspace, editor, voice & interface
 - **Projects folder & auto-settle** → **Settings › Workspaces** (default `~/thinkrail`).
+- **Phone/browser access to this host** → **Settings › Connection and sharing**. External access is
+  off by default; enabling it shows local IP/port and available Tailscale IP/MagicDNS addresses.
+  Use a trusted network and allow the port through the firewall: reachable devices get full host
+  access. Change the persistent switch through Settings; it applies without restarting the agent.
 - **External editor ("Open in")** → ThinkRail probes your login-shell `PATH` for `code`, `idea`,
   `webstorm`, `pycharm`, `goland`, `rider`, `clion`, `phpstorm`, `rubymine`, `emacs`, and `vim`. If
   their preferred editor was not detected, explain how to install its shell command (e.g., VS Code's

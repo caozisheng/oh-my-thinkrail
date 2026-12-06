@@ -1806,6 +1806,7 @@ export interface SubagentCatalogEntry {
 }
 
 export interface AppConfig extends ThemePreference {
+	externalAccessEnabled: boolean;
 	analyticsEnabled: boolean;
 	analyticsConsentConfirmed: boolean;
 	/** When true, the client may raise out-of-app attention notifications (still gated by browser permission). */
@@ -2374,6 +2375,7 @@ export function isJbcentralQuotaRefreshSeconds(value: unknown): value is number 
 }
 
 export const DEFAULT_CONFIG: AppConfig = {
+	externalAccessEnabled: false,
 	theme: "dark",
 	themeMode: "fixed",
 	analyticsEnabled: false,

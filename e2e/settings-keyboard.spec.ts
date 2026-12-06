@@ -154,12 +154,16 @@ test("→, l and Enter go into the content on the setting focused last there, el
 	await expectSection(page, "feedback");
 
 	await page.keyboard.press("ArrowUp");
+	await expectSection(page, "connection");
+	await page.keyboard.press("ArrowUp");
 	await expectSection(page, "privacy");
 	await page.keyboard.press("Enter");
 	await expect.poll(() => focusedRow(page)).toBe("usage-analytics");
 	await page.keyboard.press("h");
 	await expectSection(page, "privacy");
 
+	await page.keyboard.press("ArrowDown");
+	await expectSection(page, "connection");
 	await page.keyboard.press("ArrowDown");
 	await expectSection(page, "feedback");
 	await page.keyboard.press("l");

@@ -178,6 +178,107 @@ async function boot(options: Parameters<typeof bootHost>[0]): Promise<BootedHost
 	return b;
 }
 
+test("sharing switches the same port, replays the interrupted request and persists across boot", async () => {
+	const host = await boot({ port: 0, host: "127.0.0.1", portMode: "exact" });
+	const first = await collectSocket(host.port, "sharing");
+	first.socket.send(
+		JSON.stringify({
+			id: "enable-sharing",
+			method: "settings.update",
+			params: { config: { externalAccessEnabled: true } },
+		}),
+	);
+	await new Promise<void>((resolve) =>
+		first.socket.addEventListener("close", () => resolve(), { once: true }),
+	);
+	const second = await collectSocket(host.port, "sharing");
+	second.socket.send(
+		JSON.stringify({
+			id: "enable-sharing",
+			method: "settings.update",
+			params: { config: { externalAccessEnabled: true } },
+		}),
+	);
+	expect((await second.waitForFrame((frame) => frame.id === "enable-sharing")).ok).toBe(true);
+	second.socket.send(
+		JSON.stringify({ id: "sharing-status", method: "connection.get", params: {} }),
+	);
+	const status = await second.waitForFrame((frame) => frame.id === "sharing-status");
+	expect(Reflect.get(status, "result")).toMatchObject({ enabled: true, port: host.port });
+	second.socket.close();
+	await host.server.shutdown();
+	resetConfigCache();
+	const restarted = await boot({ port: 0, host: "127.0.0.1", portMode: "exact" });
+	const third = await collectSocket(restarted.port, "sharing-restarted");
+	third.socket.send(
+		JSON.stringify({ id: "restarted-status", method: "connection.get", params: {} }),
+	);
+	expect(
+		Reflect.get(await third.waitForFrame((frame) => frame.id === "restarted-status"), "result"),
+	).toMatchObject({ enabled: true, port: restarted.port });
+	third.socket.send(
+		JSON.stringify({
+			id: "disable-sharing",
+			method: "settings.update",
+			params: { config: { externalAccessEnabled: false } },
+		}),
+	);
+	await new Promise<void>((resolve) =>
+		third.socket.addEventListener("close", () => resolve(), { once: true }),
+	);
+	const fourth = await collectSocket(restarted.port, "sharing-restarted");
+	fourth.socket.send(
+		JSON.stringify({ id: "disabled-status", method: "connection.get", params: {} }),
+	);
+	expect(
+		Reflect.get(await fourth.waitForFrame((frame) => frame.id === "disabled-status"), "result"),
+	).toMatchObject({ enabled: false, port: restarted.port });
+	fourth.socket.close();
+}, 20_000);
+
+for (const failure of ["bind", "persist"] as const) {
+	test(`sharing restores the original listener and setting after ${failure} failure`, async () => {
+		const host = await boot({ port: 0, host: "127.0.0.1", portMode: "exact" });
+		const first = await collectSocket(host.port, `sharing-${failure}`);
+		const failBind =
+			failure === "bind"
+				? spyOn(Bun, "serve").mockImplementationOnce(() => {
+						throw new Error("bind failed");
+					})
+				: null;
+		if (failure === "persist") {
+			const dir = process.env.THINKRAIL_DATA_DIR;
+			if (!dir) throw new Error("missing fixture directory");
+			mkdirSync(join(dir, "config.json"));
+		}
+		const request = JSON.stringify({
+			id: "failed-sharing",
+			method: "settings.update",
+			params: { config: { externalAccessEnabled: true } },
+		});
+		try {
+			first.socket.send(request);
+			await new Promise<void>((resolve) =>
+				first.socket.addEventListener("close", () => resolve(), { once: true }),
+			);
+			const second = await collectSocket(host.port, `sharing-${failure}`);
+			second.socket.send(request);
+			expect((await second.waitForFrame((frame) => frame.id === "failed-sharing")).ok).toBe(false);
+			second.socket.send(
+				JSON.stringify({ id: "restored-status", method: "connection.get", params: {} }),
+			);
+			expect(
+				Reflect.get(await second.waitForFrame((frame) => frame.id === "restored-status"), "result"),
+			).toMatchObject({ enabled: false, port: host.port });
+			second.socket.close();
+			resetConfigCache();
+			expect(updateConfig({}).externalAccessEnabled).toBe(false);
+		} finally {
+			failBind?.mockRestore();
+		}
+	}, 10_000);
+}
+
 test("confirming consent observes current setup without another client read or provider refresh", async () => {
 	const dir = process.env.THINKRAIL_DATA_DIR;
 	if (!dir) throw new Error("missing fixture data directory");

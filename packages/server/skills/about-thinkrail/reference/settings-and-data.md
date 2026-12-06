@@ -49,6 +49,9 @@ Open Settings with `⌘,` / `Ctrl+,` (desktop), the gear button, or the command 
   authorized controller, review plaintext and network access acknowledgments, sync, or disconnect.
 - **Settings › Notifications** — desktop/system notifications when a chat finishes or needs input.
 - **Settings › Privacy** — **Share additional usage data** toggle.
+- **Settings › Connection and sharing** — allow other devices to access this host (off by default),
+  with local network IP/port URLs and available Tailscale IP/MagicDNS URLs. The switch applies
+  immediately and persists across restarts; reachable devices receive full host access.
 - **Settings › Updates** — desktop update channel (stable / nightly) and manual update check.
 - **Settings › Share feedback** — short product feedback survey, Discord link, and email contact.
 

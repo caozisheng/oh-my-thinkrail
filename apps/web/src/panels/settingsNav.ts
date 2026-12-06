@@ -17,11 +17,13 @@ import {
 	RiPlugLine,
 	RiPuzzle2Line,
 	RiRobot2Line,
+	RiShareLine,
 	RiShieldCheckLine,
 	RiTerminalBoxLine,
 	RiTranslate2,
 } from "@remixicon/react";
 import {
+	CONNECTION_SHARING_PROTOCOL_VERSION,
 	DEFAULT_MODEL_PROTOCOL_VERSION,
 	EXTENSION_CATALOG_PROTOCOL_VERSION,
 	HOST_ENVIRONMENT_PROTOCOL_VERSION,
@@ -124,6 +126,12 @@ const NAV_GROUPS: SettingsNavGroup[] = [
 				icon: RiNotification3Line,
 			},
 			{ id: SettingsSection.Privacy, label: "settings.nav.privacy", icon: RiShieldCheckLine },
+			{
+				id: SettingsSection.Connection,
+				label: "settings.nav.connection",
+				icon: RiShareLine,
+				requiresProtocolVersion: CONNECTION_SHARING_PROTOCOL_VERSION,
+			},
 			{
 				id: SettingsSection.Updates,
 				label: "settings.nav.updates",

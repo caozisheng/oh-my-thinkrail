@@ -61,6 +61,36 @@ test("getConfig falls back to DEFAULT_CONFIG when no config.json exists", () => 
 	expect(getConfig()).toEqual(DEFAULT_CONFIG);
 });
 
+test("external access defaults closed, validates booleans and survives a reload", () => {
+	expect(getConfig().externalAccessEnabled).toBe(false);
+	updateConfig({ externalAccessEnabled: true });
+	resetConfigCache();
+	expect(getConfig().externalAccessEnabled).toBe(true);
+	updateConfig({ externalAccessEnabled: false });
+	resetConfigCache();
+	expect(getConfig().externalAccessEnabled).toBe(false);
+	writeFileSync(join(dataDir, "config.json"), JSON.stringify({ externalAccessEnabled: "true" }));
+	resetConfigCache();
+	expect(getConfig().externalAccessEnabled).toBe(false);
+});
+
+test("invalid sharing updates never reach the listener effect or persistence", () => {
+	let applied = false;
+	for (const externalAccessEnabled of ["true", 1, null]) {
+		expect(() =>
+			Reflect.apply(updateConfig, undefined, [
+				{ externalAccessEnabled },
+				() => {
+					applied = true;
+				},
+			]),
+		).toThrow("externalAccessEnabled must be a boolean");
+	}
+	expect(applied).toBe(false);
+	expect(getConfig().externalAccessEnabled).toBe(false);
+	expect(existsSync(join(dataDir, "config.json"))).toBe(false);
+});
+
 test.each([true, false])(
 	"legacy analytics preference %s seeds selection without consent",
 	(enabled) => {

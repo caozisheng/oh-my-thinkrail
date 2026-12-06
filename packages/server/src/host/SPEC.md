@@ -137,6 +137,18 @@ This runner does not authorize remote mutations or auto-advance validation.
 
 ## Responsibility
 
+### Connection sharing (v160)
+
+The host owns `connection.get` and live listener changes for `externalAccessEnabled` settings writes.
+The saved switch defaults off. On startup it selects `0.0.0.0` when enabled; otherwise the launcher's
+host is retained (including explicit CLI overrides). Disabling from Settings always returns to a
+loopback host. Rebinding keeps the actual port and engine/terminal state; sockets reconnect through
+the existing request replay protocol. A bind or persistence failure restores the previous listener.
+`connection.get` reports effective exposure, IPv4 interface URLs and a bounded, read-only
+`tailscale status --json` probe (online Self addresses and validated MagicDNS name only). No VPN
+configuration or authentication is changed. Sharing grants reachable devices the host's existing
+capabilities; the page states this explicitly. LAN URLs require a reachable interface and firewall.
+
 The wire and composition root: `Bun.serve` HTTP+WS, static SPA serving, the WS method→handler registry,
 channel fan-out, and the process-boot wrapper both launchers share.
 

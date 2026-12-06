@@ -20,6 +20,11 @@ sessions and isolated Git worktrees.
 
 ## Current scope
 
+Settings → **Connection and sharing** lets a phone or another browser access the same running host.
+External access defaults off. Enable it to see LAN IP/port addresses and, when connected, Tailscale IP
+and MagicDNS addresses. Use a trusted network and allow the port through the host firewall; reachable
+devices receive full host access. The setting persists across CLI and desktop launches.
+
 Issues integration is experimental and covers GitLab and GitHub repositories. The provider follows the
 repository address — only `github.com` is GitHub, every other host is GitLab. Connections use access tokens. It includes:
 

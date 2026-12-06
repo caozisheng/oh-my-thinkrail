@@ -17,6 +17,10 @@ and process-boot logic lives in `packages/server`.
 
 ## Flow
 
+The shared host honors the persisted Settings → Connection and sharing switch at startup and when
+changed. Enabled selects the IPv4 wildcard; disabled retains the default/explicit launch host at boot.
+An explicit `--host` remains an intentional startup override; disabling in Settings restores loopback.
+
 1. Parse argv + env into options (`src/args.ts`, a pure function); `--help` prints usage and exits.
 2. Resolve the static dir (`THINKRAIL_STATIC_DIR`, else the built web app shipped beside the bin) and
    warn if it is missing.

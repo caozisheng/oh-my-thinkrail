@@ -20,6 +20,11 @@ section. Protocol gating remains inside the Matrix contributor so older hosts ke
 
 ## Responsibility
 
+Connection sharing is a protocol-v160 Settings section with the persisted external-access switch,
+effective LAN and Tailscale URLs, refresh/retry, and explicit trusted-network access wording.
+It reads host discovery on mount, reconnect and sharing changes; obsolete replies are discarded.
+It uses the existing host transport and settings broadcast, with no launcher-specific UI.
+
 Settings stays open when an interaction belongs to its own content or another dialog. This includes
 the deferred pointer event from opening a sibling update confirmation; cancel returns to Settings
 without changing the underlying page. Outside-page interaction retains the ordinary dismiss behavior.

@@ -9,6 +9,10 @@ depends-on: [module-contracts]
 
 ## Responsibility
 
+`externalAccessEnabled` is a boolean defaulting to false. `updateConfig` accepts an optional
+`beforeSave(next)` effect after full validation and before persistence/publication. Host composition
+uses it for listener changes and restores its previous listener on failure; settings owns no listener.
+
 The server-synchronized app config: opaque fixed-theme selection, fixed/system mode and optional light/dark
 pair, the optional root for newly created managed worktrees, additional-analytics preference and first-run dialog completion marker, host-owned new-chat model and
 effort defaults, terminal replay budget and Windows shell preference, chat composer growth preset, chat/file

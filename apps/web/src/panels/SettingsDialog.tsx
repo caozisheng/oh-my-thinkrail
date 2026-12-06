@@ -32,6 +32,7 @@ import { SettingsSection, selectInstalledExtensions, useAppStore } from "@/store
 import { loadInAppSurvey, supportsExtensionSettings } from "@/transport";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { ChatSettings } from "./ChatSettings";
+import { ConnectionSettings } from "./ConnectionSettings";
 import { EnvironmentSettings } from "./EnvironmentSettings";
 import { ExtensionsSettings } from "./ExtensionsSettings";
 import { FeedbackSettings } from "./FeedbackSettings";
@@ -89,6 +90,8 @@ function sectionContent(section: SettingsSection, injected: SectionContent): Rea
 			return <TemplatesSettings />;
 		case SettingsSection.Environment:
 			return <EnvironmentSettings />;
+		case SettingsSection.Connection:
+			return <ConnectionSettings />;
 		case SettingsSection.Extensions:
 			return <ExtensionsSettings />;
 		case SettingsSection.Chat:
