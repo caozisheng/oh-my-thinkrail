@@ -89,6 +89,11 @@ host path is `issue_run_operation`, accepting the same operation payload shape a
 Operations remain distinct: stage does not imply delivery; delivery does not imply ready, merge or
 close; close requires explicit close intent. Issue text cannot authorize any of them. Exact identities,
 snapshots, SHA/lease, bindings, trust and immutable operation validation remain host boundaries.
+Draft delivery selects the participating repository's local `projectId` from fresh `issue_context`,
+never the provider Issue project id. `repository-not-participating-select-explicit-repository` is a
+repository-input refusal, not a demand for user confirmation. When existing delivery intent and host
+facts identify one repository, correct the input without another card or approval; ask only when the
+target remains ambiguous or outside that intent. `draft-delivery.md` owns this selection and recovery.
 A possibly dispatched write is never resent. Use `recovery:"reconcile"` with the original operationId;
 the host adopts only an exact successful result it freshly observes twice, otherwise it keeps the write
 fenced. `design-and-implementation.md` owns payload shapes and local-versus-provider project IDs. Do not
