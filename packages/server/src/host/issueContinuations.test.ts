@@ -68,6 +68,45 @@ test("unavailable cards expose static lifecycle reasons without verifying or ret
 	expect(attempts).toBe(1);
 });
 
+test("serialized prepare cards keep one identity and a nil replacement cannot consume the real card", async () => {
+	let verifies = 0;
+	const attempts: boolean[] = [];
+	const service = host(async (_session, receipt, questions) => {
+		verifies++;
+		expect(receipt).toBe("real-receipt");
+		expect(questions).toEqual(blocked.questions);
+	});
+	const blocked = (await service.run(
+		"session",
+		"operation",
+		"prepare",
+		{ projectId: "repo" },
+		async (continued) => {
+			attempts.push(continued === true);
+			if (!continued) throw refusal();
+			return { status: "prepared" };
+		},
+	)) as IssueContinuationBlocked;
+	const decoded = JSON.parse(JSON.stringify(blocked)) as IssueContinuationBlocked;
+	expect(decoded.continuationId).toMatch(/^prepare\.[a-f0-9]{32}$/);
+	expect(decoded.continuationId).toBe(blocked.continuationId);
+	expect(decoded.questions.questions[0]?.preview).toContain(
+		`Continuation: ${decoded.continuationId}\n`,
+	);
+	const replaced = "prepare.00000000-0000-0000-0000-000000000000";
+	expect(decoded.continuationId).not.toBe(replaced);
+	await expect(
+		service.execute("session", "operation", replaced, "real-receipt"),
+	).rejects.toHaveProperty("reason", "missing");
+	expect(verifies).toBe(0);
+	expect(attempts).toEqual([false]);
+	expect(
+		await service.execute("session", "operation", decoded.continuationId, "real-receipt"),
+	).toEqual({ status: "prepared" });
+	expect(verifies).toBe(1);
+	expect(attempts).toEqual([false, true]);
+});
+
 test("expiry while awaiting receipt verification prevents claiming the attempt", async () => {
 	const originalNow = Date.now;
 	let now = originalNow();

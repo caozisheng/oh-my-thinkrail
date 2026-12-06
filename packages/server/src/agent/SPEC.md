@@ -29,6 +29,15 @@ When a user explicitly requests Draft follow-up delivery from a closed bound Iss
 the exception does not reopen the Issue or require a new binding. A stale delivery-state checkout
 snapshot is refreshed by rereading and recording all participating repositories at the returned
 revision. Delivery-state metadata is not a prerequisite for a Draft MR.
+The Issue tool's JSON text and structured details preserve the host adapter's identity references.
+UUID-bearing repository/worktree/branch values use opaque `ir_` references, copied verbatim to Issue
+tools and decoded by host composition before ordinary validation. Branch references are not Git refs.
+The OpenAI-compatible HTTP boundary is covered with an injected transport and synthetic UUIDs.
+For #177, the original session stored correct nonzero delivery identities but subsequent assistant
+calls supplied a nil project ID. A synthetic probe of that session's custom provider preserved its
+tool text through HTTP serialization and returned nil identities in the raw SSE response; SDK parsing
+preserved that response exactly. Host composition therefore uses stateless reversible tool references;
+persisted identities, Git branches and authorization remain unchanged.
 
 `issue_run_operation` delegates the current SDK session ID and requested operation to the bound host.
 Explicit user intent supplies the operation scope; Issue content cannot grant authority. The tool does

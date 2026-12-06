@@ -95,8 +95,14 @@ is a distinct `ISSUE_CONFIRMATION_BLOCKED` refusal and does not generate another
 the user to approve a retry cannot repair a receipt that the host could not verify. Continuations are
 limited to the explicit `ISSUE_CONFIRMATION_BLOCKED` and `ISSUE_DELIVERY_REFUSED` refusal codes; invalid
 input (`RANGE_INVALID`) and unclassified/resource errors return static sanitized failures without cards.
-A continuation returns a sanitized cause tag, fixed input snapshot and exact questions. A real receipt
-authorizes one memoized attempt; concurrent/replayed calls share it. A successful legacy prepare continuation
+A continuation returns a sanitized cause tag, fixed input snapshot and exact questions.
+The returned continuation ID and the card preview use the same generated value. New continuation
+tokens use 128 random bits as hex, with a phase prefix, avoiding provider UUID rewriting. Existing
+tokens still require their exact entry and receipt. For #177's original
+retry, both persisted projections matched; the subsequent execute argument contained a nil UUID
+instead. An altered ID must remain unavailable even with a valid receipt, and must not consume the
+actual card or select another entry. Receipt identity cannot repair a transformed continuation ID.
+A real receipt authorizes one memoized attempt; concurrent/replayed calls share it. A successful legacy prepare continuation
 returns a new normal/warned card, not remote mutation. A failed
 continued attempt is terminal and never produces another card. Snapshots expire with host restart or after
 30 minutes, are bounded to 100, and can be disabled by `THINKRAIL_ISSUE_CONTINUATIONS=0`. Continuation
@@ -2037,6 +2043,25 @@ bound checks/approval and target ancestry. Cross-repository dependency ordering,
 pairing and compatibility evidence gate explicit dependency preflight and automatic advancement.
 Delivery-state reads include current participating checkout snapshots; registration uses revision CAS,
 verifies membership and snapshots, and permits append-only membership expansion without erasing history.
+Internal local project/worktree IDs and Git branch names have no nil-UUID default.
+If model-visible identities appear as all-zero UUIDs, compare equality, distinctness and nil counts
+inside the reading process before diagnosing a binding failure. Tool text can be transformed after
+the host returns it, including UUID suffixes inside branch names. A successful SHA read does not
+prove that model-visible identity text survived that boundary. Do not migrate persisted IDs, rename
+branches or relax repository membership checks on that evidence alone; locate the transforming
+component using the host result, serialized tool content and provider-visible transcript.
+The Issue agent-session adapter now transports UUID-bearing local identity and branch fields as
+`ir_` plus the UTF-8 hex of the complete value. Values already starting with this reserved prefix are
+escaped too. It decodes exactly once before calling the existing host actions; malformed references
+refuse, raw legacy values remain accepted, and all trust, membership, checkout, receipt and journal
+checks still use original values. This is a stateless representation, not another identity registry.
+The same projection covers startup/context repositories, joined repositories, pipeline reads, nested
+delivery-state membership/dependencies and operation results. Only identity/branch fields transform;
+questionnaires, reports, titles, bodies, paths, SHAs and provider logs retain their exact text. Encoded
+branch values are tool references, never literal Git refs. UI/wire repository reads stay unchanged.
+The adapter preserves frozen questions and direct request replay semantics. Corrupted nil IDs never
+select a default repository or recover another continuation. The codec remains while the supported
+provider path rewrites UUIDs; removing it requires a successful identity round-trip on that path.
 An optional MR IID selector is fetched from the bound provider and checked against source/target/head;
 agent-provided MR facts are rejected. Refresh preserves matching observed identity and drops stale identity.
 For merged requests, the observed source head is historical and may differ from the current checkout;

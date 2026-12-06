@@ -7,6 +7,11 @@ import {
 	type IssuesService,
 } from "../issues";
 import type { IssueSessionAssociation, IssueSessionStore } from "./issueSessions";
+import {
+	decodeIssueToolReference,
+	encodeIssueToolReference,
+	mapIssueToolReferences,
+} from "./issueToolReferences";
 
 export interface IssueAgentSessionHostOptions {
 	service(): Promise<IssuesService>;
@@ -126,7 +131,7 @@ export function createIssueAgentSessionHost(options: IssueAgentSessionHostOption
 			issue,
 			notes,
 			link,
-			...(repositories ? { repositories } : {}),
+			...(repositories ? { repositories: mapIssueToolReferences(repositories, "encode") } : {}),
 		});
 	}
 	async function binding(sessionId: string) {
@@ -171,10 +176,18 @@ export function createIssueAgentSessionHost(options: IssueAgentSessionHostOption
 			return checked(() => service.createIssue(found.projectId, found.reference, input));
 		},
 		async joinCandidate(sessionId, repositoryProjectId) {
-			const { candidate } = await joinable(sessionId, repositoryProjectId);
-			return { projectId: candidate.projectId, name: candidate.name, path: candidate.path };
+			const { candidate } = await joinable(
+				sessionId,
+				decodeIssueToolReference(repositoryProjectId),
+			);
+			return {
+				projectId: encodeIssueToolReference(candidate.projectId),
+				name: candidate.name,
+				path: candidate.path,
+			};
 		},
 		async joinRepository(sessionId, repositoryProjectId) {
+			repositoryProjectId = decodeIssueToolReference(repositoryProjectId);
 			const { found, checked } = await joinable(sessionId, repositoryProjectId);
 			await checked(async () => options.join?.(found, repositoryProjectId));
 			const contexts = await checked(async () => (await options.repositories?.(found)) ?? []);
@@ -183,23 +196,37 @@ export function createIssueAgentSessionHost(options: IssueAgentSessionHostOption
 			);
 			if (!joined) stop();
 			return {
-				projectId: joined.projectId,
+				projectId: encodeIssueToolReference(joined.projectId),
 				name: joined.name,
 				path: joined.path,
-				workspaceId: joined.workspaceId,
+				workspaceId: encodeIssueToolReference(joined.workspaceId),
 			};
 		},
-		runOperation: (sessionId, input) => {
+		runOperation: async (sessionId, input) => {
 			if (!options.runOperation) stop();
-			return options.runOperation(sessionId, input);
+			return mapIssueToolReferences(
+				await options.runOperation(sessionId, mapIssueToolReferences(input, "decode")),
+				"encode",
+			);
 		},
-		prepareConfirmation: (sessionId, input) => {
+		prepareConfirmation: async (sessionId, input) => {
 			if (!options.prepareConfirmation) stop();
-			return options.prepareConfirmation(sessionId, input);
+			return mapIssueToolReferences(
+				await options.prepareConfirmation(sessionId, mapIssueToolReferences(input, "decode")),
+				"encode",
+			);
 		},
-		executeConfirmation: (sessionId, operationId, toolCallId, continuationId) => {
+		executeConfirmation: async (sessionId, operationId, toolCallId, continuationId) => {
 			if (!options.executeConfirmation) stop();
-			return options.executeConfirmation(sessionId, operationId, toolCallId, continuationId);
+			return mapIssueToolReferences(
+				await options.executeConfirmation(
+					sessionId,
+					operationId,
+					toolCallId,
+					continuationId === undefined ? undefined : decodeIssueToolReference(continuationId),
+				),
+				"encode",
+			);
 		},
 		async deleteNote(sessionId, noteId) {
 			if (!Number.isSafeInteger(noteId) || noteId < 1) stop();
@@ -263,7 +290,10 @@ export function createIssueAgentSessionHost(options: IssueAgentSessionHostOption
 		) {
 			const found = await binding(sessionId);
 			if (found.stage !== "implementation" || !options.readPipelineLogs) stop();
-			return options.readPipelineLogs(sessionId, input);
+			return mapIssueToolReferences(
+				await options.readPipelineLogs(sessionId, mapIssueToolReferences(input, "decode")),
+				"encode",
+			);
 		},
 		locale: options.locale,
 		prepare,

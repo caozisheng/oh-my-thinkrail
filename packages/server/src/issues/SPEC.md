@@ -486,7 +486,9 @@ factory and association/context types are exported through the Issues barrel for
 `BoundIssueSession` records `sessionId`, `workspaceId`, local `projectId`, provider-qualified
 `reference`, explicit `stage: "design" | "implementation"`, and effective `locale`. It contains no
 client, binding, credential or approval state. `IssueStartupContext` optionally includes host-projected repository entries with local project/workspace
-ids, display name, actual path and primary/associated/reference role. They are data, not executable configuration;
+ids, display name, actual path and primary/associated/reference role. Host-supplied `ir_` identity
+values are opaque Issue-tool references. The prompt instructs copying them verbatim to tools and
+reading Git for actual branch names; the factory does not decode them. They are data, not executable configuration;
 the prompt requires per-repository instruction lookup, forbids combining project configuration, and
 states that membership is not a shell sandbox or proof that cross-repository builds work. In design,
 all host-provided repositories are read-only context: use read-only file tools and their advertised absolute

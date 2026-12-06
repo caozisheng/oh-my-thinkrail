@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { saveProjects, saveWorkspaces } from "../persistence";
+import { loadProjects, loadWorkspaces, saveProjects, saveWorkspaces } from "../persistence";
+import { createIssueDeliveryStatePersistence } from "./issueDeliveryStatePersistence";
 import { createIssueSessionStore } from "./issueSessions";
 import { createIssuesHost } from "./issues";
+import { encodeIssueToolReference, mapIssueToolReferences } from "./issueToolReferences";
 import { createIssueWorkspacePersistence } from "./issueWorkspacePersistence";
 
 let dir: string;
@@ -302,6 +304,118 @@ test("failed checkout reads are availability failures and can recover without a 
 		participating: [{ projectId: "repo", ...snapshot }],
 	});
 	expect(issueNotes).toEqual([]);
+});
+
+test("delivery references round-trip real UUIDs and Git branches without changing stored identities", async () => {
+	const projectId = randomUUID();
+	const workspaceId = randomUUID();
+	const branch = `issue-7-${randomUUID()}`;
+	const renamed = Bun.spawnSync(["git", "-C", repositoryPath, "branch", "-m", branch]);
+	if (!renamed.success) throw new Error("Issue branch rename failed");
+	snapshot = { ...snapshot, branch };
+	saveProjects(loadProjects().map((project) => ({ ...project, id: projectId })));
+	saveWorkspaces(
+		loadWorkspaces().map((workspace) => ({ ...workspace, id: workspaceId, projectId, branch })),
+	);
+	await createIssueSessionStore(join(dir, "issue-sessions")).bind({
+		sessionId: "uuid-session",
+		projectId,
+		workspaceId,
+		reference,
+		stage: "implementation",
+		locale: "en",
+	});
+	await createIssueWorkspacePersistence(join(dir, "issue-workspaces")).withLaunch(
+		projectId,
+		reference,
+		(ports) =>
+			ports.save(JSON.stringify([projectId, "gitlab", reference.instanceUrl, "42", 7]), {
+				projectId,
+				reference,
+				implementation: { state: "completed", workspaceId, worktreePath: repositoryPath, branch },
+			}),
+	);
+	await host.connect({
+		projectId,
+		input: { instanceUrl: reference.instanceUrl, projectId: "group/repo", token: "test-token" },
+	});
+	const prepare = host.agentSessions.prepareConfirmation;
+	if (!prepare) throw new Error("Issue confirmation tool is unavailable");
+	const observed = await prepare("uuid-session", {
+		operationId: "identities",
+		action: "read-delivery-state",
+	});
+	expect(observed).toMatchObject({
+		participating: [
+			mapIssueToolReferences({ projectId, worktreeId: workspaceId, ...snapshot }, "encode"),
+		],
+	});
+	const registered = await prepare("uuid-session", {
+		operationId: "register-identities",
+		action: "record-delivery-state",
+		expectedRevision: 0,
+		deliveryState: {
+			repositories: [
+				{
+					projectId: encodeIssueToolReference(projectId),
+					worktreeId: encodeIssueToolReference(workspaceId),
+					sourceBranch: encodeIssueToolReference(branch),
+					targetBranch: "main",
+					policy: "draft",
+					dependsOn: [],
+					checkoutSha: snapshot.sha,
+					checkoutTree: snapshot.tree,
+					validations: [],
+					updatedAt: new Date().toISOString(),
+				},
+			],
+		},
+	});
+	expect(registered).toMatchObject({
+		revision: 1,
+		repositories: [
+			mapIssueToolReferences(
+				{ projectId, worktreeId: workspaceId, sourceBranch: branch },
+				"encode",
+			),
+		],
+	});
+	expect(
+		createIssueDeliveryStatePersistence(join(dir, "issue-delivery-state")).load(
+			projectId,
+			reference,
+		),
+	).toMatchObject({
+		repositories: [{ projectId, worktreeId: workspaceId, sourceBranch: branch }],
+	});
+	const input = {
+		operationId: "select-repository",
+		action: "ready-mr" as const,
+		inspect: true,
+		projectId: encodeIssueToolReference(projectId),
+		mergeRequestId: 7,
+		expectedSha: snapshot.sha,
+	};
+	expect(await prepare("uuid-session", input)).toMatchObject({
+		status: "observed",
+		repository: { projectId: encodeIssueToolReference(projectId) },
+		request: { sourceBranch: encodeIssueToolReference(branch), headSha: snapshot.sha },
+	});
+	await expect(
+		prepare("uuid-session", { ...input, projectId: "00000000-0000-0000-0000-000000000000" }),
+	).rejects.toThrow("repository-not-participating");
+	const run = host.agentSessions.runOperation;
+	if (!run) throw new Error("Direct Issue tool is unavailable");
+	await expect(
+		run("uuid-session", {
+			operationId: "nil-delivery",
+			projectId: "00000000-0000-0000-0000-000000000000",
+			title: "Draft delivery",
+			body: "A replaced selector must not select another repository",
+		}),
+	).rejects.toMatchObject({ code: "ISSUE_DELIVERY_REFUSED" });
+	expect(issueNotes).toEqual([]);
+	expect(bodyWrites).toBe(0);
 });
 
 test("host composition records and reads delivery state without a confirmation", async () => {
