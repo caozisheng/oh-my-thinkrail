@@ -37,6 +37,16 @@ const entry = (
 ): SettingsSearchEntry => ({ id, section, label, ...extra });
 
 describe("Settings search", () => {
+	test("external access finds connection sharing only on a supporting host", () => {
+		expect(ids("external access", settingsSearchEntries(t, groups(), LATEST))).toContain(
+			"external-access",
+		);
+		const previous = { ...LATEST, protocolVersion: 159 };
+		expect(
+			ids("external access", settingsSearchEntries(t, groups(true, 159), previous)),
+		).not.toContain("external-access");
+	});
+
 	test("a label match outranks a description or keyword match", () => {
 		const entries = [
 			entry("theme", SettingsSection.Appearance, "Theme", { description: "Fonts follow it" }),

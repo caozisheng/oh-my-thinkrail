@@ -77,7 +77,7 @@ export const SETTING = {
 		section: SettingsSection.Connection,
 		label: "settings.connection.enable",
 		description: "settings.connection.enableDescription",
-		keywords: ["phone", "mobile", "LAN", "tailscale", "VPN", "IP", "sharing"],
+		keywords: ["external access", "phone", "mobile", "LAN", "tailscale", "VPN", "IP", "sharing"],
 	},
 	chatModel: {
 		id: "chat-model",
