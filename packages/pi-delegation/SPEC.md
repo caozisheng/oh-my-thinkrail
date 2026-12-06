@@ -146,10 +146,14 @@ shutdown release barriers; and finalized outcomes after a shrinking compaction.
   the project than its parent — pure pi's `ctx` carries the session's own trust, ThinkRail answers its
   parent's loaded trust AND the current `Project.piResourceTrust`; absent → trusted, pi's own
   `SettingsManager` default. A resource context (`ResourceContextInput`) takes the same optional field. The parent's own retained `modelRuntime` is preferred
-  over every fallback: an embedder whose sessions each retain their creation-time runtime generation
+  when it contains the explicitly selected model, and always for inherited models: an embedder whose
+  sessions each retain their creation-time runtime generation
   (ThinkRail) must give a child its *parent's* generation, or a parent kept alive on a Central-only
   model after a disconnect would delegate into a runtime lacking its provider (PR #303 review
-  follow-up). `modelRegistry` is the public pure-pi compatibility path: when neither a parent nor
+  follow-up). If an explicit model is absent from the parent's runtime, the service's bound runtime
+  may resolve that same provider/id (issue #175); it never substitutes a different model or mutates
+  the parent's runtime. A model missing from both fails with `model-unavailable` before assembly.
+  `modelRegistry` is the public pure-pi compatibility path: when neither a parent nor
   service runtime is bound, the core mirrors its opaque extension-provider registrations into the
   self-created runtime before each child is resolved, including removing registrations that have
   disappeared. ThinkRail projects the manager's live session incl. the entry's generation runtime;
@@ -297,7 +301,10 @@ templates, no themes; context files, skills, and the embedder's curated extensio
 hook-only base set (same decision) and the parent-projected owners of the child model's provider
 (decision #32) load unconditionally; `systemPrompt` maps to `systemPromptOverride`. Model/thinking
 default to the live parent's current values; `cwd` is the parent's. Runtime precedence is parent
-`modelRuntime` → service `modelRuntime` → cached self-created runtime. The self-created path caches a separate runtime and mirrored-registration set per parent
+`modelRuntime` → service `modelRuntime` → cached self-created runtime. An explicit model absent from
+the parent's runtime can use the service's bound runtime only when that runtime resolves the same
+provider/id; inherited models and explicit models found in the parent's runtime stay there.
+The self-created path caches a separate runtime and mirrored-registration set per parent
 lineage; `disposeChildrenOf(parent)` drops that cache entry with the lineage. It mirrors the parent's
 public `modelRegistry` registrations before each spawn: every previously mirrored id is unregistered
 before the current native providers and opaque configured-provider configs are replayed. Rebuilding

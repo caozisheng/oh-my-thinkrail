@@ -21,6 +21,8 @@ import {
 	setSessionPublisher,
 	toWireModel,
 } from "../agent";
+import { liveParentContext } from "../agent/agentSessionManager";
+import { getPiRuntime } from "../agent/piRuntime";
 import { createRequestReviewTool } from "../agent/requestReviewTool";
 import { initializeAnalytics, resetAnalyticsForTests, shutdownAnalytics } from "../analytics";
 import { saveWorkspaces } from "../persistence";
@@ -696,6 +698,89 @@ test("integration: a real reviewer child requests changes, the fix resolves, and
 
 	expect(todoReviewRecord(ref)?.state).toBe("reviewed");
 	expect(todoReviewRecord(ref)?.reviewedBy).toBe("agent");
+});
+
+test.each(["defaultModel", "reviewModel"] as const)(
+	"a reviewer selected through %s runs after the parent's runtime generation changes",
+	async (setting) => {
+		const baseRuntime = await getPiRuntime();
+		const sessionId = await workerSession();
+		const id = committedItem(sessionId);
+		const nextFaux = createFauxCore({
+			provider: "faux-review-next",
+			api: "faux-review-next",
+			models: [modelDef("next-review")],
+			tokensPerSecond: 2000,
+		});
+		const nextRuntime = await ModelRuntime.create({
+			credentials: new InMemoryCredentialStore(),
+			modelsPath: null,
+			allowModelNetwork: false,
+		});
+		nextRuntime.registerProvider("faux-review-next", {
+			api: nextFaux.api,
+			baseUrl: "http://faux-next.local",
+			apiKey: "faux",
+			streamSimple: nextFaux.streamSimple,
+			models: [{ ...modelDef("next-review"), api: nextFaux.api }],
+		});
+		const failures: ReviewFailedPayload[] = [];
+		setReviewFailedPublisher((p) => failures.push(p));
+		try {
+			configurePiRuntime(nextRuntime);
+			updateConfig({ [setting]: toWireModel(nextFaux.getModel()) });
+			nextFaux.setResponses([fauxAssistantMessage(approve)]);
+			startPlanReview(WS, sessionId, id);
+			await settle(sessionId, id);
+			expect(failures).toEqual([]);
+			expect(todoReviewRecord({ workspaceId: WS, sessionId, id })?.state).toBe("reviewed");
+			expect(nextFaux.state.callCount).toBe(1);
+			expect(liveParentContext(sessionId)?.modelRuntime).toBe(baseRuntime);
+			expect(liveParentContext(sessionId)?.model?.provider).toBe("faux-worker");
+		} finally {
+			configurePiRuntime(baseRuntime);
+			setReviewFailedPublisher(() => {});
+		}
+	},
+);
+
+test("a pinned reviewer remains usable in the parent's runtime when the current catalog is empty", async () => {
+	const baseRuntime = await getPiRuntime();
+	const sessionId = await workerSession();
+	const id = committedItem(sessionId);
+	const emptyRuntime = await ModelRuntime.create({
+		credentials: new InMemoryCredentialStore(),
+		modelsPath: null,
+		allowModelNetwork: false,
+	});
+	const failures: ReviewFailedPayload[] = [];
+	setReviewFailedPublisher((p) => failures.push(p));
+	try {
+		configurePiRuntime(emptyRuntime);
+		updateConfig({ reviewModel: toWireModel(faux.getModel()) });
+		faux.setResponses([fauxAssistantMessage(approve)]);
+		startPlanReview(WS, sessionId, id);
+		await settle(sessionId, id);
+		expect(failures).toEqual([]);
+		expect(todoReviewRecord({ workspaceId: WS, sessionId, id })?.state).toBe("reviewed");
+		expect(liveParentContext(sessionId)?.modelRuntime).toBe(baseRuntime);
+	} finally {
+		configurePiRuntime(baseRuntime);
+		setReviewFailedPublisher(() => {});
+	}
+});
+
+test("a pinned reviewer receives its configured effort without clamping through the default model", async () => {
+	const sessionId = await workerSession();
+	const id = committedItem(sessionId);
+	updateConfig({ reviewModel: toWireModel(faux.getModel()), reviewEffort: "high" });
+	let captured: string | undefined;
+	startPlanReview(WS, sessionId, id, async (_ws, _session, _task, role) => {
+		captured = role.thinkingLevel;
+		return { childSessionId: "child", status: "completed", finalText: approve };
+	});
+	await settle(sessionId, id);
+	expect(captured).toBe("high");
 });
 
 test("a post-ack review failure publishes an actionable UI error, not just a warning", async () => {

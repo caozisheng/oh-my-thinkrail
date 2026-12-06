@@ -548,7 +548,8 @@ test("the self-created runtime mirrors public provider registrations and removes
 		(error: unknown) => error,
 	);
 	if (!(staleResult instanceof Error)) throw new Error("expected stale model resolution to fail");
-	expect(staleResult.message).toContain("Unknown model mirrored/mirrored");
+	expect(staleResult).toBeInstanceOf(DelegationError);
+	expect(staleResult.message).toContain("The selected model mirrored/mirrored is unavailable");
 	await fallback.disposeChildrenOf(parent.sessionId);
 });
 
@@ -736,6 +737,71 @@ test("a parent's retained runtime wins over the service-level binding", async ()
 	} finally {
 		await generational.disposeChildrenOf(parent.sessionId);
 	}
+});
+
+test.each([false, true])(
+	"an explicit model absent from the parent's runtime resolves in the bound runtime (same as parent: %s)",
+	async (sameAsParent) => {
+		const parentRuntime = await ModelRuntime.create({
+			credentials: new InMemoryCredentialStore(),
+			modelsPath: null,
+			allowModelNetwork: false,
+		});
+		const selected = { provider: "faux", id: "faux" };
+		let resolutions = 0;
+		const generational = createDelegationService({
+			resolveParent: (id) =>
+				id === parent.sessionId
+					? {
+							cwd: parentCwd,
+							model: sameAsParent ? parent.model : undefined,
+							thinkingLevel: parent.thinkingLevel,
+							modelRuntime: parentRuntime,
+						}
+					: undefined,
+			delegationRoot,
+			scope: `ws-explicit-runtime-${sameAsParent}`,
+			modelRuntime: () => {
+				resolutions++;
+				return runtime;
+			},
+		});
+		faux.setResponses([fauxAssistantMessage("CURRENT_GEN_DONE")]);
+		try {
+			const child = await generational.createChild(
+				subagentSpec({ session: { systemPrompt: "probe", model: selected } }),
+			);
+			const outcome = await child.runQueued("Probe.");
+			expect(outcome.status).toBe("completed");
+			expect(outcome.finalText).toBe("CURRENT_GEN_DONE");
+			expect(outcome.details.model).toBe("faux/faux");
+			expect(resolutions).toBe(1);
+			expect(parentRuntime.getModel(selected.provider, selected.id)).toBeUndefined();
+		} finally {
+			await generational.disposeChildrenOf(parent.sessionId);
+		}
+	},
+);
+
+test("an explicit model missing from both runtimes fails without creating a child", async () => {
+	const generational = createDelegationService({
+		resolveParent: (id) =>
+			id === parent.sessionId
+				? {
+						cwd: parentCwd,
+						model: parent.model,
+						thinkingLevel: parent.thinkingLevel,
+						modelRuntime: runtime,
+					}
+				: undefined,
+		delegationRoot,
+		modelRuntime: runtime,
+	});
+	const pending = generational.createChild(
+		subagentSpec({ session: { model: { provider: "missing", id: "retired" } } }),
+	);
+	expect(await codeOf(pending)).toBe("model-unavailable");
+	expect(generational.childrenOf(parent.sessionId)).toHaveLength(0);
 });
 
 test("one run at a time per child: a second runQueued rejects already-running", async () => {

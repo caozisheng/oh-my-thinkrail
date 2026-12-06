@@ -936,13 +936,18 @@ export function createDelegationService(bindings: DelegationBindings): Delegatio
 				"unknown-parent",
 				`Parent session ${parentSessionId} is not live — children derive their defaults from a live parent`,
 			);
-		const runtime = parent.modelRuntime ?? (await getFallbackRuntime(parentSessionId, parent));
-		const model = options.model
+		let runtime = parent.modelRuntime ?? (await getFallbackRuntime(parentSessionId, parent));
+		let model = options.model
 			? runtime.getModel(options.model.provider, options.model.id)
 			: parent.model;
+		if (options.model && !model && parent.modelRuntime && bindings.modelRuntime) {
+			runtime = await getFallbackRuntime(parentSessionId, parent);
+			model = runtime.getModel(options.model.provider, options.model.id);
+		}
 		if (options.model && !model)
-			throw new Error(
-				`Unknown model ${options.model.provider}/${options.model.id} — resolve against available models before createChild`,
+			throw new DelegationError(
+				"model-unavailable",
+				`The selected model ${options.model.provider}/${options.model.id} is unavailable. Refresh the model list and select an available model.`,
 			);
 		const manager = newManager(
 			spec,
