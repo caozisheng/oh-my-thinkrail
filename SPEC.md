@@ -17,6 +17,8 @@ toolbar switches among Projects, Files, Specs, Issues, TODO List, Review, and Ar
 terminal slot starts folded. Applying a preset preserves open resources and remaps retained workspace
 views atomically. The current frame and default selection belong to each frontend surface and survive
 reloads; selecting Portrait is explicit and does not depend on viewport orientation.
+Portrait's built-in name and description render through the shared locale catalog; its English keys
+follow the catalog's sorted order, and custom preset names remain user data.
 
 ## Boundaries and design
 
