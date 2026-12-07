@@ -105,12 +105,31 @@ export const BUILTIN_LAYOUT_PRESETS: readonly LayoutPreset[] = [
 		]),
 		bottom: bottom(true, [{ id: "review-bottom", tools: [] }]),
 	},
+	{
+		id: "portrait",
+		name: "Portrait",
+		center: group("portrait-primary"),
+		left: side(false, 0.18, []),
+		right: side(false, 0.26, []),
+		bottom: {
+			...bottom(true, [
+				{
+					id: "portrait-tools",
+					tools: ["projects", "files", "specs", "issues", "plan", "review", "artifacts"],
+				},
+				{ id: "portrait-terminal", tools: [], folded: true },
+			]),
+			height: 0.4,
+			alignment: "full",
+		},
+	},
 ] as const;
 
 const BUILTIN_PRESET_NAME_KEYS: Readonly<Record<string, MessageKey>> = {
 	balanced: "workbench.preset.balanced",
 	focus: "workbench.preset.focus",
 	review: "workbench.preset.review",
+	portrait: "workbench.preset.portrait",
 };
 
 export function layoutPresetName(t: Translator, preset: LayoutPreset): string {

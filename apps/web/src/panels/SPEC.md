@@ -1540,7 +1540,8 @@ a project picker, the prompt hero, and the reused
   `subagent.setEnabled({ name, enabled })` request, like the page's other switches: it renders only the
   authoritative `settings.changed` state and toasts a rejection.
   The **shell-owned injected Layout section** (`shell/LayoutSettings`) has three groups. **Presets** is
-  one `SettingsList` (`layout-presets`) of Balanced/Focus/Review and the named custom presets. A row's
+  one `SettingsList` (`layout-presets`) of Balanced/Focus/Review/Portrait and the named custom presets. Portrait
+  places tools below one center for phone screens, with a folded terminal slot. A row's
   primary applies it on Enter or a click, through one "Apply this layout?" confirm (`layout-apply-confirm`),
   and only with an active workspace; otherwise the group says "Open a workspace to apply a layout to its
   window." The row whose preset matches the live frame carries a visible **Current** tag and can't be

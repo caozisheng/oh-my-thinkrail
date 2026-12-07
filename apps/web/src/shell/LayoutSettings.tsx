@@ -4,6 +4,7 @@ import {
 	RiFocusLine,
 	RiLayoutLine,
 	RiLayoutRightLine,
+	RiSmartphoneLine,
 } from "@remixicon/react";
 import {
 	ARTIFACTS_PROTOCOL_VERSION,
@@ -69,12 +70,14 @@ const PRESET_DESCRIPTIONS: Readonly<Record<string, MessageKey>> = {
 	balanced: "workbench.layoutSettings.balancedDescription",
 	focus: "workbench.layoutSettings.focusDescription",
 	review: "workbench.layoutSettings.reviewDescription",
+	portrait: "workbench.layoutSettings.portraitDescription",
 };
 
 const PRESET_ICONS: Record<string, typeof RiDashboardLine> = {
 	balanced: RiDashboardLine,
 	focus: RiFocusLine,
 	review: RiLayoutRightLine,
+	portrait: RiSmartphoneLine,
 };
 
 const NEWER_HOST_TOOLS: readonly { tool: LayoutToolId; since: number; message: MessageKey }[] = [

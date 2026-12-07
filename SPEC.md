@@ -1,0 +1,27 @@
+---
+id: thinkrail-workspace
+type: system-design
+status: active
+title: ThinkRail workspace
+references: [architecture, module-web, submodule-web-shell-layout]
+---
+
+## Functionality
+
+ThinkRail hosts the in-process pi agent and exposes one web client through its CLI and desktop
+launchers. The architecture and module specs define each package's responsibilities and dependencies.
+
+The web workbench offers Balanced, Focus, Review, and Portrait layouts in Settings → Layout.
+Portrait keeps one center group above a full-width bottom tool pane, with no side panes. Its bottom
+toolbar switches among Projects, Files, Specs, Issues, TODO List, Review, and Artifacts; a separate
+terminal slot starts folded. Applying a preset preserves open resources and remaps retained workspace
+views atomically. The current frame and default selection belong to each frontend surface and survive
+reloads; selecting Portrait is explicit and does not depend on viewport orientation.
+Portrait's built-in name and description render through the shared locale catalog; its English keys
+follow the catalog's sorted order, and custom preset names remain user data.
+
+## Boundaries and design
+
+The shell owns arrangement and local persistence. Feature panels receive the same layout-independent
+contracts in every preset. Portrait uses the existing frame grammar, tool renderer injection, and
+local preset application; it introduces no host settings, wire fields, or mobile state owner.

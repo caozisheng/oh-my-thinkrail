@@ -1048,8 +1048,8 @@ describe("workspace layout model", () => {
 		]);
 	});
 
-	test("built-in presets place Issues beside reference tools in the right rail", () => {
-		for (const preset of BUILTIN_LAYOUT_PRESETS) {
+	test("desktop presets place Issues beside reference tools in the right rail", () => {
+		for (const preset of BUILTIN_LAYOUT_PRESETS.filter((preset) => preset.id !== "portrait")) {
 			const reference = preset.right.groups.find((group) => group.tools.includes("specs"));
 			expect(reference?.tools).toContain("issues");
 			expect(
