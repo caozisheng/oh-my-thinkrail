@@ -59,7 +59,9 @@ treatment.
   **Delete chat…** — the chat actions (`ProjectTree`'s `chatActions` prop, `lib`'s `ChatAction`, such as
   an extension's *Open in Insights*, [[submodule-web-shell]] § Extension panels) are offered for the
   conversation the row stands for (`selectChatWorkspaceSession`: its first chat with a session file), and
-  for none while it has none, always without a badge, its rows being chats without a project; the
+  for none while it has none, always without a badge, its rows being chats without a project. Selecting
+  the row explicitly opens its single host-reported session, including a live unsent chat, through the
+  store's chat-workspace activation; it does not depend on worktree catalog auto-open. The
   confirmation (`ChatDeleteDialog`, shared with the topbar's chat menu) names the folder's file count
   from `chat.inspect` ("…with 3 files move to the Trash"), is bound to the chat it was opened for and
   closes when that chat is removed, starts deleting elsewhere, or (topbar) stops being the active chat;

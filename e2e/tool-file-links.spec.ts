@@ -202,7 +202,7 @@ test("assistant Markdown opens safe relative files without navigating the browse
 	});
 
 	await expect(defaultWorkspaceRow(page)).toBeVisible();
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, "assistant file links");
 	await expect(page.locator('[data-testid="editor-tab"][data-kind="chat"]')).toHaveCount(1);
 
 	const message = page.locator('[data-testid="chat-message"][data-role="assistant"]').last();
@@ -250,7 +250,7 @@ test("assistant Markdown opens a source preview at the linked line", async ({ pa
 			],
 		});
 
-		await enterDefaultWorkspace(page);
+		await enterDefaultWorkspace(page, "Example line link");
 		await clickTranscriptControl(page.getByRole("button", { name: "src/example.py:10" }));
 		const fileTab = page.locator('[data-testid="editor-tab"][data-kind="file"]');
 		await expect(fileTab).toHaveText(/example\.py/);
@@ -275,7 +275,7 @@ test("structured tool paths reuse the preview tab while rich tool results stay i
 	appendToolResults(chat.path, chat.id);
 
 	await expect(defaultWorkspaceRow(page)).toBeVisible();
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, "tool file links");
 	await expect(page.locator('[data-testid="editor-tab"][data-kind="chat"]')).toHaveCount(1);
 
 	const localRead = await toolStep(page, "read");

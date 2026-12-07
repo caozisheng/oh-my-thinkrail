@@ -1208,6 +1208,9 @@ test("frontend windows keep chat and file placement independent", async ({ page,
 	await expect(page.getByTestId("terminal-tab")).toHaveCount(1);
 	await expect(peer.getByTestId("terminal-tab")).toHaveCount(1);
 	const peerChat = peer.locator('[data-testid="editor-tab"][data-kind="chat"]');
+	await expect(peerChat).toHaveCount(0);
+	await peer.getByTestId("chat-history").first().click();
+	await peer.getByTestId("closed-chat-item").click();
 	await expect(peerChat).toHaveCount(1);
 	await peer.getByTestId("new-terminal").first().click();
 	await expect(peer.getByTestId("terminal-tab")).toHaveCount(2);

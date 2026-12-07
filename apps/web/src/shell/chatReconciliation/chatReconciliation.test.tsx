@@ -151,6 +151,23 @@ test("workspace session catalog reads use a longer timeout than ordinary request
 	expect(catalogs[0]?.options).toEqual({ timeoutMs: 120_000 });
 });
 
+for (const candidate of ["live", "todo", "finished"] as const) {
+	test(`an empty workspace keeps a ${candidate} historical chat closed`, async () => {
+		commit(documentFor([]));
+		const value = {
+			...summary(`history-${candidate}`, candidate === "live"),
+			openTodos: candidate === "todo" ? 1 : 0,
+		};
+		await mount();
+		await reply([value]);
+		expect(opens()).toEqual([]);
+		expect(transcripts).toEqual([]);
+		expect(useAppStore.getState().closedChatsByWorkspace[workspaceId]).toContainEqual(
+			expect.objectContaining({ sessionId: value.sessionId }),
+		);
+	});
+}
+
 async function close(sessionId: string, remaining: string[]): Promise<void> {
 	await act(async () => {
 		commit(documentFor(remaining));
@@ -185,7 +202,7 @@ for (const cut of [false, true]) {
 		if (cut) await reconnect();
 		await reply([summary("closed"), summary("kept"), summary("todo")]);
 
-		expect(opens()).toEqual([{ sessionId: "todo", activate: false }]);
+		expect(opens()).toEqual([]);
 		expect(useAppStore.getState().closedChatsByWorkspace[workspaceId]).toContainEqual(
 			expect.objectContaining({ sessionId: "closed" }),
 		);
@@ -216,23 +233,46 @@ test("navigation during the first catalog wait still wins after reconnect", asyn
 	await act(async () => useAppStore.getState().beginCenterNavigation(workspaceId));
 	await reconnect();
 	await reply([summary("kept"), summary("closed"), summary("todo")]);
-	expect(opens()).toEqual([{ sessionId: "todo", activate: false }]);
+	expect(opens()).toEqual([]);
 });
 
-test("a candidate placed and closed while its transcript loads is not opened by the late read", async () => {
+test("a restored chat closed while its transcript loads is not opened by the late read", async () => {
 	useAppStore.getState().closeChatRuntime("todo");
+	commit(documentFor(["kept", "closed", "todo"]));
 	await mount();
 	await reply([summary("kept"), summary("closed"), summary("todo")]);
 	expect(transcripts.map((read) => read.sessionId)).toEqual(["todo"]);
-	await act(async () => {
-		hydrate(summary("todo"));
-		commit(documentFor(["kept", "closed", "todo"]));
-	});
 	await close("todo", ["kept", "closed"]);
 	await act(async () =>
 		transcripts[0]?.resolve({ result: { summary: summary("todo"), messages: [] }, syncedTick: 0 }),
 	);
 	expect(opens()).toEqual([]);
+});
+
+test("a cached unplaced chat cannot replace the retained selection", async () => {
+	await mount();
+	await reply([summary("kept"), summary("closed"), summary("todo")]);
+	expect(opens()).toEqual([]);
+	expect(transcripts).toEqual([]);
+	expect(useAppStore.getState().layoutAttentionByWorkspace[workspaceId]?.selectedByGroup).toEqual({
+		center: chatTabId(workspaceId, "kept"),
+	});
+});
+
+test("a closed workspace remains empty across reconnect and remount", async () => {
+	commit(documentFor(["closed"]));
+	await mount();
+	await close("closed", []);
+	await reply([summary("closed")]);
+	await reconnect();
+	await reply([summary("closed")]);
+	await act(async () => root?.unmount());
+	await mount();
+	await reply([summary("closed")]);
+	expect(opens()).toEqual([]);
+	expect(useAppStore.getState().layoutDocumentsByWorkspace[workspaceId]?.center).toMatchObject({
+		tabs: [],
+	});
 });
 
 test("an explicit chat route still reopens a previously closed chat", async () => {

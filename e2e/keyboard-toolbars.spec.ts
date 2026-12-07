@@ -113,7 +113,7 @@ test("Esc on a side panel's toolbar still climbs to the chat feed", async ({ pag
 	});
 	utimesSync(session.path, new Date(BASE_TS + 50_000), new Date(BASE_TS + 50_000));
 	try {
-		await enterDefaultWorkspace(page);
+		await enterDefaultWorkspace(page, "toolbar escape");
 		await expect(
 			page.locator("[data-chat-row-id]").filter({ hasText: "Arrows and Home/End move" }),
 		).toBeVisible();

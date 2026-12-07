@@ -3053,6 +3053,32 @@ test("project and workspace navigation update both scope ids atomically", () => 
 	unsubscribe();
 });
 
+test("selecting an independent Chat explicitly targets its session without a retained layout", () => {
+	const workspace = pushedWorkspace({ id: "projectless", projectId: "chats", kind: "chat" });
+	const store = useAppStore.getState();
+	store.setWorkspaces(workspace.projectId, [workspace]);
+	store.applySessionState({
+		workspaceId: workspace.id,
+		projectId: workspace.projectId,
+		sessionId: "independent-session",
+		state: {
+			execution: "idle",
+			runId: null,
+			needsInput: null,
+			completion: null,
+			completionUnread: false,
+			queuedCount: 0,
+			backgroundWork: false,
+		},
+	});
+	store.activateWorkspace(workspace);
+	expect(useAppStore.getState().routeChatTarget).toMatchObject({
+		workspaceId: workspace.id,
+		sessionId: "independent-session",
+	});
+	expect(useAppStore.getState().activeWorkspaceId).toBe(workspace.id);
+});
+
 test("the selected chat of an entered workspace is attended once layout attention converges", () => {
 	const workspace = pushedWorkspace();
 	const sessionId = "workspace-entry-chat";

@@ -380,7 +380,7 @@ test("the palette opens Insights on Sessions, which lists the project's sessions
 	const { delegationDir } = seedInsightsSessions(workspace);
 	seedExternalCwdSessions();
 	try {
-		await enterDefaultWorkspace(page);
+		await enterDefaultWorkspace(page, INSIGHTS_SESSIONS.priced.title);
 		await expect(restoredChatTab(page, INSIGHTS_SESSIONS.priced.id)).toBeVisible();
 		const panel = await openInsightsPanel(page, { rows: INSIGHTS_ROWS });
 
@@ -529,7 +529,7 @@ test("turning Insights off in Settings swaps its open tab for the disabled place
 		name: "Toggled insights session",
 		messages: [{ role: "user", text: "list the open issues", timestamp: 1_731_100_000_000 }],
 	});
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, "Toggled insights session");
 	await expect(restoredChatTab(page, toggled.id)).toBeVisible();
 	const panel = await openInsightsPanel(page, { rows: [toggled.id] });
 
@@ -628,7 +628,7 @@ test("the hub lands on a project Overview whose recent sessions and usage show a
 	const workspace = await defaultWorkspace();
 	seedStatsSessions(workspace);
 	seedRecentSession(workspace);
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, RECENT_SESSION.title);
 	await expect(restoredChatTab(page, RECENT_SESSION.id)).toBeVisible();
 	const panel = await openHub(page);
 	await expect(panel.getByTestId("hub-crumbs").locator("li")).toHaveText([
@@ -798,7 +798,7 @@ test("a chat's Insights link, its tab's menu and a closed chat's action open the
 	const panel = page.getByTestId("session-insights-panel");
 	const opened = panel.getByTestId("hub-nav-session");
 	try {
-		await enterDefaultWorkspace(page);
+		await enterDefaultWorkspace(page, priced.title);
 		const chatTab = restoredChatTab(page, priced.id);
 		await chatTab.click();
 		const toolbar = page.getByTestId("chat-toolbar");
@@ -980,7 +980,7 @@ test("while Insights is off, no chat link, menu, rail icon or chord offers it, a
 		name: "A chat with a session file",
 		messages: [{ role: "user", text: "list the open issues", timestamp: 1_731_100_000_000 }],
 	});
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, "A chat with a session file");
 	const chatTab = page.locator('[data-testid="editor-tab"][data-kind="chat"]').first();
 	await expect(chatTab).toBeVisible();
 	const link = page.getByTestId("chat-toolbar").getByTestId("chat-header-link");
@@ -1028,7 +1028,7 @@ test("the project's findings count shows as a quiet footnote on the rail icon an
 	await openFixtureProject(page);
 	const workspace = await defaultWorkspace();
 	seedStatsSessions(workspace);
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, STATS_SESSIONS.bridge.title);
 	const chatTab = restoredChatTab(page, STATS_SESSIONS.bridge.id);
 	await expect(chatTab).toBeVisible();
 	const icon = page.getByTestId("left-layout-rail").getByTestId(RAIL_ICON);
@@ -1137,7 +1137,7 @@ test("a session's analysis traces its calls on a shared axis, explains a failing
 	const workspace = await defaultWorkspace();
 	const { delegationDir } = seedInsightsSessions(workspace);
 	try {
-		await enterDefaultWorkspace(page);
+		await enterDefaultWorkspace(page, INSIGHTS_SESSIONS.priced.title);
 		await expect(restoredChatTab(page, INSIGHTS_SESSIONS.priced.id)).toBeVisible();
 		const panel = await openInsightsPanel(page, { rows: INSIGHTS_ROWS });
 		await hideAuxiliaryWorkbench(page);
@@ -1322,7 +1322,7 @@ test("turn cards and the actor timeline read one session's turns", async ({ page
 	await openFixtureProject(page);
 	const workspace = await defaultWorkspace();
 	seedTimelineSessions(workspace);
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, TIMELINE_SESSIONS.docs.title);
 	await expect(restoredChatTab(page, TIMELINE_SESSIONS.docs.id)).toBeVisible();
 	const panel = await openInsightsPanel(page, {
 		rows: [TIMELINE_SESSIONS.busy.id, TIMELINE_SESSIONS.docs.id],
@@ -1392,7 +1392,7 @@ test("subagent waves, the plan and skill bands, and errors as recovery chains ex
 	const workspace = await defaultWorkspace();
 	const { delegationDir } = seedPlanSessions(workspace);
 	try {
-		await enterDefaultWorkspace(page);
+		await enterDefaultWorkspace(page, PLAN_SESSIONS.release.title);
 		await expect(restoredChatTab(page, PLAN_SESSIONS.release.id)).toBeVisible();
 		const panel = await openInsightsPanel(page, { rows: [PLAN_SESSIONS.release.id] });
 		await hideAuxiliaryWorkbench(page);
@@ -1544,7 +1544,7 @@ test("context and cache, why a session was expensive and its files explain one s
 	await openFixtureProject(page);
 	const workspace = await defaultWorkspace();
 	seedContextSession(workspace);
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, CONTEXT_SESSIONS.refactor.title);
 	await expect(restoredChatTab(page, CONTEXT_SESSIONS.refactor.id)).toBeVisible();
 	const panel = await openInsightsPanel(page, { rows: [CONTEXT_SESSIONS.refactor.id] });
 	await hideAuxiliaryWorkbench(page);
@@ -1658,7 +1658,7 @@ test("statistics find a failing command and unused skills, chart usage by day an
 	await openFixtureProject(page);
 	const workspace = await defaultWorkspace();
 	seedStatsSessions(workspace);
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, STATS_SESSIONS.bridge.title);
 	await expect(restoredChatTab(page, STATS_SESSIONS.bridge.id)).toBeVisible();
 	const panel = await openInsightsPanel(page, { rows: STATS_ROWS });
 	await hideAuxiliaryWorkbench(page);
@@ -1773,7 +1773,7 @@ test("patterns, a slice comparison by model and a step-aligned diff of two sessi
 	await openFixtureProject(page);
 	const workspace = await defaultWorkspace();
 	seedSequenceSessions(workspace);
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, SEQUENCE_SESSIONS.sonnet[3].title);
 	const [first] = SEQUENCE_SESSIONS.sonnet;
 	const [other] = SEQUENCE_SESSIONS.gpt;
 	await expect(restoredChatTab(page, SEQUENCE_SESSIONS.sonnet[3].id)).toBeVisible();
@@ -1886,7 +1886,7 @@ test("faceted search finds a failing lint call across sessions and opens the ses
 	await openFixtureProject(page);
 	const workspace = await defaultWorkspace();
 	seedStatsSessions(workspace);
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, STATS_SESSIONS.bridge.title);
 	await expect(restoredChatTab(page, STATS_SESSIONS.bridge.id)).toBeVisible();
 	const panel = await openInsightsPanel(page, { rows: STATS_ROWS });
 	await hideAuxiliaryWorkbench(page);
@@ -2016,7 +2016,7 @@ test("labels filter the list and cut the comparison; exports write a masked page
 	await openFixtureProject(page);
 	const workspace = await defaultWorkspace();
 	seedExportSessions(workspace);
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, EXPORT_SESSIONS.deploy.title);
 	const { deploy, docs } = EXPORT_SESSIONS;
 	await expect(restoredChatTab(page, deploy.id)).toBeVisible();
 	const panel = await openInsightsPanel(page, { rows: [deploy.id, docs.id] });
@@ -2131,7 +2131,7 @@ test("the hub's navigation lists the project's views with What to do's badge, an
 	await openFixtureProject(page);
 	const workspace = await defaultWorkspace();
 	seedStatsSessions(workspace);
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, STATS_SESSIONS.bridge.title);
 	const chatTab = restoredChatTab(page, STATS_SESSIONS.bridge.id);
 	await expect(chatTab).toBeVisible();
 	const panel = await openInsightsPanel(page, { rows: STATS_ROWS });
@@ -2215,7 +2215,7 @@ test("ticked sessions compare as A and B, survive a scope switch, and figure too
 	await openFixtureProject(page);
 	const workspace = await defaultWorkspace();
 	seedSequenceSessions(workspace);
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, SEQUENCE_SESSIONS.sonnet[3].title);
 	const [first, second] = SEQUENCE_SESSIONS.sonnet;
 	const [other] = SEQUENCE_SESSIONS.gpt;
 	await expect(restoredChatTab(page, SEQUENCE_SESSIONS.sonnet[3].id)).toBeVisible();
@@ -2317,7 +2317,7 @@ test("a session opens on an Overview whose cards lead into its sections; each op
 	const { delegationDir } = seedInsightsSessions(workspace);
 	const { priced, unpriced } = INSIGHTS_SESSIONS;
 	try {
-		await enterDefaultWorkspace(page);
+		await enterDefaultWorkspace(page, priced.title);
 		await expect(restoredChatTab(page, priced.id)).toBeVisible();
 		const panel = await openInsightsPanel(page, { rows: INSIGHTS_ROWS });
 		const session = await openAnalysis(panel, priced.id);
@@ -2406,7 +2406,7 @@ test("Open in new tab moves an open session or comparison out of the hub into it
 	const { delegationDir } = seedInsightsSessions(workspace);
 	const { priced, unpriced, delegating } = INSIGHTS_SESSIONS;
 	try {
-		await enterDefaultWorkspace(page);
+		await enterDefaultWorkspace(page, priced.title);
 		await expect(restoredChatTab(page, priced.id)).toBeVisible();
 		const panel = await openInsightsPanel(page, { rows: INSIGHTS_ROWS });
 		await hideAuxiliaryWorkbench(page);
@@ -2483,7 +2483,7 @@ test("× closes an open session or comparison, Close all closes the rest, and in
 	await openFixtureProject(page);
 	const workspace = await defaultWorkspace();
 	seedSequenceSessions(workspace);
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, SEQUENCE_SESSIONS.sonnet[3].title);
 	const [date, time, url] = SEQUENCE_SESSIONS.sonnet;
 	const [gpt] = SEQUENCE_SESSIONS.gpt;
 	await expect(restoredChatTab(page, SEQUENCE_SESSIONS.sonnet[3].id)).toBeVisible();

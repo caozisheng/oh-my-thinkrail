@@ -130,7 +130,7 @@ for (const startup of [true, false]) {
 		sessionId = session.id;
 		await page.reload();
 		await expect(page.getByTestId("connection-status")).toHaveAttribute("data-status", "connected");
-		await enterDefaultWorkspace(page);
+		await enterDefaultWorkspace(page, "Persisted Tomato chat");
 		const issues = page.getByTestId("tool-rail-issues");
 		await expect(issues).toBeVisible();
 		if ((await issues.getAttribute("aria-pressed")) !== "true") await issues.click();

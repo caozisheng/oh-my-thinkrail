@@ -127,7 +127,7 @@ async function focusInsideTranscript(page: Page): Promise<boolean> {
 async function openToolChat(page: Page) {
 	await openFixtureProject(page);
 	const session = seedToolChat();
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, "keyboard transcript");
 	await expect(row(page, "Summary: nothing else to report.")).toBeVisible();
 	return session;
 }
@@ -305,7 +305,7 @@ test("PgUp/PgDn in the composer scroll the transcript and Latest from the keyboa
 	await openFixtureProject(page);
 	const session = seedTallChat("keyboard paging");
 	try {
-		await enterDefaultWorkspace(page);
+		await enterDefaultWorkspace(page, "keyboard paging");
 		const chatScroll = page.getByTestId("chat-scroll");
 		await expect(chatScroll).toHaveAttribute("data-follow-state", "following");
 		await waitForScrollStability(chatScroll);
@@ -388,7 +388,7 @@ test("↓/j read a tall message a line at a time before stepping on, Space pages
 	await openFixtureProject(page);
 	const session = seedTallMessageChat("keyboard tall message");
 	try {
-		await enterDefaultWorkspace(page);
+		await enterDefaultWorkspace(page, "keyboard tall message");
 		const chatScroll = page.getByTestId("chat-scroll");
 		await expect(row(page, "Brief: it works.")).toBeVisible();
 		await waitForScrollStability(chatScroll);
@@ -522,7 +522,7 @@ test("a nested step of the newest group is revealed itself when its row comes ba
 	await openFixtureProject(page);
 	const session = seedTallLatestActivity("keyboard tall latest group");
 	try {
-		await enterDefaultWorkspace(page);
+		await enterDefaultWorkspace(page, "keyboard tall latest group");
 		const chatScroll = page.getByTestId("chat-scroll");
 		await waitForScrollStability(chatScroll);
 		await enterTranscript(page);
@@ -556,7 +556,7 @@ test("a nested step of the newest group is revealed itself when its row comes ba
 async function openShortTallLatestActivity(page: Page, name: string) {
 	await openFixtureProject(page);
 	const session = seedTallLatestActivity(name);
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, name);
 	await expect(page.getByTestId("workspace-workbench")).toHaveAttribute(
 		"data-layout-status",
 		"settled",
@@ -641,7 +641,7 @@ test("the focused item keeps the keyboard when its row unmounts, and the next ke
 	await openFixtureProject(page);
 	const session = seedTallChat("keyboard virtualization");
 	try {
-		await enterDefaultWorkspace(page);
+		await enterDefaultWorkspace(page, "keyboard virtualization");
 		const chatScroll = page.getByTestId("chat-scroll");
 		await waitForScrollStability(chatScroll);
 		await enterTranscript(page);
@@ -672,7 +672,7 @@ test("a history jump focuses the message it revealed", async ({ page }) => {
 		await page.waitForTimeout(2_100);
 		await page.reload();
 		await expect(page.getByTestId("connection-status")).toHaveAttribute("data-status", "connected");
-		await enterDefaultWorkspace(page);
+		await enterDefaultWorkspace(page, "keyboard jump");
 		await page.getByTestId("chat-input").press("Control+r");
 		const query = page.getByTestId("history-query");
 		await query.fill("obsidian-keyboard-needle");
@@ -710,7 +710,7 @@ test("history entries take Delete and Shift+F10, and Tab still zooms", async ({ 
 	});
 	utimesSync(kept.path, new Date(BASE_TS + 50_000), new Date(BASE_TS + 50_000));
 	try {
-		await enterDefaultWorkspace(page);
+		await enterDefaultWorkspace(page, "kept by key");
 		await expect(page.getByText("keep this keyboard chat")).toBeVisible();
 		const input = page.getByTestId("chat-input");
 		const overlay = page.getByTestId("history-overlay");
@@ -823,7 +823,7 @@ test("newest-first walks down from the newest message", async ({ page }) => {
 	await selectMessageOrder(page, "newest-first");
 	const session = seedToolChat("keyboard newest first");
 	try {
-		await enterDefaultWorkspace(page);
+		await enterDefaultWorkspace(page, "keyboard newest first");
 		await enterTranscript(page);
 		await expect(row(page, "Summary: nothing else to report.")).toBeFocused();
 		await page.keyboard.press("ArrowDown");
@@ -867,7 +867,7 @@ test("End in a long newest-first chat whose old messages are taller than estimat
 	await selectMessageOrder(page, "newest-first");
 	const session = seedTallHistoryChat("keyboard tall history");
 	try {
-		await enterDefaultWorkspace(page);
+		await enterDefaultWorkspace(page, "keyboard tall history");
 		const chatScroll = page.getByTestId("chat-scroll");
 		const newest = row(page, "answer 100: short");
 		await expect(newest).toBeVisible();
@@ -1014,7 +1014,7 @@ test.describe("rebound chat keys", () => {
 		utimesSync(doomed.path, new Date(BASE_TS), new Date(BASE_TS));
 		try {
 			await setKeybindings(page, { "history.deleteChat": ["Alt+Escape"] });
-			await enterDefaultWorkspace(page);
+			await enterDefaultWorkspace(page, "doomed by chord");
 			await page.getByTestId("chat-input").press("Control+r");
 			const query = page.getByTestId("history-query");
 			await query.fill("trash me by chord");

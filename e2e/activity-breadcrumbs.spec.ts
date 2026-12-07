@@ -190,7 +190,7 @@ test("a model-authored Thinking heading stays bounded and appears only while fol
 	utimesSync(chat.path, new Date(BASE_TS), new Date(BASE_TS));
 
 	await expect(defaultWorkspaceRow(page)).toBeVisible();
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, "thinking summary");
 	await expect(page.locator('[data-testid="editor-tab"][data-kind="chat"]')).toHaveCount(1);
 
 	const activity = page.getByTestId("activity-group").first();
@@ -264,7 +264,7 @@ for (const order of ["oldest-first", "newest-first"] as const) {
 		await openFixtureProject(page);
 		seedNestedActivityChat(`${order} disclosure geometry`);
 		await selectMessageOrder(page, order);
-		await enterDefaultWorkspace(page);
+		await enterDefaultWorkspace(page, `${order} disclosure geometry`);
 		const chatScroll = page.getByTestId("chat-scroll");
 		const button = page.getByTestId(
 			order === "newest-first" ? "scroll-to-top" : "scroll-to-bottom",
@@ -592,7 +592,7 @@ test("sticky activity breadcrumbs expose the off-screen Activity â†’ Thinking â†
 	seedNestedActivityChat("sticky activity");
 
 	await expect(defaultWorkspaceRow(page)).toBeVisible();
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, "sticky activity");
 	await expect(page.locator('[data-testid="editor-tab"][data-kind="chat"]')).toHaveCount(1);
 
 	const chatScroll = page.getByTestId("chat-scroll");
@@ -690,7 +690,7 @@ test("sticky activity breadcrumb segments do not overlap when tool metadata is l
 	utimesSync(chat.path, new Date(BASE_TS), new Date(BASE_TS));
 
 	await expect(defaultWorkspaceRow(page)).toBeVisible();
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, "long breadcrumb overlap");
 	await expect(page.locator('[data-testid="editor-tab"][data-kind="chat"]')).toHaveCount(1);
 
 	const activity = page.getByTestId("activity-group").first();
