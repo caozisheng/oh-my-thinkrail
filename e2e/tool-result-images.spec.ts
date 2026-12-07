@@ -89,7 +89,7 @@ test("a reopened chat's attachment loads its image by URL", async ({ page }) => 
 	appendUserImage(chat.path, chat.id);
 
 	await expect(defaultWorkspaceRow(page)).toBeVisible();
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, "image attachment");
 	const chip = page.getByTestId("chat-attachment-chip");
 	await expect(chip).toHaveCount(1);
 	await chip.click();
@@ -109,7 +109,7 @@ test("an image tool result previews inline and opens full screen", async ({ page
 	appendToolImageResult(chat.path, chat.id);
 
 	await expect(defaultWorkspaceRow(page)).toBeVisible();
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, "image result");
 	await expect(page.locator('[data-testid="editor-tab"][data-kind="chat"]')).toHaveCount(1);
 
 	const step = await expandActivityStep(page, "read");
@@ -146,7 +146,7 @@ test("an image that cannot load shows the unavailable tile, and Retry recovers i
 	await page.route("**/images/**", (route) => route.fulfill({ status: 404, body: "not found" }));
 
 	await expect(defaultWorkspaceRow(page)).toBeVisible();
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, "image retry");
 	const step = await expandActivityStep(page, "read");
 	const tile = step.getByTestId("chat-image-unavailable");
 	await expect(tile).toBeVisible();

@@ -56,7 +56,7 @@ test("unnamed chats read as their first prompt in the tab strip and Recently clo
 	await page.keyboard.press("Escape");
 	await expect(page.getByTestId("search-palette")).toBeHidden();
 
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, "Fix the login redirect");
 	const chatTab = page.locator('[data-testid="editor-tab"][data-kind="chat"]');
 	await expect(chatTab).toHaveAttribute("data-session-id", latest.id);
 	await expect(chatTab).toHaveAttribute("data-title-source", "prompt");

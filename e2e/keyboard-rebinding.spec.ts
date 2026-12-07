@@ -657,7 +657,7 @@ test("Replace on a shared twin's key clears every element holding it, so it move
 	});
 	utimesSync(session.path, new Date(at + 50_000), new Date(at + 50_000));
 	try {
-		await enterDefaultWorkspace(page);
+		await enterDefaultWorkspace(page, "twin keys");
 		const transcriptRow = (text: string) =>
 			page.locator("[data-chat-row-id]").filter({ hasText: text });
 		await expect(transcriptRow("First twin answer.")).toBeVisible();

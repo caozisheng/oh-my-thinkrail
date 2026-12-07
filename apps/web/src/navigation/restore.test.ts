@@ -564,7 +564,7 @@ test("a user chat-tab switch (attention clock advance) pushes exactly one entry"
 	expect(d.fragment).toBe("#/v1/projects/p1/workspaces/w1/chats/s2");
 });
 
-test("passive auto-open coalesces: the activation pushed, the auto-opened chat replaces in place", async () => {
+test("restored chat selection coalesces: workspace activation pushes and chat hydration replaces in place", async () => {
 	const d = fakeDriver("");
 	const { listWorkspaces } = fakeLists();
 	stop = startNavigation({ driver: d.driver, listWorkspaces });

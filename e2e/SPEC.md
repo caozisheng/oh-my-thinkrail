@@ -272,8 +272,7 @@ publishes an unread completion and the worktree row shows running, not a dot; wi
 
 **MCP servers** coverage (`mcp-settings.spec.ts`) runs the server package's stdio fixture through the
 absolute path of the runner's `bun`, since the host's hermetic `PATH` has none. It adds a user server
-through the Settings form while the workspace's persisted chat is open (entering a workspace auto-opens
-its latest chat, so the test waits for that tab first instead of racing it), sees it Connected · 4 tools
+through the Settings form while the workspace's persisted chat is explicitly open from history, sees it Connected · 4 tools
 once that chat reloads, selects it in the Resources inspector — its detail lists the chat's seeded
 `mcp__fixture__echo` call (transcript text, not execution authority) and expands it into the transcript's
 card body — and disables it for that chat from the detail header, then removes it; it opens a chat from a not-running
@@ -318,21 +317,19 @@ the chat-open placement still holds the latest edge, its growth is pinned first 
 the transcript beside the default bottom terminal (an approval with a 40vh argument list) shows its
 bottom; asked once the chat has settled, it shows its question. `extension-dialogs.spec.ts` settles the
 chat before asking and again before measuring, then scrolls the list into view before reading its end.
-Entering a workspace auto-opens its latest chat, and a pending questionnaire there claims focus and reveal
-at once. Workbench shortcuts pressed afterwards are user input, and the card yields to them. Questionnaire
-attention coverage therefore closes and reopens the chat after arranging the workbench. Held-arrival
-probes intercept the pending state before workspace entry, so the initial auto-open cannot consume the
-mount's one-time attention claim before the simulated arrival.
-Reconnect auto-open coverage (`chat-history.spec.ts`) drops the page's socket with the host running and,
-once the probe has forwarded the new connection's `session.list` answer, renames the current chat over a
-second wire. A new title on the tab means the page handled that answer, so a chat the pass opens from its
-local runtime is already placed. A chat it must read first opens only after that read, which the rename
-does not wait for, so the probe also asserts that no new `session.getMessages` for that chat went out on
-the new socket (a replayed read keeps its id): the pass sends the read while it handles the answer.
-First-entry close coverage holds the initial catalog answer after restored tabs appear, closes an inactive
-chat, and then releases the answer or reconnects. A never-placed chat with unfinished work must appear
-in the background before the probe asserts the closed chat stayed in history and the current tab kept
-focus; this positive barrier waits for the delayed passive pass without sleeps.
+Workspace entry restores this window's retained chat tabs and selection; an empty view stays empty even
+when disk or live sessions have unfinished work. Tests that need a seeded transcript explicitly open it
+from history (`enterDefaultWorkspace` optionally accepts that chat title). A pending questionnaire in
+an opened chat claims focus and reveal at once. Workbench shortcuts pressed afterwards are user input,
+and the card yields to them. Questionnaire attention coverage closes and reopens the chat after
+arranging the workbench. Held-arrival probes intercept pending state before the chat opens.
+`chat-history.spec.ts` covers worktree selection and reload preserving the selected open chat, closing
+all tabs staying empty, and a fresh peer surface discovering existing chats only through history.
+Reconnect coverage drops the page's socket with the host running and renames the current chat over a
+second wire after the new catalog answer; the renamed tab is a positive completion barrier. Unplaced
+sessions stay in history without transcript reads. First-entry close coverage holds the initial catalog
+answer after restored tabs appear, closes an inactive chat, then releases the answer or reconnects;
+a never-placed unfinished chat appears in history while the retained tab keeps selection.
 Showing a side or the bottom focuses its selected tab (its edge-rail control when no tab renders) one
 animation frame after the region renders; a probe that then focuses inside the shown region first waits
 for that endpoint, or a late frame moves focus away from the probe's target.
@@ -1110,8 +1107,8 @@ preview on the plan page and its live slot taking Esc and a click answer. `ask-k
 card's keyboard pass: F6 and Mod+1 landing on the current option while Mod+L keeps the composer, Shift+Tab
 from the composer, Esc back with the question docked, a click answer parking on the receipt without a ring
 and a keyboard one in the composer, a question arriving (its seeded session reported idle, then waiting,
-through a routed wire, idle from before the workspace is entered: its auto-open would otherwise show the
-question waiting and spend that chat mount's one claim) that takes focus from a walked transcript item,
+through a routed wire, idle before the chat is explicitly opened: opening it while waiting would
+spend that chat mount's one claim) that takes focus from a walked transcript item,
 a Tab-focused button, an empty
 composer (also after Mod+L, and after a Mod+L that won over an earlier waiting call the wire names) or a
 button the mouse focused (Chromium only: WebKit never focuses a clicked button, and every WebKit

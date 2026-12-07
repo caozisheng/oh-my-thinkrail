@@ -123,7 +123,10 @@ roster's catalog reads ([[submodule-web-panels]]).
   All project response call sites use the same updater, so the open and recent copies cannot drift.
   Explicit local transitions are **`selectMain()`**, **`selectProject(projectId, opts?)`**, and
   **`activateWorkspace(workspace)`**; each updates its coupled scope ids atomically, and there is no generic
-  active-workspace setter that can split the invariant. **`workspaceSelectionHistory: string[]`** is this
+  active-workspace setter that can split the invariant. Selecting a `kind: "chat"` workspace explicitly
+  targets its one host-reported session through `activateWorkspaceFromRoute`, including an unsent live
+  chat. These rows stand for individual conversations; repository/worktree entry restores only retained
+  local placements and never chooses a session from the host catalog. **`workspaceSelectionHistory: string[]`** is this
   page's most-recent-first workspace attention: every ordinary, route-driven, and history-search activation
   moves its destination to the front, while project/main selection leaves the recency intact. It is not host
   state, URL history, or reload persistence. **`expandedProjectIds: Record<string, true>`** is the

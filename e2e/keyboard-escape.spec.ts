@@ -49,7 +49,7 @@ function seedChat() {
 async function openSeededChat(page: Page) {
 	await openFixtureProject(page);
 	const session = seedChat();
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, "escape leaves the field");
 	await expect(
 		page.locator("[data-chat-row-id]").filter({ hasText: "Summary: retry the upload" }),
 	).toBeVisible();

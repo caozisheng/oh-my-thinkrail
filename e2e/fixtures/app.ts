@@ -295,10 +295,11 @@ export async function openFixtureProject(
 	await expect(defaultWorkspaceRow(page)).toBeVisible({ timeout: SLOW_HOST_STEP_MS });
 }
 
-export async function enterDefaultWorkspace(page: Page): Promise<void> {
+export async function enterDefaultWorkspace(page: Page, chatTitle?: string): Promise<void> {
 	await page.getByTestId("welcome-action").filter({ hasText: "Work in project folder" }).click();
 	await expect(defaultWorkspaceRow(page)).toHaveAttribute("data-active", "true");
 	await expect(page.getByTestId("center-tabs")).toBeVisible();
+	if (chatTitle !== undefined) await openPersistedChat(page, chatTitle);
 }
 
 // Use this helper when a pane must be visible; rail controls toggle on each click. "files" means Files in All mode, "changes" Files in Changed mode.

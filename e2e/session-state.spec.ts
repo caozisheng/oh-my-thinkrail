@@ -219,9 +219,7 @@ test("working dots stay green on inactive workspaces and collapsed projects unti
 	await expect(dot).toHaveCount(0);
 });
 
-test("entering a workspace clears its visible unread result without a chat click", async ({
-	page,
-}) => {
+test("opening a workspace history chat clears its visible unread result", async ({ page }) => {
 	await openFixtureProject(page);
 	const session = seedWorkspaceSession(realpathSync(E2E_FIXTURE_REPO), {
 		name: "workspace entry receipt",
@@ -235,7 +233,7 @@ test("entering a workspace clears its visible unread result without a chat click
 		const workspace = defaultWorkspaceRow(page);
 		await expectNoCompletionMarker(workspace);
 
-		await enterDefaultWorkspace(page);
+		await enterDefaultWorkspace(page, "workspace entry receipt");
 		await expect(page.getByText("Visible workspace result.", { exact: true })).toBeVisible();
 		await expect(workspace).not.toHaveAttribute("data-attention", /.+/);
 	} finally {

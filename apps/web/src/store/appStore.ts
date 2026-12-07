@@ -3344,7 +3344,15 @@ export const useAppStore = create<AppState>((set, get) => ({
 			routeChatTarget: null,
 		}),
 	activateWorkspace: (workspace) => {
-		if (refusesEntry(get(), workspace.id)) return;
+		const state = get();
+		if (refusesEntry(state, workspace.id)) return;
+		if (selectWorkspaceById(state, workspace.id)?.kind === "chat") {
+			const sessionId = Object.keys(state.sessionStateByWorkspace[workspace.id] ?? {})[0];
+			if (sessionId) {
+				state.activateWorkspaceFromRoute(workspace, sessionId);
+				return;
+			}
+		}
 		set((state) => workspaceActivationPatch(state, workspace));
 	},
 	activateGroupWorkspace: (project, workspace) =>

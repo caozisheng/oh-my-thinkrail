@@ -68,9 +68,11 @@ test("a transcript that fails to load says so and stays in history", async ({ pa
 	seedOpenTodo(readable.id, "finish the readable work");
 
 	await expect(defaultWorkspaceRow(page)).toBeVisible();
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, "the readable chat");
 
 	await expect(page.getByText("load me fine")).toBeVisible();
+	await page.getByTestId("chat-history").first().click();
+	await page.getByTestId("closed-chat-item").filter({ hasText: "the unreadable chat" }).click();
 	await expect(
 		page
 			.locator('[data-testid="toast"][data-variant="error"]')
@@ -82,7 +84,9 @@ test("a transcript that fails to load says so and stays in history", async ({ pa
 	).toHaveCount(1);
 });
 
-test("a failed never-empty fallback keeps its chat reachable too", async ({ page }) => {
+test("a failed explicit history open keeps its chat reachable from an empty workspace", async ({
+	page,
+}) => {
 	let onlyId = "";
 	await failGetMessagesFor(page, () => onlyId);
 	await openFixtureProject(page);
@@ -96,6 +100,8 @@ test("a failed never-empty fallback keeps its chat reachable too", async ({ page
 
 	await expect(defaultWorkspaceRow(page)).toBeVisible();
 	await enterDefaultWorkspace(page);
+	await page.getByTestId("chat-history").first().click();
+	await page.getByTestId("closed-chat-item").filter({ hasText: "the only chat" }).click();
 
 	await expect(
 		page

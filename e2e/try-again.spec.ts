@@ -55,7 +55,7 @@ test("a final agent failure offers Try again as an ordinary visible prompt", asy
 		],
 	});
 
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, "network failure chat");
 	await expect(page.locator('[data-testid="editor-tab"][data-kind="chat"]')).toHaveCount(1);
 
 	const failure = page
@@ -99,7 +99,7 @@ test("a subscription-limit failure offers the usage page and provider settings i
 		],
 	});
 
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, "extra usage chat");
 	const failure = page
 		.locator('[data-testid="chat-message"][data-role="error"]')
 		.filter({ hasText: "Third-party apps now draw from your extra usage" });
@@ -187,7 +187,7 @@ test("a proxy rejecting fallbacks offers one click that turns fallback off and r
 	await openFixtureProject(page);
 	const chat = seedFallbackFailure();
 
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, "proxy fallback chat");
 	const failure = page
 		.locator('[data-testid="chat-message"][data-role="error"]')
 		.filter({ hasText: "does not support fallback field" });
@@ -215,7 +215,7 @@ test("a failed fallback repair says so and keeps the button without retrying", a
 	await openFixtureProject(page);
 	seedFallbackFailure();
 
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, "proxy fallback chat");
 	const failure = page
 		.locator('[data-testid="chat-message"][data-role="error"]')
 		.filter({ hasText: "does not support fallback field" });
@@ -234,7 +234,7 @@ test("a chat whose model already sends no fallbacks just retries", async ({ page
 	await openFixtureProject(page);
 	const chat = seedFallbackFailure();
 
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, "proxy fallback chat");
 	const failure = page
 		.locator('[data-testid="chat-message"][data-role="error"]')
 		.filter({ hasText: "does not support fallback field" });

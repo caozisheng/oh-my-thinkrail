@@ -4,11 +4,13 @@ import { join } from "node:path";
 import { expect, type Page, test, type WebSocketRoute } from "@playwright/test";
 import { TodoStore } from "pi-todos/core";
 import {
+	createWorkspaceViaDialog,
 	defaultWorkspaceRow,
 	enterDefaultWorkspace,
 	openFixtureProject,
 	openPersistedChat,
 	revealFirstProjectWorkspaces,
+	worktreeRows,
 } from "./fixtures/app";
 import {
 	moveMouseToChatViewport,
@@ -38,9 +40,7 @@ test.afterEach(() => {
 	rmSync(join(E2E_FIXTURE_REPO, ".thinkrail"), { recursive: true, force: true });
 });
 
-test("a disk chat with unfinished work auto-opens; a finished one stays in local history", async ({
-	page,
-}) => {
+test("workspace entry leaves unfinished and finished disk chats in history", async ({ page }) => {
 	await openFixtureProject(page);
 
 	const todoChat = seedWorkspaceSession(repoCwd(), {
@@ -71,10 +71,13 @@ test("a disk chat with unfinished work auto-opens; a finished one stays in local
 	await enterDefaultWorkspace(page);
 
 	const chatTabs = page.locator('[data-testid="editor-tab"][data-kind="chat"]');
-	await expect(chatTabs).toHaveCount(1);
-	await expect(page.getByText("stopped before the final verification pass")).toBeVisible();
+	await expect(chatTabs).toHaveCount(0);
+	await expect(page.getByTestId("workspace-ready").first()).toBeVisible();
 	await page.getByTestId("chat-history").first().click();
-	await expect(page.getByTestId("closed-chat-item")).toHaveCount(1);
+	await expect(page.getByTestId("closed-chat-item")).toHaveCount(2);
+	await expect(
+		page.getByTestId("closed-chat-item").filter({ hasText: "the migration chat" }),
+	).toBeVisible();
 	await expect(
 		page.getByTestId("closed-chat-item").filter({ hasText: "release notes chat" }),
 	).toBeVisible();
@@ -89,7 +92,7 @@ test("the native name command renames a chat durably without sending an agent tu
 		messages: [{ role: "user", text: "existing prompt", timestamp: BASE_TS }],
 	});
 
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, "before command rename");
 	const chatTab = page.locator('[data-testid="editor-tab"][data-kind="chat"]');
 	await expect(chatTab).toContainText("before command rename");
 	const input = page.getByTestId("chat-input");
@@ -119,7 +122,7 @@ test("open and closed chat rename controls edit their labels inline", async ({ p
 	});
 	setMtime(open.path, BASE_TS + 10_000);
 
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, "open before rename");
 	const chatTab = page.locator('[data-testid="editor-tab"][data-kind="chat"]');
 	await expect(chatTab).toContainText("open before rename");
 	const startTabRename = async () => {
@@ -336,7 +339,7 @@ test("a closed chat can be moved to trash from history", async ({ page }) => {
 	});
 	setMtime(kept.path, BASE_TS + 50_000);
 
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, "keep this chat");
 	await expect(page.getByText("keep this transcript")).toBeVisible();
 	await page.getByTestId("chat-history").first().click();
 	const row = page.getByTestId("closed-chat-row").filter({ hasText: "trash this chat" });
@@ -369,7 +372,7 @@ test("trashing a chat converges to a second client", async ({ page, context }) =
 	});
 	setMtime(doomed.path, BASE_TS);
 
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, "shared doomed chat");
 	await expect(page.getByText("shared doomed transcript")).toBeVisible();
 
 	const page2 = await context.newPage();
@@ -377,6 +380,7 @@ test("trashing a chat converges to a second client", async ({ page, context }) =
 	await expect(page2.getByTestId("connection-status")).toHaveAttribute("data-status", "connected");
 	await revealFirstProjectWorkspaces(page2);
 	await defaultWorkspaceRow(page2).click();
+	await openPersistedChat(page2, "shared doomed chat");
 	await expect(page2.getByText("shared doomed transcript")).toBeVisible();
 
 	const chatTab = page.locator('[data-testid="editor-tab"][data-kind="chat"]');
@@ -403,7 +407,7 @@ test("a client that misses chat deletion while offline reconciles it after recon
 	});
 	setMtime(doomed.path, BASE_TS);
 
-	await enterDefaultWorkspace(page);
+	await enterDefaultWorkspace(page, "offline doomed chat");
 	await expect(page.getByText("offline doomed transcript")).toBeVisible();
 
 	const context2 = await browser.newContext();
@@ -419,6 +423,7 @@ test("a client that misses chat deletion while offline reconciles it after recon
 	await expect(page2.getByTestId("connection-status")).toHaveAttribute("data-status", "connected");
 	await revealFirstProjectWorkspaces(page2);
 	await defaultWorkspaceRow(page2).click();
+	await openPersistedChat(page2, "offline doomed chat");
 	await expect(page2.getByText("offline doomed transcript")).toBeVisible();
 
 	offline = true;
@@ -448,9 +453,7 @@ test("a client that misses chat deletion while offline reconciles it after recon
 	await context2.close();
 });
 
-test("with no TODOs, the single newest disk chat opens as a fallback; older ones stay in history", async ({
-	page,
-}) => {
+test("an empty workspace leaves even its newest disk chat in history", async ({ page }) => {
 	await openFixtureProject(page);
 
 	const older = seedWorkspaceSession(repoCwd(), {
@@ -467,12 +470,67 @@ test("with no TODOs, the single newest disk chat opens as a fallback; older ones
 	await enterDefaultWorkspace(page);
 
 	const chatTabs = page.locator('[data-testid="editor-tab"][data-kind="chat"]');
-	await expect(chatTabs).toHaveCount(1);
-	await expect(page.getByText("the newest fallback chat")).toBeVisible();
+	await expect(chatTabs).toHaveCount(0);
 	await page.getByTestId("chat-history").first().click();
-	await expect(page.getByTestId("closed-chat-item")).toHaveCount(1);
+	await expect(page.getByTestId("closed-chat-item")).toHaveCount(2);
+	await expect(
+		page.getByTestId("closed-chat-item").filter({ hasText: "newest fallback chat" }),
+	).toBeVisible();
 	await expect(
 		page.getByTestId("closed-chat-item").filter({ hasText: "older fallback chat" }),
+	).toBeVisible();
+});
+
+test("a worktree restores its last selected open chat and stays empty after all chats close", async ({
+	page,
+}) => {
+	await openFixtureProject(page);
+	const workspace = await createWorkspaceViaDialog(page);
+	const row = worktreeRows(page).filter({ hasText: workspace.name });
+	const older = seedWorkspaceSession(workspace.worktreePath, {
+		name: "older selected chat",
+		messages: [{ role: "user", text: "the older selected transcript", timestamp: BASE_TS }],
+	});
+	setMtime(older.path, BASE_TS);
+	const newer = seedWorkspaceSession(workspace.worktreePath, {
+		name: "newer history chat",
+		messages: [{ role: "user", text: "the newer transcript", timestamp: BASE_TS + 50_000 }],
+	});
+	setMtime(newer.path, BASE_TS + 50_000);
+	await openChatTabs(page).getByTestId("editor-tab-close").click();
+	await defaultWorkspaceRow(page).click();
+	await row.getByRole("treeitem").click();
+	await expect(openChatTabs(page)).toHaveCount(0);
+	await openPersistedChat(page, "newer history chat");
+	await openPersistedChat(page, "older selected chat");
+	await expect(activeTab(page)).toContainText("older selected chat");
+
+	await defaultWorkspaceRow(page).click();
+	await expect(openChatTabs(page)).toHaveCount(0);
+	await row.getByRole("treeitem").click();
+	await expect(openChatTabs(page)).toHaveCount(2);
+	await expect(activeTab(page)).toContainText("older selected chat");
+	await page.evaluate(() => {
+		window.history.replaceState(null, "", window.location.hash.replace(/\/chats\/[^/]+$/, ""));
+	});
+	await page.reload();
+	await expect(activeTab(page)).toContainText("older selected chat");
+	await expect(page.getByText("the older selected transcript", { exact: true })).toBeVisible();
+	await activeTab(page).getByTestId("editor-tab-close").click();
+	await expect(activeTab(page)).toContainText("newer history chat");
+	await activeTab(page).getByTestId("editor-tab-close").click();
+	await expect(openChatTabs(page)).toHaveCount(0);
+	await defaultWorkspaceRow(page).click();
+	await row.getByRole("treeitem").click();
+	await page.reload();
+	await expect(page.getByTestId("workspace-ready").first()).toBeVisible();
+	await expect(openChatTabs(page)).toHaveCount(0);
+	await page.getByTestId("chat-history").first().click();
+	await expect(
+		page.getByTestId("closed-chat-item").filter({ hasText: "older selected chat" }),
+	).toBeVisible();
+	await expect(
+		page.getByTestId("closed-chat-item").filter({ hasText: "newer history chat" }),
 	).toBeVisible();
 });
 
@@ -480,7 +538,6 @@ interface Frame {
 	id?: string;
 	method?: string;
 	params?: { sessionId?: string };
-	result?: { messages?: unknown[] };
 }
 
 function frameOf(message: string | Buffer): Frame | null {
@@ -507,32 +564,20 @@ async function currentChat(page: Page): Promise<ChatRoute> {
 	return { workspaceId: decodeURIComponent(workspaceId), sessionId: decodeURIComponent(sessionId) };
 }
 
-interface FirstSocketReads {
-	breakOf?: () => string | undefined;
-	dropOf?: () => string | undefined;
-}
-
-async function routeDroppableSocket(
-	page: Page,
-	firstSocket: FirstSocketReads = {},
-): Promise<{
-	droppedReads: string[];
+async function routeDroppableSocket(page: Page): Promise<{
 	reconnectReads: string[];
-	reconnect(): Promise<void>;
 	reconnectAndRename(chat: ChatRoute, title: string): Promise<void>;
 }> {
 	let socket: WebSocketRoute | undefined;
 	let socketsOpened = 0;
 	let listsAnswered = 0;
 	const seenRequestIds = new Set<string>();
-	const droppedReads: string[] = [];
 	const reconnectReads: string[] = [];
 	await page.routeWebSocket(/\/ws(\?|$)/, (ws) => {
 		socketsOpened += 1;
 		listsAnswered = 0;
 		const reconnected = socketsOpened > 1;
 		const lists = new Set<string>();
-		const brokenReads = new Set<string>();
 		socket = ws;
 		const server = ws.connectToServer();
 		ws.onMessage((message) => {
@@ -543,23 +588,11 @@ async function routeDroppableSocket(
 			const read = frame?.method === "session.getMessages" ? frame.params?.sessionId : undefined;
 			if (reconnected && read && !resent) reconnectReads.push(read);
 			if (id) seenRequestIds.add(id);
-			if (!reconnected && read && id) {
-				if (read === firstSocket.dropOf?.()) {
-					droppedReads.push(read);
-					return;
-				}
-				if (read === firstSocket.breakOf?.()) brokenReads.add(id);
-			}
 			server.send(message);
 		});
 		server.onMessage((message) => {
 			const frame = frameOf(message);
 			const id = frame?.id;
-			if (id && brokenReads.has(id) && Array.isArray(frame.result?.messages)) {
-				frame.result.messages.push({ role: "user", content: null, timestamp: BASE_TS });
-				ws.send(JSON.stringify(frame));
-				return;
-			}
 			ws.send(message);
 			if (ws === socket && id && lists.has(id)) listsAnswered += 1;
 		});
@@ -572,9 +605,7 @@ async function routeDroppableSocket(
 		await expect.poll(() => listsAnswered).toBeGreaterThan(0);
 	};
 	return {
-		droppedReads,
 		reconnectReads,
-		reconnect,
 		async reconnectAndRename(chat, title) {
 			await reconnect();
 			const wire = await E2eWire.connect(Number(new URL(page.url()).port));
@@ -680,10 +711,12 @@ for (const mode of ["reply", "reconnect"] as const) {
 		await expect(openChatTabs(page)).toHaveCount(1);
 		await catalog.resume(mode);
 
-		await expect(openChatTabs(page).filter({ hasText: "background entry work" })).toBeVisible();
-		await expect(openChatTabs(page)).toHaveCount(2);
+		await expect(openChatTabs(page)).toHaveCount(1);
 		await expect(activeTab(page)).toContainText("kept during catalog");
 		await page.getByTestId("chat-history").first().click();
+		await expect(
+			page.getByTestId("closed-chat-item").filter({ hasText: "background entry work" }),
+		).toBeVisible();
 		await expect(
 			page.getByTestId("closed-chat-item").filter({ hasText: "closed before catalog" }),
 		).toBeVisible();
@@ -728,9 +761,9 @@ test("a chat another window started stays in history after a reconnect", async (
 	await expect(page2.getByTestId("connection-status")).toHaveAttribute("data-status", "connected");
 	await revealFirstProjectWorkspaces(page2);
 	await defaultWorkspaceRow(page2).click();
-	await expect(openChatTabs(page2)).toHaveCount(1);
+	await expect(openChatTabs(page2)).toHaveCount(0);
 	await page2.getByTestId("new-chat").first().click();
-	await expect(openChatTabs(page2)).toHaveCount(2);
+	await expect(openChatTabs(page2)).toHaveCount(1);
 	await expect.poll(async () => (await currentChat(page2)).sessionId).not.toBe(current.sessionId);
 	const peer = await currentChat(page2);
 	await page.getByTestId("chat-history").first().click();
@@ -746,151 +779,4 @@ test("a chat another window started stays in history after a reconnect", async (
 	await page.getByTestId("chat-history").first().click();
 	await expect(page.getByTestId("closed-chat-item")).toHaveCount(1);
 	await page2.close();
-});
-
-test("an auto-open cut by a dropped socket runs on the next connection", async ({ page }) => {
-	let socketsOpened = 0;
-	let cutRequestId: string | undefined;
-	let cutReadAnswered = () => {};
-	const cutReadAnsweredOnNewSocket = new Promise<void>((resolve) => {
-		cutReadAnswered = resolve;
-	});
-	await page.routeWebSocket(/\/ws(\?|$)/, (ws) => {
-		socketsOpened += 1;
-		const first = socketsOpened === 1;
-		const lists = new Set<string>();
-		const server = ws.connectToServer();
-		ws.onMessage((message) => {
-			const frame = frameOf(message);
-			if (first && frame?.method === "session.getMessages") {
-				cutRequestId = frame.id;
-				void ws.close();
-				return;
-			}
-			if (!first && frame?.method === "session.list" && frame.id) lists.add(frame.id);
-			server.send(message);
-		});
-		server.onMessage((message) => {
-			const id = frameOf(message)?.id;
-			if (!first && id && lists.has(id)) {
-				void cutReadAnsweredOnNewSocket.then(() => ws.send(message));
-				return;
-			}
-			ws.send(message);
-			if (!first && id && id === cutRequestId) cutReadAnswered();
-		});
-	});
-	await openFixtureProject(page);
-	const only = seedWorkspaceSession(repoCwd(), {
-		name: "cut fallback chat",
-		messages: [{ role: "user", text: "the cut fallback chat", timestamp: BASE_TS }],
-	});
-	setMtime(only.path, BASE_TS);
-
-	await enterDefaultWorkspace(page);
-
-	await expect.poll(() => cutRequestId).toBeDefined();
-	await expect.poll(() => socketsOpened).toBeGreaterThan(1);
-	await expect(openChatTabs(page)).toHaveCount(1);
-	await expect(page.getByText("the cut fallback chat")).toBeVisible();
-});
-
-test("a reconnect after a first entry that opened a chat keeps the rest in history", async ({
-	page,
-}) => {
-	let heldSessionId: string | undefined;
-	const socket = await routeDroppableSocket(page, { dropOf: () => heldSessionId });
-	await openFixtureProject(page);
-	const opened = seedWorkspaceSession(repoCwd(), {
-		name: "opened todo chat",
-		messages: [{ role: "user", text: "the opened todo chat", timestamp: BASE_TS + 50_000 }],
-	});
-	setMtime(opened.path, BASE_TS + 50_000);
-	seedOpenTodo(opened.id, "finish the opened chat");
-	const held = seedWorkspaceSession(repoCwd(), {
-		name: "held todo chat",
-		messages: [{ role: "user", text: "the held todo chat", timestamp: BASE_TS }],
-	});
-	setMtime(held.path, BASE_TS);
-	seedOpenTodo(held.id, "finish the held chat");
-	heldSessionId = held.id;
-
-	await enterDefaultWorkspace(page);
-	await expect(page.getByText("the opened todo chat")).toBeVisible();
-	expect(socket.droppedReads).toContain(held.id);
-	const current = await currentChat(page);
-
-	await socket.reconnectAndRename(current, "the opened chat");
-
-	await expect(activeTab(page)).toContainText("the opened chat");
-	expect(socket.reconnectReads).not.toContain(held.id);
-	await expect(openChatTabs(page)).toHaveCount(1);
-	await page.getByTestId("chat-history").first().click();
-	await expect(
-		page.getByTestId("closed-chat-item").filter({ hasText: "held todo chat" }),
-	).toBeVisible();
-});
-
-test("a first entry that failed to load its chats does not retry on a reconnect", async ({
-	page,
-}) => {
-	let brokenSessionId: string | undefined;
-	const socket = await routeDroppableSocket(page, { breakOf: () => brokenSessionId });
-	await openFixtureProject(page);
-	const broken = seedWorkspaceSession(repoCwd(), {
-		name: "broken todo chat",
-		messages: [{ role: "user", text: "the broken todo chat", timestamp: BASE_TS }],
-	});
-	setMtime(broken.path, BASE_TS);
-	seedOpenTodo(broken.id, "finish the broken chat");
-	brokenSessionId = broken.id;
-
-	await enterDefaultWorkspace(page);
-	await expect(page.locator('[data-testid="toast"][data-variant="error"]')).toBeVisible();
-	await page.getByTestId("new-chat").first().click();
-	await expect(openChatTabs(page)).toHaveCount(1);
-	const current = await currentChat(page);
-
-	await socket.reconnectAndRename(current, "the current chat");
-
-	await expect(activeTab(page)).toContainText("the current chat");
-	expect(socket.reconnectReads).not.toContain(broken.id);
-	await expect(openChatTabs(page)).toHaveCount(1);
-});
-
-test("a first entry finished on the next connection keeps a later closed chat in history", async ({
-	page,
-}) => {
-	let heldSessionId: string | undefined;
-	const socket = await routeDroppableSocket(page, { dropOf: () => heldSessionId });
-	await openFixtureProject(page);
-	const held = seedWorkspaceSession(repoCwd(), {
-		name: "held todo chat",
-		messages: [{ role: "user", text: "the held todo chat", timestamp: BASE_TS }],
-	});
-	setMtime(held.path, BASE_TS);
-	seedOpenTodo(held.id, "finish the held chat");
-	heldSessionId = held.id;
-
-	await enterDefaultWorkspace(page);
-	await expect.poll(() => socket.droppedReads).toContain(held.id);
-	await socket.reconnect();
-	await expect(page.getByText("the held todo chat")).toBeVisible();
-	await page.getByTestId("new-chat").first().click();
-	await expect(openChatTabs(page)).toHaveCount(2);
-	await expect.poll(async () => (await currentChat(page)).sessionId).not.toBe(held.id);
-	const current = await currentChat(page);
-	await openChatTabs(page).filter({ hasText: "held todo chat" }).click();
-	await expect(activeTab(page)).toContainText("held todo chat");
-	await activeTab(page).getByTestId("editor-tab-close").click();
-	await expect(openChatTabs(page)).toHaveCount(1);
-
-	await socket.reconnectAndRename(current, "the current chat");
-
-	await expect(activeTab(page)).toContainText("the current chat");
-	await expect(openChatTabs(page)).toHaveCount(1);
-	await page.getByTestId("chat-history").first().click();
-	await expect(
-		page.getByTestId("closed-chat-item").filter({ hasText: "held todo chat" }),
-	).toBeVisible();
 });
