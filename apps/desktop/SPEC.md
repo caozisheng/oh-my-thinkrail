@@ -11,6 +11,8 @@ references: [submodule-web-navigation, module-artifact-tests, module-ci-release,
 
 ## Responsibility
 
+ThinkRail does not collect product telemetry, report errors to remote analytics services, or link website visits to installations. Local diagnostics remain local. Analytics preferences, consent prompts, remote surveys, installation identifiers and acquisition claims are removed.
+
 The native Electrobun launcher/client over the existing web UI and wire. The local-host profile embeds
 the server in the Electrobun Bun process, serves the packaged web artifact on one loopback origin, and
 opens that origin in a native system webview. `apps/cli` remains the sibling browser launcher and release
@@ -100,14 +102,7 @@ another.
    through `@thinkrail/server`'s static import graph. The generator's key map must satisfy every key of the server-owned
    `BundledExtensions` contract, so adding a required launcher field fails desktop typecheck instead of
    producing a packaged-only `undefined`. It then calls `bootHost({ resolveShellEnv: true, … })` on loopback port `0` with the staged web
-   directory, baked version and release-only analytics key, `desktop` analytics provenance, and, only when packaged, the launcher-supplied
-   `Utils.openExternal` callback used by the host's one-shot browser attribution claim. The callback passes through
-   `DesktopHostOptions` and the generated runtime. The first native-window `dom-ready` explicitly calls the
-   proxied `host.server.startAttributionClaim()` readiness method; host boot and elapsed time do not start a
-   saved-choice claim. The launcher registers `thinkrail` as a macOS URL scheme (`app.urlSchemes`);
-   the only deep-link surface is the `open-url` path below. The runtime also passes `appRoot`
-   (`runtimeDir/..`, i.e. `Resources/app`) so error-report frames are rooted at the packaged app, and returns
-   `reportDesktopError` as `DesktopHost.reportError`.
+   directory and baked version. The first main-window dom-ready completes local startup.
 5. Restore the valid route fragment and bounded client-preference map for
    `{ backendProfileId: "local", windowId: "main" }`. The route is appended to the fresh origin; the
    preference map is serialized as data and prepended to the preload source so the web client can hydrate
@@ -122,22 +117,14 @@ another.
    ([[electrobun-compatibility]]).
 
 The runtime bundle is built with `--outdir` + `--entry-naming` (Bun refuses external maps with
-`--outfile`). Only in a credentialed release build (`THINKRAIL_SOURCEMAPS_RELEASE`, [[module-ci-release]])
-does `preBuild` emit an external map, inject the PostHog chunk id itself, upload a `.js` copy + map with
-`posthog-cli sourcemap upload` through the root `posthog-cli` script (the web package's checksum-verified
-runner), and delete the map: posthog-cli's own `inject` skips `.ts` files and would
-push Bun's `// @bun` pragma off line 1, so the registration statement becomes line 2 and the map shifts
-one line. The chunk id is a UUID hashed from the release, the code **and** its map: Bun emits
-byte-identical JS for a different checkout path (the generated entry's absolute imports live only in
-`sourcesContent`) or a comment-only source change, and posthog-cli's symbol-set upload fails on an
-existing chunk id with different content. `preBuild` also refuses to stage web `.map` files.
+`--outfile`). `preBuild` refuses to stage web `.map` files. There is no source-map upload or tracking-id injection.
 
 Handled native-shell failures that carry an error (keyboard state, title-bar double-click, update
 listener/lifecycle/journal, native-label writes, leaving the bundle working directory, Windows frame restore,
 Windows window icon, Windows taskbar identity, startup) go through `errorReporting.ts`'s
 `desktopError(scope, message, error)`:
 the `[desktop] …` console line stays, and once the host has booted the error is forwarded to
-`DesktopHost.reportError` as a sanitized `desktop` error report ([[submodule-server-analytics]]); before
+`DesktopHost.reportError` for local logging; before
 that it is console-only. Uncaught main-process faults need no seam — they share the host's process
 handlers. `updates` reaches this sibling helper directly.
 
@@ -501,7 +488,7 @@ webview, so granting the microphone to the webview grants it only to ThinkRail's
 Every quit path calls the shared idempotent asynchronous server shutdown once, including a startup
 failure after acquiring the host but before the native window or quit listener is ready. Shutdown ownership
 begins as soon as the host is acquired. It settles/aborts active agent work within its bound, drains
-analytics, disposes server resources and PTYs, and closes sockets.
+disposes server resources and PTYs, and closes sockets.
 Electrobun's synchronous `before-quit` callback cancels quit while that promise is pending and retries
 `Utils.quit()` under a completion guard. Startup failure also requests quit directly through that coordinator
 in the error-dialog finalizer, so even missing quit interception or a failed dialog cannot bypass shutdown.

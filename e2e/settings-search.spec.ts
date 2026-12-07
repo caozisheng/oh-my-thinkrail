@@ -81,7 +81,7 @@ test("results name their section; ↓ walks in, Enter jumps and flashes with the
 	page,
 }) => {
 	await openFixtureProject(page);
-	await openSettingsSection(page, "privacy");
+	await openSettingsSection(page, "notifications");
 	await page.keyboard.press("s");
 	await page.keyboard.type("message order");
 
@@ -92,7 +92,7 @@ test("results name their section; ↓ walks in, Enter jumps and flashes with the
 	await expect(results(page).first()).toHaveAttribute("data-result-id", "message-order");
 	await expect(hit).toContainText("Chat");
 	await expect(hit.locator("mark").first()).toBeVisible();
-	await expect(tab(page, "privacy")).toHaveAttribute("data-active", "true");
+	await expect(tab(page, "notifications")).toHaveAttribute("data-active", "true");
 
 	await page.keyboard.press("ArrowDown");
 	await expect(hit).toBeFocused();

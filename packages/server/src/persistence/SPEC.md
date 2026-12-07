@@ -9,6 +9,8 @@ depends-on: [module-contracts]
 
 ## Responsibility
 
+ThinkRail does not collect product telemetry, report errors to remote analytics services, or link website visits to installations. Local diagnostics remain local. Analytics preferences, consent prompts, remote surveys, installation identifiers and acquisition claims are removed.
+
 Missing or malformed `externalAccessEnabled` loads as false; only literal `true` enables sharing.
 
 Group owner records (`Project.kind: "group"`) and their `Workspace.kind: "group"` records partition
@@ -17,11 +19,11 @@ the domain lists; writes preserve the other half of that document. Repository JS
 them, so an older host cannot mistake a group folder for a repository. Malformed or newer group stores
 fail closed on writes, preserving the original file.
 
-Durable host state—projects, workspaces, cross-frontend app config, terminal catalogs, session completion receipts, installation identity, and server-only acquisition state—as JSON under the data dir, plus the one way a feature watches a user-filled data folder (`locales`, `themes`, `fonts`). Current workbench frame and workspace placement are frontend-local and have no host persistence.
+Durable host state—projects, workspaces, cross-frontend app config, terminal catalogs, session completion receipts, local environment state—as JSON under the data dir, plus the one way a feature watches a user-filled data folder (`locales`, `themes`, `fonts`). Current workbench frame and workspace placement are frontend-local and have no host persistence.
 
 ## Boundary
 
-- **Owns:** `dataDir()` (`THINKRAIL_DATA_DIR` — a supported, documented override that relocates all app state, also used for dev/e2e isolation; blank counts as unset and a leading `~` is the home directory — else this fork's own `~/.oh-my-thinkrail`, never upstream's `~/.thinkrail`, so fork and installed builds keep separate state; always resolved to an absolute path — a relative override would otherwise land managed worktrees in two places: `mkdirSync` resolves it against the host's cwd, `git -C <project>` against the project); project/workspace/config load-save operations and fieldwise validation over `DEFAULT_CONFIG` while preserving unknown top-level extension fields; versioned atomic `session-lifecycle.json` (latest observed settled completion + explicit-cancel run id), `session-receipts.json` (first-install baseline complete + session→handled completion id) and `turns.json` (per-workspace agent-run change sets, owned by `turns`); server-only `installation.json` (`{ id, appInstalled?: true }`) and campaign-only `attribution.json`; `repeat-hints.json` (`{ muted: { fingerprint, shingles }[] }` — the repeat hint's muted and already-saved prompts as hashes only, never words, newest kept up to `REPEAT_HINT_MUTED_LIMIT`; `loadRepeatHintMuted` / `saveRepeatHintMuted`); the structural load/save of `environment.json` (`loadHostEnvironment` / `saveHostEnvironment`, atomic, mode `0600`, semantics owned by [[submodule-server-environment]]). The non-rotating install UUID never crosses the wire.
+- **Owns:** `dataDir()` (`THINKRAIL_DATA_DIR` — a supported, documented override that relocates all app state, also used for dev/e2e isolation; blank counts as unset and a leading `~` is the home directory — else this fork's own `~/.oh-my-thinkrail`, never upstream's `~/.thinkrail`, so fork and installed builds keep separate state; always resolved to an absolute path — a relative override would otherwise land managed worktrees in two places: `mkdirSync` resolves it against the host's cwd, `git -C <project>` against the project); project/workspace/config load-save operations and fieldwise validation over `DEFAULT_CONFIG` while preserving unknown top-level extension fields; versioned atomic `session-lifecycle.json` (latest observed settled completion + explicit-cancel run id), `session-receipts.json` (first-install baseline complete + session→handled completion id) and `turns.json` (per-workspace agent-run change sets, owned by `turns`); `repeat-hints.json` (`{ muted: { fingerprint, shingles }[] }` — the repeat hint's muted and already-saved prompts as hashes only, never words, newest kept up to `REPEAT_HINT_MUTED_LIMIT`; `loadRepeatHintMuted` / `saveRepeatHintMuted`); the structural load/save of `environment.json` (`loadHostEnvironment` / `saveHostEnvironment`, atomic, mode `0600`, semantics owned by [[submodule-server-environment]]).
 - **Data folders:** `listDataFolder` (sorted, dot-files skipped, filtered by the owner), `fileStatSignature`, and
   `watchDataFolder`, the once-a-second folder-signature poll [[submodule-server-locales]] explains: it creates
   the folder once at start (reporting a failure to the owner), nudges once per changed listing, and never
@@ -49,11 +51,7 @@ Durable host state—projects, workspaces, cross-frontend app config, terminal c
   ThinkRail stored or pi recorded, `landsInChatsRoot()` the door policy for a path someone typed or picked
   (lexical, or canonical through the nearest existing ancestors — [[submodule-server-projects]]).
 - **Public surface (barrel):** `dataDir`, `chatsRoot`, `isUnderChatsRoot`, `landsInChatsRoot`, `loadChats`, `chatsStoreProblem` (+ `ChatsStoreProblem`),
-  `isChatsContainer`, `isChatWorkspace`, `PersistedChats`, `CHATS_FILE_VERSION`, the data-folder helpers above, project/workspace/config and terminal-catalog load-save operations, session receipt load-save operations, `ensureInstallation()` returning only `{ id }`, narrow install/browser claim operations, and strict acquisition read/save. Initial ID creation publishes a complete sibling temp via atomic no-overwrite hard link and rereads a concurrent winner; malformed existing records are preserved. An exclusive install-claim marker elects one packaged host across processes. The complete installation JSON is atomically replaced; caught replacement failures remove the marker and temp for retry, while a crash after claiming may consume the event without emission. Legacy installed records remain claimed.
-- **Browser attempt:** `attribution.json` exclusively creates its first `{ browserClaimAttempted: true }` marker with `wx`. Redeem atomically replaces it with strict first/last touch fields (bounded UTM values, referrer class, timestamp, and policy version); failed network or replacement work leaves the attempt terminal. Retention is 30 days after `last_touch`: expired or invalid records become terminal. The persisted schema rejects claim/verifier/challenge/URL, journey/bridge IDs, IP, and user agent. Other state has no cross-process lock.
-- **Allowed deps:** `contracts` (`Project`, `Workspace`, `AppConfig`, `HostEnvironment`, `LayoutPreset`, `DEFAULT_CONFIG`,
-  `isTerminalWindowsShell`); Node `fs`/`os`/`path`.
-- **Forbidden:** importing feature siblings or `host`; deriving session state; storing transcript content, cached running/input state, or local activation; combining lifecycle metadata with read receipts; persisting a current frame/view, selection/focus, or frontend-surface identity; reading alternate config keys or old schemas; or reading, rewriting, or deleting old host layout snapshots.
+  `isChatsContainer`, `isChatWorkspace`, `PersistedChats`, `CHATS_FILE_VERSION`, the data-folder helpers above, project/workspace/config and terminal-catalog load-save operations, session receipt load-save operations.
 
 Project and workspace loads return `Project.path` / `Workspace.worktreePath` in the host's resolved spelling
 (architecture Decision 22). A record stored in another spelling — git's `C:/…`, an unresolved segment, a
@@ -86,9 +84,7 @@ deliberate: a v0.2.0-nightly.16 host refused to start on a bad `session-receipts
 it. Write failures stay conservative: they may resurface or retain attention but never record unseen work as
 read.
 
-Analytics config preserves a saved boolean preference and a valid `analyticsConsentConfirmed` boolean
-independently; absent/malformed values default false. A preference-only write never implies completion.
-Settings owns initial preference priming and preference-plus-confirmation writes.
+Legacy analytics preferences are ignored on load and removed on the next config save. Existing installation and attribution files are not read or recreated.
 
 Every config save stamps `configVersion` (currently `1`); load strips it, so it never reaches `AppConfig`
 or the wire. A config without it was written before version 1, and version 1's one step loads its stored

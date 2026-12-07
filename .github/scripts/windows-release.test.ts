@@ -110,9 +110,9 @@ describe("Windows desktop release identity", () => {
 		}
 	});
 
-	test("stamps full commit, stable channel and disabled analytics", () => {
+	test("stamps full commit and stable channel", () => {
 		expect(stampVersion(releaseMetadata(latest, sha, upstreamSha))).toBe(
-			`export const version = "1.2.3.abcdef01";\nexport const channel = "stable";\nexport const commit = "${sha}";\nexport const posthogProjectKey = "";\n`,
+			`export const version = "1.2.3.abcdef01";\nexport const channel = "stable";\nexport const commit = "${sha}";\n`,
 		);
 	});
 

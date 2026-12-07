@@ -9,7 +9,7 @@ import type {
 	NativeWindowState,
 } from "@thinkrail/contracts";
 import { resolveShellEnv } from "@thinkrail/shared/shellEnv";
-import { channel, commit, posthogProjectKey, version } from "@thinkrail/shared/version";
+import { channel, commit, version } from "@thinkrail/shared/version";
 import Electrobun, {
 	ApplicationMenu,
 	BrowserView,
@@ -25,7 +25,6 @@ import {
 	readMenuLabels,
 } from "./applicationMenu";
 import { hasDesktopArtifactTestSeam } from "./artifactSeam";
-import { attributionClaimOnFirstReadiness } from "./attributionReadiness";
 import { deliverDeepLinkWhenReady } from "./deepLinkBootstrap";
 import { desktopError, setDesktopErrorReporter } from "./errorReporting";
 import { installExternalNavigation, windowNavigationRules } from "./externalNavigation";
@@ -367,10 +366,6 @@ async function start(): Promise<void> {
 		staticDir: join(PATHS.VIEWS_FOLDER, "web"),
 		appVersion: version,
 		channel,
-		posthogProjectKey,
-		...(Electrobun.app.isPackaged
-			? { openExternal: (url: string) => Utils.openExternal(url) }
-			: {}),
 	});
 	setDesktopErrorReporter(host.reportError);
 	const quitCoordinator = createElectrobunQuitCoordinator(
@@ -668,16 +663,12 @@ async function start(): Promise<void> {
 		rpc.send.openFile(request);
 	};
 	let ready = false;
-	const startAttributionClaim = attributionClaimOnFirstReadiness(() =>
-		host.server.startAttributionClaim(),
-	);
 	mainWindow.webview.on("dom-ready", () => {
 		if (ready) return;
 		ready = true;
 		releaseStartupSplash?.();
 		startupSplash = undefined;
 		if (!neutral) deliverDeepLinkWhenReady(revealDeepLink);
-		startAttributionClaim();
 		updateController.start();
 		forkUpdateController.start();
 		const readyPath = process.env.THINKRAIL_DESKTOP_READY_FILE;

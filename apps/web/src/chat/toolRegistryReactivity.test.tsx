@@ -3,7 +3,6 @@ import type { ToolRenderer } from "@thinkrail/extension-api/web";
 import { currentTranslator } from "@thinkrail/locales/react";
 import { act, type ReactNode, useMemo } from "react";
 import { createRoot } from "react-dom/client";
-import { setErrorBoundaryReporter } from "../components/ErrorBoundary";
 import { deriveInteractionStates } from "./interactionState";
 import { deriveRows } from "./rows";
 import { ToolRendererBoundary } from "./ToolRendererBoundary";
@@ -184,8 +183,6 @@ describe("registry hooks", () => {
 
 describe("ToolRendererBoundary", () => {
 	test("a throwing renderer falls back for its row only, reports once per renderer, and resets on a new renderer or call", async () => {
-		const reports: Array<string | undefined> = [];
-		setErrorBoundaryReporter((_error, reportId) => reports.push(reportId));
 		const consoleError = spyOn(console, "error").mockImplementation(() => {});
 		const rendered: string[] = [];
 		const Mark = ({ label }: { label: string }) => {
@@ -230,7 +227,7 @@ describe("ToolRendererBoundary", () => {
 			expect(rendered).toContain("fallback:one");
 			expect(rendered).toContain("fallback:two");
 			expect(rendered).toContain("healthy");
-			expect(reports).toEqual(["tool-renderer"]);
+
 			rendered.length = 0;
 			await act(async () => root.render([row(healthy, "c1", "one")]));
 			expect(rendered).toEqual(["healthy"]);
@@ -246,17 +243,14 @@ describe("ToolRendererBoundary", () => {
 			expect(rendered.at(-1)).toBe("fallback:one");
 			await act(async () => root.render([row(brokenOnFirstCall, "c2", "one")]));
 			expect(rendered.at(-1)).toBe("second call");
-			expect(reports).toEqual(["tool-renderer", "tool-renderer"]);
 		} finally {
 			await act(async () => root.unmount());
-			setErrorBoundaryReporter(null);
+
 			consoleError.mockRestore();
 		}
 	});
 
 	test("a card that threw on partial arguments renders once the call completes; one that always throws stays on the fallback and reports once", async () => {
-		const reports: Array<string | undefined> = [];
-		setErrorBoundaryReporter((_error, reportId) => reports.push(reportId));
 		const consoleError = spyOn(console, "error").mockImplementation(() => {});
 		const rendered: string[] = [];
 		const Mark = ({ label }: { label: string }) => {
@@ -304,24 +298,20 @@ describe("ToolRendererBoundary", () => {
 			expect(rendered.at(-1)).toBe("fallback");
 			await act(async () => root.render(call(partialArgsBreak, "done", false, { title: "Ready" })));
 			expect(rendered.at(-1)).toBe("card:Ready");
-			expect(reports).toEqual(["tool-renderer"]);
 
 			await act(async () => root.render(call(alwaysBreaks, "running", true, {})));
 			await act(async () => root.render(call(alwaysBreaks, "running", false, {})));
 			await act(async () => root.render(call(alwaysBreaks, "done", false, {})));
 			await act(async () => root.render(call(alwaysBreaks, "done", false, { more: true })));
 			expect(rendered.at(-1)).toBe("fallback");
-			expect(reports).toEqual(["tool-renderer", "tool-renderer"]);
 		} finally {
 			await act(async () => root.unmount());
-			setErrorBoundaryReporter(null);
+
 			consoleError.mockRestore();
 		}
 	});
 
 	test("a throwing summary reads as no summary and reports once", () => {
-		const reports: Array<string | undefined> = [];
-		setErrorBoundaryReporter((_error, reportId) => reports.push(reportId));
 		try {
 			registerToolRenderer("throwing_summary", renderer("x"), {
 				summary: () => {
@@ -338,9 +328,7 @@ describe("ToolRendererBoundary", () => {
 			};
 			expect(getToolSummary(currentTranslator(), "throwing_summary", props)).toBe("");
 			expect(getToolSummary(currentTranslator(), "throwing_summary", props)).toBe("");
-			expect(reports).toEqual(["tool-summary"]);
 		} finally {
-			setErrorBoundaryReporter(null);
 		}
 	});
 });

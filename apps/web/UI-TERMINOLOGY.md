@@ -516,7 +516,6 @@ are the Top Bar's Connection Status and the Chat Header's Session Stats Bar.
 | Workspaces | `panels/WorkspacesSettings.tsx` → `WorkspacesSettings` | The settle period for idle workspaces, the projects folder and the worktree directory (`worktree-directory-input`, `worktree-directory-browse`) |
 | Integrations | `panels/GithubSettings.tsx` → `GithubSettings` | Local GitHub and GitLab CLI auth status, plus Matrix (section id `github`) |
 | Notifications | `panels/NotificationsSettings.tsx` → `NotificationsSettings` | Attention notifications and browser permission |
-| Privacy | `panels/PrivacySettings.tsx` → `PrivacySettings` | Additional usage-data sharing |
 | Updates | `updates/UpdateSettings.tsx` → `UpdateSettings` (injected, desktop only) | Software updates |
 
 ---

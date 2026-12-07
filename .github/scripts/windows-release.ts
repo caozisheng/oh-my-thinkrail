@@ -49,7 +49,7 @@ export function releaseMetadata(latest: unknown, sha: string, upstreamSha: strin
 }
 
 export function stampVersion(metadata: Metadata): string {
-	return `export const version = "${metadata.version}";\nexport const channel = "stable";\nexport const commit = "${metadata.sha}";\nexport const posthogProjectKey = "";\n`;
+	return `export const version = "${metadata.version}";\nexport const channel = "stable";\nexport const commit = "${metadata.sha}";\n`;
 }
 
 export function collectAssets(

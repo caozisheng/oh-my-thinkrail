@@ -48,7 +48,6 @@ Open Settings with `⌘,` / `Ctrl+,` (desktop), the gear button, or the command 
 - **Settings › Matrix** — connect a dedicated bot with a password or access token, choose the
   authorized controller, review plaintext and network access acknowledgments, sync, or disconnect.
 - **Settings › Notifications** — desktop/system notifications when a chat finishes or needs input.
-- **Settings › Privacy** — **Share additional usage data** toggle.
 - **Settings › Connection and sharing** — allow other devices to access this host (off by default),
   with local network IP/port URLs and available Tailscale IP/MagicDNS URLs. The switch applies
   immediately and persists across restarts; reachable devices receive full host access.
@@ -100,11 +99,6 @@ ThinkRail enforces explicit trust for cloned repositories:
 - **Agent repository cloning:** if an agent wants to clone an external repo for you, ThinkRail asks
   your approval first.
 
-## Privacy & analytics
+## Privacy
 
-- Basic product events (launches, chat creation, sends, provider connection) and crash error
-  classifiers (error type, code, ThinkRail-only stack frames — never prompts, code, file paths,
-  credentials, or error message text) use a random installation ID.
-- Additional product usage is opt-in via **Settings › Privacy** (or disabled per launch with
-  `thinkrail --no-analytics` / `THINKRAIL_NO_ANALYTICS=1`).
-- Feedback surveys are only sent when you explicitly press **Send** in the survey window.
+ThinkRail does not send product telemetry or remote error reports. Diagnostics and crash logs remain on the local machine. There is no analytics setting, consent prompt or remote survey.

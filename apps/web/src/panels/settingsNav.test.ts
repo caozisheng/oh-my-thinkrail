@@ -67,7 +67,6 @@ describe("settingsNavGroups", () => {
 					SettingsSection.Workspaces,
 					SettingsSection.Github,
 					SettingsSection.Notifications,
-					SettingsSection.Privacy,
 					SettingsSection.Updates,
 				],
 			],
@@ -100,7 +99,6 @@ describe("settingsNavGroups", () => {
 				SettingsSection.Workspaces,
 				SettingsSection.Github,
 				SettingsSection.Notifications,
-				SettingsSection.Privacy,
 				SettingsSection.Connection,
 				SettingsSection.Updates,
 			],
@@ -225,10 +223,12 @@ describe("resolveSettingsSection", () => {
 				label: "settings.nav.group.system",
 				sections: settingsNavGroups(LATEST, true)
 					.flatMap((g) => g.sections)
-					.filter((s) => s.id === SettingsSection.Privacy),
+					.filter((s) => s.id === SettingsSection.Notifications),
 			},
 		];
-		expect(resolveSettingsSection(SettingsSection.Models, groups)).toBe(SettingsSection.Privacy);
+		expect(resolveSettingsSection(SettingsSection.Models, groups)).toBe(
+			SettingsSection.Notifications,
+		);
 		expect(resolveSettingsSection(SettingsSection.Models, [])).toBe(SettingsSection.Appearance);
 	});
 });

@@ -1,5 +1,4 @@
 import type { Logger } from "../log";
-import { AbandonmentReportBudget } from "./requestReplayCache";
 
 function formatCounts(counts: ReadonlyMap<string, number>): string {
 	return [...counts].map(([method, count]) => `${method} ×${count}`).join(", ");
@@ -7,13 +6,10 @@ function formatCounts(counts: ReadonlyMap<string, number>): string {
 
 export class AbandonmentReporter {
 	private readonly counts = new Map<string, number>();
-	private readonly budget = new AbandonmentReportBudget();
 	private readonly log: Pick<Logger, "debug" | "warn">;
-	private readonly report: (method: string) => void;
 
-	constructor(log: Pick<Logger, "debug" | "warn">, report: (method: string) => void) {
+	constructor(log: Pick<Logger, "debug" | "warn">) {
 		this.log = log;
-		this.report = report;
 	}
 
 	record(methods: readonly string[]): void {
@@ -24,9 +20,6 @@ export class AbandonmentReporter {
 			this.counts.set(method, (this.counts.get(method) ?? 0) + 1);
 		}
 		this.log.debug(`requests abandoned before their handlers settled: ${formatCounts(batch)}`);
-		for (const method of batch.keys()) {
-			if (this.budget.admit(method)) this.report(method);
-		}
 	}
 
 	flush(): void {

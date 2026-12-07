@@ -15,7 +15,6 @@ import { expect, type Page, test } from "@playwright/test";
 import type { Workspace } from "@thinkrail/contracts";
 import { stripAmbientPiCredentials } from "@thinkrail/shared/ambientCredentials";
 import { jbcentralExtensionPath } from "@thinkrail/shared/jbcentral";
-import { E2E_BASE_CONFIG } from "./fixtures/analyticsConsent";
 import { activeWorktreeRow } from "./fixtures/app";
 import {
 	CENTRAL_STUB_READ_ONLY_ENV,
@@ -25,6 +24,7 @@ import {
 	restoreStagedCentralArtifact,
 	waitForCentralTarget,
 } from "./fixtures/centralAgent";
+import { E2E_BASE_CONFIG } from "./fixtures/config";
 import { hermeticE2ePath, hermeticE2eShell, resolveBunExecutable } from "./fixtures/executables";
 import { gitQuiet } from "./fixtures/git";
 import {

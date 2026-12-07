@@ -137,11 +137,6 @@ describe("WsTransport channel replay", () => {
 			{},
 		],
 		[
-			"does not replay an addressed survey invitation to a late subscriber",
-			WS_CHANNELS.feedbackInterview,
-			{},
-		],
-		[
 			"does not replay a Find in Files batch to a late subscriber",
 			WS_CHANNELS.searchTextResults,
 			{ seq: 1, files: [], done: { reason: "complete", files: 0, lines: 0 } },

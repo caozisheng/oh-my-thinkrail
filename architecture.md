@@ -34,8 +34,7 @@ dials it over the network; a phone reaches the selected host over Tailscale.
 apps/cli        browser host launcher: boot server + open browser ── depends on ─▶ packages/server
 apps/web        UI client (mobile-first)                           ── depends on ─▶ packages/contracts, packages/locales, packages/ui, packages/extension-api/web, packages/extension-api/installed (src/extensions only), packages/resource-renderers, thinkrail-extensions/*/web
 apps/desktop    Electrobun local-host launcher                     ── depends on ─▶ packages/server, packages/contracts, packages/shared, packages/locales
-apps/website    public landing + blog + docs + /extensions/ catalog + /vibecoding (Cloudflare Pages) ── depends on ─▶ packages/website-analytics
-packages/website-analytics  dependency-free browser analytics policy for the public website
+apps/website    public landing + blog + docs + extension catalog + vibecoding (static Astro site)
 packages/server createServer(): Bun.serve(HTTP+WS) + AgentSessionManager (in-process pi) ── depends on ─▶ packages/contracts, packages/locales, packages/shared, packages/pi-background-commands, packages/pi-delegation, packages/pi-subagents, packages/extension-api/server, packages/extension-api/installed (src/extensions/installed only), thinkrail-extensions/*/server
 packages/contracts  the wire (types plus tiny pure runtime)
 packages/locales    UI string catalogs (bundled en.json) + pure catalog rules; ./react holds the one i18next
@@ -243,7 +242,7 @@ GitLab group bindings belong to the group context and keep each Issue's real pro
     a live wire; more broadly, a silent minor/patch bump is the classic irreproducible-build trap. Exact
     pins make the lockfile the single source of a dependency's version and turn every upgrade into an
     explicit, reviewable diff. Cross-cutting deps (pi, TypeScript, typebox, bun types) are pinned **once** in
-    the root `workspaces.catalog` and referenced via `catalog:`, so their version lives in exactly one place 
+    the root `workspaces.catalog` and referenced via `catalog:`, so their version lives in exactly one place
     **and only there: specs never restate it.** A spec that depends on pi behavior names *what* it verified
     (the dist file, the function, the observed rule) and says "re-verify on a pi bump"; it does not carry
     "pinned against vX", which is a second copy of the catalog that goes stale on every bump and adds no
@@ -299,15 +298,7 @@ GitLab group bindings belong to the group context and keep each Issue's real pro
     [[central-integration]]. This keeps feature-specific mechanics in
     their leaf specs while making a non-terminating composition visible at the architecture layer.
 
-14. **The public website is one origin and production deployment.** `apps/website` owns `/`, `/blog/`,
-    and `/vibecoding/` in one static Astro build deployed with same-project Cloudflare Pages Functions.
-    D1-backed [[submodule-website-attribution]] provides short-lived browser claims under that deployment;
-    it transfers bounded campaign/referrer touch data, not page identity, and is not a second product host
-    or identity owner. React and Tailwind are permitted only inside
-    [[submodule-website-vibecoding]]; unrelated routes retain their vanilla runtime and hand-written
-    stylesheet. Browser analytics and consent initialize once on the exact `thinkrail.ai` origin. The
-    retired `vibecoding.thinkrail.ai` hostname is an edge redirect that preserves path and query, never a
-    proxy to a second site.
+14. **The public website is a static site.** `apps/website` owns the landing page, blog, docs, extension catalog and vibecoding routes. It has no analytics package, tracking runtime, visitor identity, attribution endpoints or D1 storage. React and Tailwind remain scoped to [[submodule-website-vibecoding]].
 
 15. **Desktop packaging preserves the host/runtime boundary.** Electrobun `2.0.5` explicitly selects
     the pinned Bun `1.4.4` runtime and embeds the host in that process, not the experimental Cottontail

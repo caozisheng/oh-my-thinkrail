@@ -679,13 +679,7 @@ export const SETTING = {
 		description: "settings.notifications.browserDescription",
 		keywords: ["alert"],
 	},
-	usageAnalytics: {
-		id: "usage-analytics",
-		section: SettingsSection.Privacy,
-		label: "panels.analytics.shareLabel",
-		description: "panels.analytics.shareDescription",
-		keywords: ["analytics", "telemetry", "usage"],
-	},
+
 	softwareUpdates: {
 		id: "software-updates",
 		section: SettingsSection.Updates,

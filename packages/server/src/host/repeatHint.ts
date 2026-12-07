@@ -21,7 +21,6 @@ import { logger } from "../log";
 import { loadRepeatHintMuted, saveRepeatHintMuted } from "../persistence";
 import { getConfig } from "../settings";
 import { getTemplate, listTemplates, templateDirs } from "../templates";
-import { additionalCapture, captureAdditional } from "./productAnalytics";
 
 const log = logger("host");
 const RECENT_MATCHES = 64;
@@ -78,7 +77,6 @@ export function reportRepeatHint(action: RepeatHintAction, fingerprint: string |
 	if (!REPEAT_HINT_ACTIONS.includes(action))
 		throw new Error(`unknown repeat-hint action: ${action}`);
 	if (fingerprint && MUTING.has(action)) mute(fingerprint);
-	captureAdditional(additionalCapture(), { name: "repeat_hint", params: { action } });
 }
 
 export function authoringTargetsFor(cwd: string | undefined): AuthoringTargets {

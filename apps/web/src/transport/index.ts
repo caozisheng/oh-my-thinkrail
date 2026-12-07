@@ -4,11 +4,7 @@ export {
 	supportsChatAttachments,
 	uploadPromptFiles,
 } from "./attachments";
-export {
-	clientErrorReport,
-	installClientErrorReporting,
-	reportClientError,
-} from "./errorReports";
+
 export { errorText } from "./errorText";
 export { hostUrl, uploadUserFont } from "./fonts";
 export {
@@ -28,10 +24,8 @@ export {
 export { openSpeechSocket } from "./speech";
 export type { ConnectionStatus, TransportOptions } from "./transport";
 export {
-	forgetInAppSurvey,
 	getTransport,
 	initTransport,
-	loadInAppSurvey,
 	refreshExtensionCatalog,
 	rememberPullRequestFilter,
 	respondToTool,

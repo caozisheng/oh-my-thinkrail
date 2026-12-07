@@ -72,11 +72,11 @@ test("opening lands on the current section's tab; Tab goes search → the one na
 	page,
 }) => {
 	await openFixtureProject(page);
-	await openSettingsSection(page, "privacy");
+	await openSettingsSection(page, "notifications");
 	await closeSettings(page);
 
 	await openFromGear(page);
-	await expectSection(page, "privacy");
+	await expectSection(page, "notifications");
 	await expect(settingsDialog(page).locator('[role="tab"][tabindex="0"]')).toHaveCount(1);
 	await expect(settingsDialog(page).getByRole("tablist")).toHaveAttribute(
 		"aria-orientation",
@@ -87,7 +87,7 @@ test("opening lands on the current section's tab; Tab goes search → the one na
 	await expect(searchField(page)).toBeFocused();
 	await expect(searchField(page)).toHaveAttribute("placeholder", "Search settings");
 	await page.keyboard.press("Tab");
-	await expect(tab(page, "privacy")).toBeFocused();
+	await expect(tab(page, "notifications")).toBeFocused();
 	await page.keyboard.press("Tab");
 	await expect.poll(() => focusIn(page, "[data-settings-content]")).toBe(true);
 	await expect.poll(() => onFirstRow(page)).toBe(true);
@@ -152,11 +152,11 @@ test("Right, l and Enter restore the last focused setting row; Left returns to t
 	await page.keyboard.press("ArrowLeft");
 	await expectSection(page, "connection");
 	await page.keyboard.press("ArrowUp");
-	await expectSection(page, "privacy");
+	await expectSection(page, "notifications");
 	await page.keyboard.press("Enter");
-	await expect.poll(() => focusedRow(page)).toBe("usage-analytics");
+	await expect.poll(() => focusedRow(page)).toBe("notifications-enabled");
 	await page.keyboard.press("h");
-	await expectSection(page, "privacy");
+	await expectSection(page, "notifications");
 	await page.keyboard.press("ArrowDown");
 	await expectSection(page, "connection");
 	await page.keyboard.press("l");

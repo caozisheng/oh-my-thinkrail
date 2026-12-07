@@ -20,6 +20,8 @@ section. Protocol gating remains inside the Matrix contributor so older hosts ke
 
 ## Responsibility
 
+ThinkRail does not collect product telemetry, report errors to remote analytics services, or link website visits to installations. Local diagnostics remain local. Analytics preferences, consent prompts, remote surveys, installation identifiers and acquisition claims are removed.
+
 Connection sharing is a protocol-v160 Settings section with the persisted external-access switch,
 effective LAN and Tailscale URLs, refresh/retry, and explicit trusted-network access wording.
 It reads host discovery on mount, reconnect and sharing changes; obsolete replies are discarded.
@@ -804,8 +806,7 @@ open or recent projects, and the provider status snapshot reports none. The deci
 connecting a provider mid-wizard does not tear it down. It opens on an **intro**
 (the brand title, the landing page's tagline and its three "why" beats — worktrees, specs, pi as the
 engine — as small cards, and **Get started**; the copy follows thinkrail.ai so first run and landing say the same thing) — a first-time user meets the
-product before a wall of providers. Then, only while analytics consent is unconfirmed, a **privacy** step (below,
-under `AnalyticsConsentDialog`); then **Connect** (`ConnectProviderOptions`); once a provider becomes
+product before a wall of providers. Then **Connect** (`ConnectProviderOptions`); once a provider becomes
 configured, the login dialog closes and a loading **verification** covers the options in place (same box, no resize) — no
 tokens spent, a `model.list` plus `model.default` read. `model.list` serves a cached snapshot while it refreshes the
 catalogs in the background, so an empty first read falls back to an awaited `model.refresh` (the same refresh, now
@@ -1689,46 +1690,6 @@ a project picker, the prompt hero, and the reused
   channel — the visible, in-app acquisition path that does not depend on an
   out-of-focus event. The notification pipeline, suppression, and away-path permission preface live in
   [[submodule-web-notifications]].
-  **`PrivacySettings`** manages the additional-data preference and
-  confirmation together: one **Usage analytics** group with the **Share additional usage data** switch
-  (Reset to `DEFAULT_CONFIG`'s off) over the report details as visible text; the event contract belongs to
-  [[submodule-server-analytics]].
-  **`AnalyticsConsentDialog`** mounts once through shell after a capable host's unconfirmed config hydrates,
-  held back (with the survey invitation) while the cold-start onboarding wizard may still show or is
-  showing (`selectOnboardingActive`): a new user meets the product before a privacy question, and sharing
-  stays off until the dialog mounts, so holding it never collects without asking. The wizard itself asks at
-  its natural seam — **Get started** leads to its own **privacy** step (same `AnalyticsConsentChoice` body,
-  priming and saving through `useAnalyticsConsent`; **Continue** confirms and advances only once that save
-  lands, so a failed write keeps the step with its draft and error instead of moving on with sharing still
-  primed on) before the model list, and only
-  while consent is unconfirmed — so neither the intro nor the first project opens on a privacy prompt;
-  skipping on the intro hands the question back to the shell's dialog. The cost is that the intro carries
-  only basic events.
-  It initializes the draft switch on and immediately persists `{ analyticsEnabled: true }`; persistence and
-  broadcast activate the host gate while the dialog stays open. **Done**, Close, Escape, and backdrop persist
-  the current draft with `analyticsConsentConfirmed: true`, so the ordinary result is on. Switching off
-  immediately persists off/confirmed and the resulting config broadcast closes the dialog. Confirmed on/off
-  configurations never mount or prime. Failed persistence leaves the draft and error visible for retry.
-  Until the user flips the switch on this surface, a decision confirmed elsewhere meanwhile (Settings →
-  Privacy, another window) is adopted, not overwritten: the switch shows the saved value and Continue / Done
-  advances without a write — only a choice made here is persisted. Saved
-  decisions survive restarts and change later through Settings. The dialog keeps only the short
-  product-usage copy and shared switch; Settings adds the optional outcomes, report dimensions, and
-  excluded content. Older hosts retain their legacy privacy control without the new consent dialog.
-  **`SurveyInvitationDialog`** is the automatic invitation: **Never show again** records `never`, **Not
-  now** and closing record `postpone`, and **Take the survey** opens the window and records `postpone`, so
-  leaving the survey unsent re-invites later. Each action closes the dialog at once; a failed response is a
-  toast, never a trapped modal.
-  **`SurveyWindow`** is the one survey UI. Its first page carries the data notice (what is sent, linked
-  to a random installation ID, no secrets/code/personal data, deletion via `info@thinkrail.ai`; no links)
-  above the first question; `SurveyForm` then draws one question per step (rating points are real radio
-  inputs; selecting Other focuses its text field) with **Continue**, and **Send** on the last. Nothing is sent before Send, closing never calls the
-  host, and the analytics setting plays no part. `SURVEY_CHANGED` reloads the survey and restarts it with a
-  short notice; other refusals stay inline; success shows PostHog's thank-you header or the app's. The form
-  is keyed by survey id, iteration and `language`, so a reload in another language restarts it rather than
-  mixing languages, and Send echoes `survey.language`. A pre-v98 host gets the older submission shape (Other text
-  inline, no `language`) through `surveyDraft`'s `inlineOthers`; while no host is welcomed (disconnected) Send is
-  disabled, so no request is queued and replayed in a shape chosen without knowing the host.
   **`ModelsSettings`** is the **Models** section (from protocol v72), a `SettingsPage` with five groups:
   **Default model**, **Review** (`models-review-group` — everything that configures review in one place,
   because users look for it by that word; there is no separate Review section), the GPT context window,
@@ -2029,11 +1990,10 @@ a project picker, the prompt hero, and the reused
   `settings-environment-restart` ("Saved changes apply after you restart ThinkRail.") stays at the top for
   as long as the host reports `restartRequired`; a failed load shows **Retry**. Pure draft helpers
   live in `panels/environmentDraft.ts`; the props-driven `EnvironmentForm` is what tests render. No folder
-  picker: `dialog.selectDirectory` is the project-setup picker and records setup analytics.
+  picker: `dialog.selectDirectory` is the project-setup picker .
   `ProvidersSettings`/`McpSettings`/`AppearanceSettings`/`LineWidthControl`/`ChatSettings`/`SubagentsSettings`/`TemplatesSettings`/
-  `WorkspacesSettings`/`PrivacySettings`/`ModelsSettings`/`ExtensionsSettings`/`EnvironmentSettings`, the onboarding
-  `ConnectProviderDialog`/`CreateProjectDialog`/`OnboardingWizard`, and the app-wide **`SurveyInvitationDialog`** /
-  **`SurveyWindow`** are the panels-owned **integration pieces** (store + transport).
+  `WorkspacesSettings`/`ModelsSettings`/`ExtensionsSettings`/`EnvironmentSettings`, the onboarding
+  `ConnectProviderDialog`/`CreateProjectDialog`/`OnboardingWizard` are the panels-owned **integration pieces** (store + transport).
   `SettingsDialog` receives the Layout and Keyboard sections, the optional Updates section and the
   shortcuts' search entries from the shell composition root so no panel reaches sideways into shell, and the `LoginDialog` stays presentational
   (`auth` module).

@@ -5,19 +5,15 @@
 	"type": "module",
 	"scripts": {
 		"dev": "astro dev",
-		"build": "bun run typecheck && bun run build:functions && astro build && bun src/validateBuild.ts",
-		"build:functions": "bunx wrangler@4.124.0 pages functions build functions --project-directory . --outdir .wrangler/functions-build",
-		"typecheck": "astro sync && tsc --noEmit --runExternalCode && bun run typecheck:functions && bun run typecheck:tests",
-		"typecheck:functions": "tsc --noEmit -p tsconfig.functions.json",
+		"build": "bun run typecheck && astro build && bun src/validateBuild.ts",
+		"typecheck": "astro sync && tsc --noEmit --runExternalCode && bun run typecheck:tests",
 		"typecheck:tests": "tsc --noEmit --runExternalCode -p tsconfig.test.json",
 		"test": "bun test",
-		"smoke:attribution": "bun src/attribution/localD1Smoke.ts",
 		"preview": "astro preview",
 		"verify:deployment": "bun src/verifyDeployment.ts",
 		"favicons:generate": "bun scripts/generate-favicons.ts"
 	},
 	"dependencies": {
-		"@thinkrail/website-analytics": "workspace:*",
 		"lucide-react": "catalog:",
 		"react": "catalog:",
 		"react-dom": "catalog:"

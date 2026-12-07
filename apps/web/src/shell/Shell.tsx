@@ -20,15 +20,12 @@ import {
 	writeFontsHint,
 } from "../fonts";
 import { NotificationPermissionPrompt, useAttentionNotifications } from "../notifications";
-import { AnalyticsConsentDialog } from "../panels/AnalyticsConsentDialog";
 import { canStartProjectlessChat } from "../panels/chatActions";
 import { openGroupWorkspace } from "../panels/groupWorkspace";
 import { NewWorkspaceDialog } from "../panels/NewWorkspaceDialog";
 import { ProjectGroupHome } from "../panels/ProjectGroupHome";
 import { SettingsDialog } from "../panels/SettingsDialog";
 import { SettledRemovalDialog } from "../panels/SettledRemovalDialog";
-import { SurveyInvitationDialog } from "../panels/SurveyInvitationDialog";
-import { SurveyWindow } from "../panels/SurveyWindow";
 import { useSettledRemovalNotice } from "../panels/settledRemovalNotice";
 import { Toaster } from "../panels/Toaster";
 import { useBranchStatus } from "../panels/useBranchStatus";
@@ -38,10 +35,8 @@ import {
 	SettingsSection,
 	selectActiveProjectGroupId,
 	selectActiveWorkspace,
-	selectAnalyticsConsentPromptOpen,
 	selectContextProject,
 	selectContextRepoProject,
-	selectOnboardingActive,
 	toast,
 	useAppStore,
 } from "../store";
@@ -127,8 +122,6 @@ function ShellLayout() {
 	useSettledRemovalNotice();
 	useContinuations();
 	const status = useAppStore((s) => s.status);
-	const analyticsConsentOpen = useAppStore(selectAnalyticsConsentPromptOpen);
-	const onboardingActive = useAppStore(selectOnboardingActive);
 	const StatusDot = status === "connected" ? RiCircleFill : Circle;
 	const activeWorkspaceId = useAppStore((s) => s.activeWorkspaceId);
 	const activeWorkspace = useAppStore(selectActiveWorkspace);
@@ -424,12 +417,7 @@ function ShellLayout() {
 							: {})}
 				/>
 			)}
-			{onboardingActive ? null : analyticsConsentOpen ? (
-				<AnalyticsConsentDialog />
-			) : (
-				<SurveyInvitationDialog />
-			)}
-			<SurveyWindow />
+
 			<SettledRemovalDialog />
 			<SearchPaletteHost
 				onNewWorkspace={(_projectId, initialPrompt) => openNewWork(initialPrompt)}

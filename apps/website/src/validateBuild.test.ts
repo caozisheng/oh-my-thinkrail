@@ -7,13 +7,11 @@ import {
 	ownedOutput,
 	relativeLinkTargets,
 	splitSiteHeader,
-	validateAnalyticsPages,
 	validateExtensionsPage,
 	validateHeaderInstall,
+	validateNoTelemetryPages,
 	validatePostInstall,
 } from "./validateBuild";
-
-const analyticsRuntime = "data-posthog-project data-gtm-container content_viewed";
 
 const downloads = [
 	"thinkrail-desktop-darwin-arm64.dmg",
@@ -135,35 +133,26 @@ describe("relativeLinkTargets", () => {
 	});
 });
 
-describe("validateAnalyticsPages", () => {
-	test("rejects a newly emitted public page without analytics", () => {
+describe("validateNoTelemetryPages", () => {
+	test("accepts all pages without telemetry, including new routes", () => {
 		expect(
-			validateAnalyticsPages([{ path: "new-product-page/index.html", runtimeContent: "" }]),
-		).toEqual([
-			"new-product-page/index.html: expected 1 PostHog loaders",
-			"new-product-page/index.html: expected 1 GTM loaders",
-		]);
-	});
-
-	test("accepts a newly generated blog post with analytics", () => {
-		expect(
-			validateAnalyticsPages([
-				{ path: "blog/a-future-article/index.html", runtimeContent: analyticsRuntime },
+			validateNoTelemetryPages([
+				{ path: "new/index.html", runtimeContent: "<main>Welcome</main>" },
 			]),
 		).toEqual([]);
 	});
-
-	test("rejects analytics on the standalone claim and not-found pages", () => {
-		const failures = validateAnalyticsPages([
-			{ path: "attribution/claim/index.html", runtimeContent: analyticsRuntime },
-			{ path: "404.html", runtimeContent: analyticsRuntime },
-		]);
-
-		for (const path of ["attribution/claim/index.html", "404.html"]) {
-			expect(failures).toContain(`${path}: expected 0 PostHog loaders`);
-			expect(failures).toContain(`${path}: expected 0 GTM loaders`);
-			expect(failures).toContain(`${path}: browser analytics leaked`);
-		}
+	test("rejects tracking loaders on every route", () => {
+		for (const runtimeContent of [
+			"posthog",
+			"data-gtm-container",
+			"googletagmanager",
+			"google-analytics",
+			"cookiebot",
+			"p.thinkrail.ai",
+		])
+			expect(validateNoTelemetryPages([{ path: "index.html", runtimeContent }])).toEqual([
+				"index.html: telemetry runtime is forbidden",
+			]);
 	});
 });
 
@@ -237,7 +226,7 @@ function showcase(
 		entries.length === 0 && inside === ""
 			? '<div class="ext-empty"><h2 class="ext-empty-title">No extensions yet</h2></div>'
 			: `<div class="ext-grid" data-catalog-entries>${entries.map(card).join("")}${inside}</div>`;
-	return `<!DOCTYPE html><html lang="en"><head><title>Extensions — ThinkRail</title><script type="module" data-posthog-project="phc_test" data-gtm-container="GTM-TEST"></script></head><body><header class="titlebar"><div class="install-popover" popover data-install-popover>${downloads}</div></header><main class="editor" id="editor-scroll"><section class="ext-page" data-extensions data-catalog-source="sample"><p class="ext-notice"><a href="/docs/build-an-extension/">Build your own</a>.</p>${before}${grid}${after}<p class="ext-footnote"><a href="/extensions/catalog.json">catalog.json</a></p></section></main></body></html>`;
+	return `<!DOCTYPE html><html lang="en"><head><title>Extensions — ThinkRail</title><script type="module" ></script></head><body><header class="titlebar"><div class="install-popover" popover data-install-popover>${downloads}</div></header><main class="editor" id="editor-scroll"><section class="ext-page" data-extensions data-catalog-source="sample"><p class="ext-notice"><a href="/docs/build-an-extension/">Build your own</a>.</p>${before}${grid}${after}<p class="ext-footnote"><a href="/extensions/catalog.json">catalog.json</a></p></section></main></body></html>`;
 }
 
 describe("validateExtensionsPage", () => {
@@ -371,7 +360,7 @@ describe("catalog-supplied text never reaches a first-party check", () => {
 
 		expect(forbiddenOutputFailures(showcasePath, page)).toEqual([]);
 		expect(validateHeaderInstall(showcasePath, owned)).toEqual([]);
-		expect(validateAnalyticsPages([{ path: showcasePath, runtimeContent: owned }])).toEqual([]);
+		expect(validateNoTelemetryPages([{ path: showcasePath, runtimeContent: owned }])).toEqual([]);
 		expect(validateExtensionsPage(page, catalog(entries))).toEqual([]);
 	});
 
@@ -422,19 +411,15 @@ describe("catalog-supplied text never reaches a first-party check", () => {
 				showcase([baseEntry], { inside: "<p>lovable</p>" }),
 			),
 		).toEqual(["docs/index.html: lovable"]);
-		const loader =
-			'<script data-posthog-project="phc_test" data-gtm-container="GTM-TEST"></script>';
+		const loader = '<script src="https://eu.posthog.com/static/array.js"></script>';
 		expect(
-			validateAnalyticsPages([
+			validateNoTelemetryPages([
 				{
 					path: showcasePath,
 					runtimeContent: ownedOutput(showcasePath, showcase(entries, { after: loader })),
 				},
 			]),
-		).toEqual([
-			`${showcasePath}: expected 1 PostHog loaders`,
-			`${showcasePath}: expected 1 GTM loaders`,
-		]);
+		).toEqual([`${showcasePath}: telemetry runtime is forbidden`]);
 		expect(ownedOutput(showcasePath, showcase(entries, { after: "<astro-island>" }))).toContain(
 			"<astro-island",
 		);

@@ -21,7 +21,6 @@ import {
 } from "./issues";
 import {
 	AGENT_REVIEW_SETTING_PROTOCOL_VERSION,
-	ANALYTICS_CONSENT_PROTOCOL_VERSION,
 	ARTIFACT_OUTPUTS_PROTOCOL_VERSION,
 	ARTIFACT_ROLES_PROTOCOL_VERSION,
 	ARTIFACTS_PROTOCOL_VERSION,
@@ -34,7 +33,6 @@ import {
 	CHAT_ATTACHMENTS_PROTOCOL_VERSION,
 	CHAT_RESOURCES_PROTOCOL_VERSION,
 	CHATS_PROTOCOL_VERSION,
-	CLIENT_ERROR_REPORT_PROTOCOL_VERSION,
 	CONNECTION_SHARING_PROTOCOL_VERSION,
 	CONTEXT_WINDOW_SETTINGS_PROTOCOL_VERSION,
 	CONTINUATION_PROTOCOL_VERSION,
@@ -53,7 +51,6 @@ import {
 	EXTENSION_EDITOR_TEXT_PROTOCOL_VERSION,
 	EXTENSION_QUERY_PROTOCOL_VERSION,
 	EXTENSION_SETTINGS_PROTOCOL_VERSION,
-	FEEDBACK_SURVEY_PROTOCOL_VERSION,
 	FONTS_PROTOCOL_VERSION,
 	FS_MUTATIONS_PROTOCOL_VERSION,
 	FS_REVEAL_PROTOCOL_VERSION,
@@ -135,7 +132,6 @@ import {
 	SUBAGENT_CATALOG_PROTOCOL_VERSION,
 	SUBAGENT_CONCURRENCY_PROTOCOL_VERSION,
 	SUBAGENT_SETTINGS_PROTOCOL_VERSION,
-	SURVEY_TRANSLATIONS_PROTOCOL_VERSION,
 	TERMINAL_FONT_SIZE_PROTOCOL_VERSION,
 	TERMINAL_LINKS_PROTOCOL_VERSION,
 	TEXT_SEARCH_PROTOCOL_VERSION,
@@ -213,11 +209,6 @@ test("host update execution advances the additive lifecycle protocol", () => {
 	expect(PROTOCOL_VERSION).toBeGreaterThanOrEqual(HOST_UPDATE_RUN_PROTOCOL_VERSION);
 	expect(WS_CHANNELS.hostUpdateAvailable).toBe("host.updateAvailable");
 	expect(WS_METHODS.hostUpdate).toBe("host.update");
-});
-
-test("explicit analytics consent is available from protocol v65", () => {
-	expect(ANALYTICS_CONSENT_PROTOCOL_VERSION).toBe(65);
-	expect(PROTOCOL_VERSION).toBeGreaterThanOrEqual(ANALYTICS_CONSENT_PROTOCOL_VERSION);
 });
 
 test("session rename is versioned and bounded", () => {
@@ -317,12 +308,6 @@ test("the extension catalog and its on/off setting are pinned to v82", () => {
 	expect(EXTENSION_CATALOG_PROTOCOL_VERSION).toBe(82);
 	expect(WS_METHODS.extensionList).toBe("extension.list");
 	expect(DEFAULT_CONFIG.disabledExtensions).toEqual([]);
-});
-
-test("the project trust summary and pi-level resource consent are pinned to v81", () => {
-	expect(PROJECT_TRUST_PROTOCOL_VERSION).toBe(81);
-	expect(PROTOCOL_VERSION).toBeGreaterThanOrEqual(PROJECT_TRUST_PROTOCOL_VERSION);
-	expect(WS_METHODS.projectTrustSummary).toBe("project.trustSummary");
 });
 
 test("workspace read state is pinned to v86", () => {
@@ -672,12 +657,6 @@ test("the stored host environment is pinned to v91", () => {
 	expect(WS_METHODS.environmentUpdate).toBe("environment.update");
 });
 
-test("client error reports are pinned to v90", () => {
-	expect(PROTOCOL_VERSION).toBeGreaterThanOrEqual(CLIENT_ERROR_REPORT_PROTOCOL_VERSION);
-	expect(CLIENT_ERROR_REPORT_PROTOCOL_VERSION).toBe(90);
-	expect(WS_METHODS.clientReportError).toBe("client.reportError");
-});
-
 test("host search and its previews are pinned to v116", () => {
 	expect(PROTOCOL_VERSION).toBeGreaterThanOrEqual(SEARCH_PROTOCOL_VERSION);
 	expect(SEARCH_PROTOCOL_VERSION).toBe(116);
@@ -933,13 +912,6 @@ test("the other agents' skills opt-in is pinned to v118", () => {
 	expect(DEFAULT_CONFIG.otherAgentSkills).toBe(false);
 });
 
-test("in-app surveys are pinned to v97", () => {
-	expect(FEEDBACK_SURVEY_PROTOCOL_VERSION).toBe(97);
-	expect(PROTOCOL_VERSION).toBeGreaterThanOrEqual(FEEDBACK_SURVEY_PROTOCOL_VERSION);
-	expect(WS_METHODS.feedbackSurvey).toBe("feedback.survey");
-	expect(WS_METHODS.feedbackSurveySubmit).toBe("feedback.survey.submit");
-});
-
 test("repository cloning and cancellation are registered", () => {
 	expect(WS_METHODS.projectClone).toBe("project.clone");
 	expect(WS_METHODS.projectCancelClone).toBe("project.cancelClone");
@@ -1191,11 +1163,6 @@ describe("tool response guards", () => {
 			}),
 		).toBeNull();
 	});
-});
-
-test("survey translations and separate Other text are pinned to v98", () => {
-	expect(SURVEY_TRANSLATIONS_PROTOCOL_VERSION).toBe(98);
-	expect(PROTOCOL_VERSION).toBeGreaterThanOrEqual(SURVEY_TRANSLATIONS_PROTOCOL_VERSION);
 });
 
 test("provider warnings are pinned to v99", () => {
@@ -1486,4 +1453,22 @@ test("a host error detail is an optional reason keyed by an existing code, not a
 	};
 	expect(reasonsNameWireCodes).toBe(true);
 	expect(reply.errorDetail).toEqual({ reason: "not-repository", params: { path: "/repo" } });
+});
+
+test("the project trust summary and pi-level resource consent are pinned to v81", () => {
+	expect(PROJECT_TRUST_PROTOCOL_VERSION).toBe(81);
+	expect(PROTOCOL_VERSION).toBeGreaterThanOrEqual(PROJECT_TRUST_PROTOCOL_VERSION);
+	expect(WS_METHODS.projectTrustSummary).toBe("project.trustSummary");
+});
+
+test("product telemetry and remote questionnaires have no wire methods or config defaults", () => {
+	for (const method of [
+		"client.reportError",
+		"feedback.survey",
+		"feedback.survey.submit",
+		"feedback.respond",
+	])
+		expect(Object.values(WS_METHODS)).not.toContain(method);
+	expect(DEFAULT_CONFIG).not.toHaveProperty("analyticsEnabled");
+	expect(DEFAULT_CONFIG).not.toHaveProperty("analyticsConsentConfirmed");
 });

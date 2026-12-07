@@ -1,6 +1,5 @@
 import type { ToolRenderer, ToolStatus } from "@thinkrail/extension-api/web";
 import { Component, type ReactNode } from "react";
-import { reportBoundaryError } from "../components/ErrorBoundary";
 
 const reported = new WeakSet<object>();
 
@@ -11,7 +10,7 @@ export function reportToolPresentationError(
 ): void {
 	if (reported.has(source)) return;
 	reported.add(source);
-	reportBoundaryError(error instanceof Error ? error : new Error(String(error)), reportId);
+	console.warn("tool presentation failed", reportId, error);
 }
 
 interface Props {

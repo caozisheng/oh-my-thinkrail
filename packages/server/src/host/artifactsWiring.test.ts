@@ -19,7 +19,7 @@ import {
 	setSessionPublisher,
 	toWireModel,
 } from "../agent";
-import { resetAnalyticsForTests } from "../analytics";
+
 import { listArtifacts } from "../artifacts";
 import { resetJbcentralStateForTests } from "../auth";
 import { saveWorkspaces } from "../persistence";
@@ -79,7 +79,7 @@ afterEach(async () => {
 	server = undefined;
 	setSessionPublisher(() => {});
 	setSessionManagerFactory((cwd) => SessionManager.create(cwd));
-	resetAnalyticsForTests();
+
 	resetConfigCache();
 	await resetJbcentralStateForTests();
 	configurePiRuntimeFactory();
@@ -134,7 +134,7 @@ test("an agent run fills the artifact index: its writes, its ignored outputs, an
 	});
 	configurePiRuntime(null);
 	configurePiRuntimeFactory(async () => runtime);
-	server = await createServer({ port: 0, analytics: { mute: true } });
+	server = await createServer({ port: 0 });
 	const watched = spyOn(watch, "ensureWatch");
 	const { sessionId } = await createSession({
 		cwd: repo,

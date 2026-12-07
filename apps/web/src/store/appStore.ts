@@ -1,6 +1,5 @@
 import type {
 	AppConfig,
-	AppSurvey,
 	ChatContinuation,
 	ComposerGrowthLimit,
 	ExtensionCatalogEntry,
@@ -484,7 +483,6 @@ export const SettingsSection = {
 	Templates: "templates",
 	Review: "review",
 	Notifications: "notifications",
-	Privacy: "privacy",
 	Connection: "connection",
 	Extensions: "extensions",
 	Environment: "environment",
@@ -1276,9 +1274,7 @@ interface AppState {
 	settingsOpen: boolean;
 	settingsSection: SettingsSection;
 	settingsTarget: string | null;
-	surveyInvitationOpen: boolean;
-	surveyWindowOpen: boolean;
-	inAppSurvey: AppSurvey | null;
+
 	notificationPromptOpen: boolean;
 	searchOpen: boolean;
 	searchSession: number;
@@ -1287,9 +1283,9 @@ interface AppState {
 	theme: ThemeId;
 	themeMode: ThemeMode;
 	systemThemePair: SystemThemePair | undefined;
-	analyticsEnabled: boolean;
+
 	externalAccessEnabled: boolean;
-	analyticsConsentConfirmed: boolean;
+
 	notificationsEnabled: boolean;
 	subagentsEnabled: boolean;
 	subagentMaxConcurrent: number;
@@ -1706,11 +1702,7 @@ interface AppState {
 	closeSettings: () => void;
 	setSettingsSection: (section: SettingsSection) => void;
 	consumeSettingsTarget: () => string | null;
-	showSurveyInvitation: () => void;
-	hideSurveyInvitation: () => void;
-	openSurveyWindow: () => void;
-	closeSurveyWindow: () => void;
-	setInAppSurvey: (survey: AppSurvey | null) => void;
+
 	openNotificationPrompt: () => void;
 	closeNotificationPrompt: () => void;
 	openSearch: () => void;
@@ -1775,14 +1767,7 @@ function configPatch(config: AppConfig) {
 		...themePreference,
 		systemThemePair: themePreference.systemThemePair,
 		externalAccessEnabled: config.externalAccessEnabled === true,
-		analyticsEnabled:
-			typeof config.analyticsEnabled === "boolean"
-				? config.analyticsEnabled
-				: DEFAULT_CONFIG.analyticsEnabled,
-		analyticsConsentConfirmed:
-			typeof config.analyticsConsentConfirmed === "boolean"
-				? config.analyticsConsentConfirmed
-				: DEFAULT_CONFIG.analyticsConsentConfirmed,
+
 		notificationsEnabled:
 			typeof config.notificationsEnabled === "boolean"
 				? config.notificationsEnabled
@@ -2817,9 +2802,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 	settingsOpen: false,
 	settingsSection: SettingsSection.Providers,
 	settingsTarget: null,
-	surveyInvitationOpen: false,
-	surveyWindowOpen: false,
-	inAppSurvey: null,
+
 	notificationPromptOpen: false,
 	searchOpen: false,
 	searchSession: 0,
@@ -2828,9 +2811,9 @@ export const useAppStore = create<AppState>((set, get) => ({
 	theme: DEFAULT_CONFIG.theme,
 	themeMode: DEFAULT_CONFIG.themeMode,
 	systemThemePair: DEFAULT_CONFIG.systemThemePair,
-	analyticsEnabled: DEFAULT_CONFIG.analyticsEnabled,
+
 	externalAccessEnabled: DEFAULT_CONFIG.externalAccessEnabled,
-	analyticsConsentConfirmed: DEFAULT_CONFIG.analyticsConsentConfirmed,
+
 	notificationsEnabled: DEFAULT_CONFIG.notificationsEnabled,
 	subagentsEnabled: DEFAULT_CONFIG.subagentsEnabled,
 	disabledSubagents: DEFAULT_CONFIG.disabledSubagents,
@@ -5300,13 +5283,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 	closeShortcuts: () => set((state) => (state.shortcutsOpen ? { shortcutsOpen: false } : state)),
 	setDoubleShiftSearch: (doubleShiftSearch) =>
 		set((state) => (state.doubleShiftSearch === doubleShiftSearch ? state : { doubleShiftSearch })),
-	showSurveyInvitation: () =>
-		set((state) => (state.surveyInvitationOpen ? state : { surveyInvitationOpen: true })),
-	hideSurveyInvitation: () => set({ surveyInvitationOpen: false }),
-	openSurveyWindow: () =>
-		set({ surveyWindowOpen: true, surveyInvitationOpen: false, settingsOpen: false }),
-	closeSurveyWindow: () => set({ surveyWindowOpen: false }),
-	setInAppSurvey: (survey) => set({ inAppSurvey: survey }),
+
 	setChatMessageOrder: (chatMessageOrder) => set({ chatMessageOrder }),
 	setDiffWrapLines: (diffWrapLines) => set({ diffWrapLines }),
 	setMarkdownOutlineVisible: (markdownOutlineVisible) => set({ markdownOutlineVisible }),

@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { PiEvent, SessionEventPayload, Workspace } from "@thinkrail/contracts";
 import * as agent from "../agent";
-import { resetAnalyticsForTests } from "../analytics";
 import { resetJbcentralStateForTests } from "../auth";
 import { forgetOpenBranchReview } from "../branch-review";
 import { saveWorkspaces } from "../persistence";
@@ -143,7 +142,7 @@ afterEach(async () => {
 	agent.setSessionPublisher(() => {});
 	agent.configurePiRuntime(null);
 	forgetOpenBranchReview(workspace.worktreePath);
-	resetAnalyticsForTests();
+
 	await resetJbcentralStateForTests();
 	resetConfigCache();
 	resetChatIdCache();
@@ -180,7 +179,7 @@ test("the periodic pass discovers, merges, and reopens a Default workspace's PR 
 });
 
 test("the host refreshes a cached missing PR at agent_settled, not agent_end", async () => {
-	server = await createServer({ port: 0, host: "127.0.0.1", analytics: { mute: true } });
+	server = await createServer({ port: 0, host: "127.0.0.1" });
 	await lifecycle.findWorkspaceReviewOutcome(workspace, { fresh: false });
 	expect(calls).toHaveLength(2);
 	reviews.set("feature", [{ number: 51, state: "OPEN" }]);

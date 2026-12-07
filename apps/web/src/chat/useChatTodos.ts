@@ -227,7 +227,7 @@ export function useChatTodos(workspaceId: string, sessionId: string): ChatTodos 
 	const broadcastWrite = (key: string): void =>
 		signalTodoRefetch(key, selfListenerRef.current ?? undefined);
 
-	const add = async (rawTitle: string, surface: "chat" | "page" | "rail" = "chat") => {
+	const add = async (rawTitle: string) => {
 		const title = rawTitle.trim();
 		if (!title) return;
 		const requestIdentity = identity;
@@ -235,7 +235,6 @@ export function useChatTodos(workspaceId: string, sessionId: string): ChatTodos 
 			workspaceId,
 			sessionId,
 			title,
-			surface,
 		});
 		if (!live(requestIdentity)) return;
 		readGeneration.current += 1;
@@ -278,9 +277,6 @@ export function useChatTodos(workspaceId: string, sessionId: string): ChatTodos 
 	const openPlan = () => {
 		const state = useAppStore.getState();
 		const title = selectChatName(state, workspaceId, sessionId);
-		void getTransport()
-			.request("todo.list", { workspaceId, sessionId, opened: "page" })
-			.catch(() => {});
 		state.openDoc({
 			kind: "plan",
 			id: `${workspaceId}:plan:${sessionId}`,

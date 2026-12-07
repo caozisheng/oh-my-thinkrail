@@ -1012,7 +1012,6 @@ export default function PlanPane({
 		bodySource: "plan",
 		openReview,
 		status: branchStatus,
-		analyticsSource: "plan_page",
 		noteOpenReview,
 		refresh: refreshBranchStatus,
 	});
@@ -1468,7 +1467,7 @@ export default function PlanPane({
 							landingChord={landingChord}
 						/>
 					)}
-					onAdd={(title) => plan.add(title, "page")}
+					onAdd={(title) => plan.add(title)}
 					onOpenChat={() => {
 						void openChatInTab(workspaceId, sessionId);
 					}}

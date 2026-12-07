@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PROTOCOL_VERSION, WS_CHANNELS, type WsResponse } from "@thinkrail/contracts";
 import { configurePiRuntime } from "../agent";
-import { resetAnalyticsForTests } from "../analytics";
 import { resetJbcentralStateForTests } from "../auth";
 import { resetConfigCache } from "../settings";
 import { createServer, type RunningServer } from "./server";
@@ -31,7 +30,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
 	await server.shutdown();
-	resetAnalyticsForTests();
+
 	await resetJbcentralStateForTests();
 	configurePiRuntime(null);
 	resetConfigCache();

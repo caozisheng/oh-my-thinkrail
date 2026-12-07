@@ -1,4 +1,3 @@
-import { clientErrorReport, reportClientError } from "../transport";
 import { type InstalledWebExtension, PRE_RENDER_WAIT_MS, syncWebExtensions } from "./loader";
 
 export interface InstalledWebExtensionSource {
@@ -10,7 +9,7 @@ export interface InstalledWebExtensionSource {
 }
 
 function reportFollowFailure(error: unknown): void {
-	reportClientError(clientErrorReport("rejection", error, "extension-follow"));
+	console.warn("extension follow failed", error);
 }
 
 export function followInstalledWebExtensions(

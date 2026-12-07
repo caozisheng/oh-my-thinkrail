@@ -727,25 +727,7 @@ retained live-chat limits versus new-chat metadata, Custom validation and Apply 
 convergence with draft invalidation, sanitized read/write failures with Retry, mobile keyboard use,
 and pre-v76 hiding.
 
-General and private-restart fixtures seed additional analytics off with consent already confirmed, so
-unrelated scenarios stay unblocked. The shared fixture (`global-setup.ts`) also seeds the automatic survey
-invitation as permanently dismissed: the serial agent lane intentionally accumulates
-accepted prompts across scenarios, while dedicated feedback coverage injects and
-asserts the addressed invitation directly. The cold-start onboarding
-wizard is likewise seeded dismissed (`onboardingDismissed: true`, in the config file and again over the
-settings wire, since the host may have loaded its config first), and only `onboarding.spec.ts` re-arms it
-over the settings wire, restoring it afterwards. The wizard gate decides once per page load, so that spec's
-cold starts settle the host before the first load: after the reset they wait out a provider-runtime
-replacement still in flight (`jbcentral` `configuring` keeps reporting the previous runtime's providers),
-sign out every stored credential, and fail unless at most ambient env providers remain (those skip). Its
-teardown attempts every cleanup step even when one fails. Before any fixture reset
-deletes transcript storage, it lists and disposes every live session through the public wire; disposal aborts
-and settles an unfinished provider turn first, so a test ending mid-turn cannot recreate a headerless JSONL
-behind the next scenario. The reset finds the host's port in the project's `baseURL`, not with an HTTP
-request: Playwright keeps one keep-alive socket pool per worker, and the host closes a socket idle for 8–12 s
-on its 4 s sweep, so the first request of the next test could land on a socket being closed (`read ECONNRESET`). Consent tests reset the choice over the real settings wire and cover on-by-default preference priming,
-Done/ordinary-close acceptance, immediate off refusal, persistence failures and retries, confirmed reloads,
-cross-client convergence, prompt priority, and pre-v65 fallback.
+General and private-restart fixtures seed onboarding dismissed and keep other-agent skills disabled. Onboarding coverage re-arms the wizard and verifies direct provider setup with no telemetry consent, Privacy setting, questionnaire or error-report method.
 
 Each scenario's app reset also removes the lane fixture repository's `origin` remote: the topbar's Remote /
 Pull request segments read the shared repo config, so an origin a push scenario added must never reshape a

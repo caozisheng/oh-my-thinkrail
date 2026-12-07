@@ -10,6 +10,8 @@ references: [module-desktop, module-contracts, submodule-web-issues, submodule-w
 
 ## Responsibility
 
+ThinkRail does not collect product telemetry, report errors to remote analytics services, or link website visits to installations. Local diagnostics remain local. Analytics preferences, consent prompts, remote surveys, installation identifiers and acquisition claims are removed.
+
 Group workspaces reuse `WorkspaceWorkbench` for chats, terminals, files, Issue reads and specs.
 The group name and its Default row enter this workbench directly. New work from a group overview
 uses `activeProjectGroupId` before the ordinary repository fallback; group chat drafts are empty unless
