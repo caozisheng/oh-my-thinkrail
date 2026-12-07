@@ -199,6 +199,43 @@ describe("normalized workbench layout", () => {
 		expect(review?.id).not.toBe("tool:review");
 	});
 
+	test("Portrait reflows every workspace into one center and a folded terminal slot", () => {
+		const projected = document();
+		const frame = workbenchFrameFromDocument(projected);
+		const view = workspaceViewFromDocument(projected);
+		const portrait = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === "portrait");
+		if (!portrait) throw new Error("missing Portrait preset");
+		const applied = applyWorkbenchPreset(
+			{ frame, viewsByWorkspace: { first: view, second: view } },
+			portrait,
+		);
+		expect(applied.frame.left).toMatchObject({ visible: false, groups: [] });
+		expect(applied.frame.right).toMatchObject({ visible: false, groups: [] });
+		expect(applied.frame.bottom).toMatchObject({ visible: true, height: 0.4, alignment: "full" });
+		expect(applied.frame.bottom.groups[0]?.tools.map((tab) => tab.tool)).toEqual([
+			"projects",
+			"files",
+			"specs",
+			"issues",
+			"plan",
+			"review",
+			"artifacts",
+		]);
+		for (const workspaceView of Object.values(applied.viewsByWorkspace)) {
+			const next = projectWorkspaceLayout(applied.frame, workspaceView);
+			expect(next.center.kind).toBe("group");
+			if (next.center.kind !== "group") throw new Error("expected one center");
+			expect(next.center.tabs.map((tab) => tab.id)).toEqual(["a", "b"]);
+			expect(next.center.previewTabId).toBe("a");
+			expect(next.bottom.groups[1]).toMatchObject({ folded: true });
+			expect(next.bottom.groups[1]?.tabs.map((tab) => tab.id)).toEqual([
+				"first-shell",
+				"second-shell",
+			]);
+		}
+		expect(frameMatchesPreset(applied.frame, portrait)).toBe(true);
+	});
+
 	test("preset reflow distributes terminals across bottom slots without duplicating frame state", () => {
 		const projected = document();
 		projected.bottom.groups[0]?.tabs.push(terminal("third"));

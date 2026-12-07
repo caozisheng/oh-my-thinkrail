@@ -2903,6 +2903,8 @@
 	"workbench.preset.balanced": "均衡",
 	"workbench.preset.focus": "專注",
 	"workbench.preset.review": "審查",
+	"workbench.preset.portrait": "直向",
+	"workbench.layoutSettings.portraitDescription": "適合手機螢幕：上方主面板，下方全寬工具區，終端機預設收合。",
 	"workbench.rail.bottomTools": "底部工具",
 	"workbench.rail.createBottomGroupHidden": "在隱藏側邊建立底部群組",
 	"workbench.rail.createLeftGroupHidden": "在隱藏側邊建立左側群組",

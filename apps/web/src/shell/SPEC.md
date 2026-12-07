@@ -20,7 +20,7 @@ Their owner is a group context, never a member repository. Git/review/ship surfa
 repository reads are omitted. Group Issue conversations open in this workspace; the group breadcrumb
 returns to Group Home. A group's trust does not grant member repository trust.
 
-The responsive composition root: top-level app chrome, active-project/workspace routing, theme application, global shortcuts, region error isolation, and composition of layout-agnostic panels into one frontend-local desktop workbench frame. A future mobile shell may project the same panels differently; it must not inherit desktop docking accidentally.
+The responsive composition root: top-level app chrome, active-project/workspace routing, theme application, global shortcuts, region error isolation, and composition of layout-agnostic panels into one frontend-local workbench frame. Layout settings offers Portrait after the three desktop presets: one center above bottom tools, empty sides, and a folded terminal slot. This phone-oriented arrangement reuses the existing frame and panel contracts; a future dedicated mobile shell may project those same panels differently.
 
 ## Boundary
 

@@ -1012,6 +1012,58 @@ test("applying the Review preset preserves resources and installs its vertical c
 	);
 });
 
+test("Portrait keeps phone tools below one center and restores resources after reload", async ({
+	page,
+}) => {
+	await openFixtureProject(page);
+	await enterDefaultWorkspace(page);
+	await openKeptFiles(page, ["README.md", "notes.txt"]);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await openSettingsSection(page, "layout");
+	const portrait = layoutPreset(page, "Portrait");
+	await portrait.getByTestId("layout-preset-apply").click();
+	await page.getByTestId("layout-apply-confirm").click();
+	await expect(portrait).toHaveAttribute("data-applied", "true");
+	await portrait.getByRole("button", { name: "Set default", exact: true }).click();
+	await expect(portrait).toHaveAttribute("data-default", "true");
+	await closeSettings(page);
+	await expect(page.getByTestId("center-group")).toHaveCount(1);
+	await expect(page.getByTestId("editor-tab")).toHaveCount(2);
+	await expect(sideGroups(page, "left")).toHaveCount(0);
+	await expect(sideGroups(page, "right")).toHaveCount(0);
+	await expect(page.getByTestId("bottom-group")).toHaveCount(1);
+	await expect(page.getByTestId("terminal-instance")).toHaveCount(0);
+	for (const tool of ["projects", "files", "specs", "issues", "plan", "review", "artifacts"]) {
+		const control = page.getByTestId("bottom-tool-rail").getByTestId(`tool-rail-${tool}`);
+		await expect(control).toBeVisible();
+		if ((await control.getAttribute("aria-pressed")) !== "true") await control.click();
+		await expect(control).toHaveAttribute("aria-pressed", "true");
+		await expect(page.getByTestId("bottom-group")).toHaveCount(1);
+	}
+	const center = await page.getByTestId("center-tabs").boundingBox();
+	const bottom = await page.getByTestId("bottom-group").boundingBox();
+	expect(center).not.toBeNull();
+	expect(bottom).not.toBeNull();
+	if (!center || !bottom) throw new Error("missing Portrait panes");
+	expect(center.width).toBeGreaterThanOrEqual(300);
+	expect(Math.abs(center.width - bottom.width)).toBeLessThan(2);
+	expect(bottom.y).toBeGreaterThanOrEqual(center.y + center.height - 1);
+	await page.getByTestId("tool-rail-artifacts").click();
+	await expect(page.getByTestId("bottom-group")).toHaveCount(0);
+	await page.getByTestId("tool-rail-files").click();
+	await reloadDefaultWorkbench(page);
+	await expect(page.getByTestId("editor-tab")).toHaveCount(2);
+	await expect(page.getByTestId("tool-rail-files")).toHaveAttribute("aria-pressed", "true");
+	await expect(page.getByTestId("bottom-group")).toHaveCount(1);
+	await expect(page.getByTestId("terminal-instance")).toHaveCount(0);
+	const terminal = page.getByTestId("bottom-tool-rail").getByTestId("terminal-rail-group");
+	await terminal.click();
+	await expect(page.getByTestId("terminal-instance")).toBeVisible();
+	await expect(page.getByTestId("terminal-tab")).toHaveCount(1);
+	await openSettingsSection(page, "layout");
+	await expect(layoutPreset(page, "Portrait")).toHaveAttribute("data-default", "true");
+});
+
 test("the local default preset drives an explicit frame reset", async ({ page }) => {
 	await openDefaultWorkbench(page);
 	await openSettingsSection(page, "layout");

@@ -25,6 +25,11 @@ External access defaults off. Enable it to see LAN IP/port addresses and, when c
 and MagicDNS addresses. Use a trusted network and allow the port through the host firewall; reachable
 devices receive full host access. The setting persists across CLI and desktop launches.
 
+For phone screens, select **Portrait** in Settings → **Layout**, below Balanced, Focus, and Review.
+It keeps one main pane above a full-width tool pane, with Projects, Files, Specs, Issues, TODO List,
+Review, and Artifacts in the bottom toolbar. The terminal pane starts folded. Apply the preset on
+the phone; its layout and default selection are remembered for that browser window.
+
 Issues integration is experimental and covers GitLab and GitHub repositories. The provider follows the
 repository address — only `github.com` is GitHub, every other host is GitLab. Connections use access tokens. It includes:
 

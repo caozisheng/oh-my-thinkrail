@@ -26,6 +26,7 @@ test("the presets are one list: each row is a walk row whose primary applies and
 		"0",
 		"-1",
 		"-1",
+		"-1",
 	]);
 	expect(primaries.every((primary) => primary.includes("data-setting-primary"))).toBe(true);
 	expect(rows.every((row) => /tabindex="(0|-1)"/.test(row))).toBe(true);

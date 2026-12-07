@@ -347,9 +347,15 @@ focus to the tab. The strip's and rail's roving handlers ignore both keys.
 
 ## Presets and local persistence
 
-Balanced, Focus, and Review are web-owned resource-free frame definitions with a below-center bottom slot:
+Balanced, Focus, Review, and Portrait are web-owned resource-free frame definitions. Portrait adds a
+single center group above a full-width bottom tool pane at 40% height, with Projects, Files, Specs,
+Issues, TODO List, Review, and Artifacts sharing that pane. Both sides are empty and hidden; a separate
+bottom terminal slot starts folded so the tool pane keeps its width. Tools switch through the existing
+bottom rail, and pressing the active tool folds the pane. Selection is explicit; viewport changes never
+apply a preset. Portrait uses the same resource-preserving reflow and local default/persistence path.
+The three desktop presets have a below-center bottom slot:
 Balanced and Review show it; Focus hides it. Balanced and Focus start with one center group; Review provides
-its deliberate vertical pair. All three presets place Issues beside Specs and Files in the right reference pane; the Issues catalog label resolves through `workbench.tool.issues` and its rail icon uses Task Line/Fill. The pure layout engine never imports the Issues feature: shell injects its body.
+its deliberate vertical pair. The three desktop presets place Issues beside Specs and Files in the right reference pane; the Issues catalog label resolves through `workbench.tool.issues` and its rail icon uses Task Line/Fill. The pure layout engine never imports the Issues feature: shell injects its body.
 Balanced's lower right group opens on the TODO List with Review beside it: on a
 fresh workspace the plan is what there is to look at, while review comments only exist once there is a diff.
 Artifacts sits with the reference tools — after Specs, Files, and Issues in Balanced's upper right group and

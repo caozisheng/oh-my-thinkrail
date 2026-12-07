@@ -3345,6 +3345,8 @@
 	"workbench.preset.balanced": "均衡",
 	"workbench.preset.focus": "专注",
 	"workbench.preset.review": "评审",
+	"workbench.preset.portrait": "竖屏",
+	"workbench.layoutSettings.portraitDescription": "适合手机屏幕：上方主面板，下方全宽工具区，终端默认折叠。",
 	"workbench.rail.bottomTools": "底部工具",
 	"workbench.rail.createBottomGroupHidden": "在隐藏侧创建底部分组",
 	"workbench.rail.createLeftGroupHidden": "在隐藏侧创建左侧分组",

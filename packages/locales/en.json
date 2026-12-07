@@ -5987,6 +5987,8 @@
 	"workbench.preset.balanced": "Balanced",
 	"workbench.preset.focus": "Focus",
 	"workbench.preset.review": "Review",
+	"workbench.preset.portrait": "Portrait",
+	"workbench.layoutSettings.portraitDescription": "One main pane above full-width tools for phone screens; terminals start folded",
 	"workbench.rail.bottomTools": "Bottom tools",
 	"workbench.rail.createBottomGroupHidden": "Create bottom group in hidden side",
 	"workbench.rail.createLeftGroupHidden": "Create left group in hidden side",
