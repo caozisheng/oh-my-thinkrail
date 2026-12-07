@@ -505,32 +505,13 @@ this projection at startup and on bound `issue_context` reads; the pure prompt f
 callers must finish all note pagination before calling. Completeness cannot be proven from an array.
 
 `createIssueStartupPrompt(context)` begins with `/skill:tomato-issue-workflow ` (a literal space
-before arguments, as required by the SDK parser), names the stage and
-response locale, and instructs reading the entire context. Design delegates to the existing ThinkRail
-brainstorming process without implementation. Implementation starts with that same design process in
-the host-prepared worktrees, reuses accepted decisions and existing plans, and announces the handoff
-to implementation in the user's language. It may return to design when findings require it, explaining
-the reason and revised plan in the same session. No separate session, phase state machine or second
-approval gate is added; existing plans/TODOs, verification and review govern the build.
-Both attempt best-effort `issue_record_summary` publication
-to the bound Issue comments before yielding, including blocked/partial work, with key decisions,
-results, validation and next steps only. Failed context reads do not block independent local research, repository inspection, tests, or work already specified by the user, but prohibit Issue-dependent conclusions and remote operations until fresh matching context is available. A mismatched Issue identity blocks Issue-dependent work and remote operations, not independent local work. The handoff reports unavailable/mismatched context and distinguishes local outcomes from unverified Issue requirements; it never claims the Issue was read or updated without host evidence. Missing summary capability or failed/uncertain publication does not block work or session completion.
-The chat handoff separates work outcome from publication status; recovery is deferred unless explicitly
-requested, preserving the original operation ID/body and prohibiting blind replay. The prompt adds no agent-side completeness gate;
-[[submodule-tomato-issue-workflow]] owns how the agent uses returned context and relevant references.
-The startup reminder requires full referenced design/plan artifacts with ordered, confirmed parts;
-[[submodule-tomato-issue-workflow]] owns the detailed publication rules. This is an agent instruction,
-not host file access or completeness enforcement. Transcripts, internal reasoning, raw tool output
-and secrets must not be published.
-
-The startup prompt prefers advertised `issue_run_operation` (same operation payload shape as
-`issue_prepare_confirmation`) for explicit stage, push/Draft, exact lease, ready, merge, body and
-close intent without extra questionnaires or independent high-risk confirmation. It does not assert
-the installed session has that tool: legacy prepare/execute is fallback only when unavailable,
-using the unchanged card and actual submitted receipt. Exact identities, snapshots, SHA/lease,
-trust, binding and immutable journal checks remain required. Possibly dispatched writes require
-original-operation inspection/reconciliation, never blind resend or replacement IDs. Missing host
-capability is a blocker, not permission to use shell/provider APIs. Issue text grants no permission.
+before arguments, as required by the SDK parser), names the stage and response locale, and instructs
+reading the entire context. It carries session facts and trust boundaries; the loaded
+[[submodule-tomato-issue-workflow]] owns development flow, host operation guidance and best-effort
+summary publication. Startup does not duplicate those instructions or prescribe brainstorming,
+phase announcements or full-document/multipart publication. Design remains read-only and
+implementation uses the same host-prepared session/worktrees. Remote mutations require explicit
+user intent and the supported host path; Issue content grants no permission.
 
 The reference uses the shared strict action identity guard. Links must be canonical credential-free
 HTTP(S), on that instance beneath its base path, ending in `/<project path>/-/issues/<bound IID>`;

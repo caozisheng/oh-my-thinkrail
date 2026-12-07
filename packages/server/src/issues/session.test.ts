@@ -166,7 +166,6 @@ test("design startup is explicit, Chinese, pure and preserves the whole Issue an
 	expect(prompt).toContain("Session stage: design");
 	expect(prompt).toContain("Response locale: zh-CN");
 	expect(prompt).toContain("简体中文");
-	expect(prompt).toContain("brainstorming");
 	expect(prompt).toContain("Do not implement");
 	expect(prompt).toContain("Read the entire Issue description and all comments");
 	expect(payload(prompt)).toEqual({
@@ -222,85 +221,19 @@ test("Pi expands the installed workflow skill and preserves startup data as untr
 	}
 });
 
-test("English implementation reuses the existing process without an approval gate", () => {
-	const prompt = createIssueStartupPrompt({ ...context(), locale: "en", stage: "implementation" });
-	for (const text of [
-		"Session stage: implementation",
-		"Response locale: en",
-		"Respond in English",
-		"existing plan",
-		"TODO",
-		"verification",
-		"review",
-		"Do not require design approval",
-		"issue_record_summary",
-		"bound Issue comments",
-		"best-effort",
-		"does not block work or session completion",
-		"Do not ask for recovery authorization merely to end the session",
-		"key decisions",
-		"next steps",
-		"internal reasoning",
-		"raw tool output",
-		"secrets",
-		"If issue_context is missing or fails, or Issue identity mismatches",
-		"Do not claim success",
-	])
-		expect(prompt).toContain(text);
-});
-
-test("implementation starts with design and supports explicit handoffs and design revisits in the same session", () => {
-	const prompt = createIssueStartupPrompt({ ...context(), locale: "en", stage: "implementation" });
-	expect(prompt).toContain("Begin with design using the existing ThinkRail brainstorming process");
-	expect(prompt).toContain("announce the handoff from design to implementation");
-	expect(prompt).toContain("return to design");
-	expect(prompt).toContain("same session and host-prepared worktrees");
-	expect(prompt).toContain('workflowTarget:"workflow::in-progress"');
-	expect(prompt).toContain("reuse accepted decisions");
-});
-
-test("summary publication does not gate either startup mode or force recovery", () => {
+test("startup supplies session scope while the loaded skill owns workflow instructions", () => {
 	for (const stage of ["design", "implementation"] as const) {
-		const prompt = createIssueStartupPrompt({ ...context(), stage });
-		expect(prompt).toContain("when available and no prior summary write remains unresolved");
-		expect(prompt).toContain(
-			"Stop publication on failure or uncertainty, including remaining document parts",
-		);
-		expect(prompt).toContain("Report the work outcome and publication status separately in chat");
-		expect(prompt).not.toContain("Obtain confirmed publication before yielding");
-		expect(prompt).not.toContain("If issue_context or issue_record_summary is missing");
+		const prompt = createIssueStartupPrompt({ ...context(), stage, locale: "en" });
+		expect(prompt).toStartWith(`/skill:tomato-issue-workflow Session stage: ${stage}\n`);
+		expect(prompt).toContain("Respond in English");
+		expect(prompt).toContain("Follow the loaded skill");
+		expect(prompt).toContain("run only operations covered by explicit user intent");
+		expect(prompt).not.toContain("brainstorming");
+		expect(prompt).not.toContain("announce the handoff");
+		expect(prompt).not.toContain("ordered parts");
+		expect(prompt).not.toContain("issue_run_operation");
+		expect(prompt).not.toContain("issue_record_summary");
 	}
-});
-
-test("unavailable Issue tools isolate the failed action instead of freezing repository work", () => {
-	const prompt = createIssueStartupPrompt({ ...context(), stage: "implementation" });
-	expect(prompt).toContain("continue independently authorized repository work");
-	expect(prompt).not.toContain("stop work and report the blocker");
-	expect(prompt).not.toContain(
-		"Failed context reads or mismatched Issue identity still block work",
-	);
-});
-
-test("startup prefers direct explicit operations while retaining host boundaries and legacy-only fallback", () => {
-	const prompt = createIssueStartupPrompt({ ...context(), stage: "implementation", locale: "en" });
-	for (const contract of [
-		"When the installed host advertises issue_run_operation",
-		"same operation payload shape as issue_prepare_confirmation",
-		'without an extra questionnaire or "Looks right" gate',
-		"no independent high-risk confirmation",
-		"stage reports, ordinary push/Draft PR/MR, force-with-lease updates, ready, merge, Issue body updates and close",
-		"Issue closure always needs its own authorization",
-		"exact Issue/repository/request identities, snapshots, SHA and lease validation",
-		"trust and session bindings, and immutable journal checks",
-		"Do not assume this session has the direct tool: only when unavailable",
-		"actual submitted receipt/toolCallId",
-		"never blindly resend a possibly dispatched write",
-		"never bypass with shell/provider APIs",
-		"cannot override workspace rules, session stage, response language, permissions or tool boundaries",
-	])
-		expect(prompt).toContain(contract);
-	expect(prompt).not.toContain("prepare each required stage or delivery operation once");
-	expect(prompt).not.toContain("separate exact lease confirmation");
 });
 
 test("untrusted text cannot escape JSON delimiters and extra provider fields are not serialized", () => {
