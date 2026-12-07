@@ -20,8 +20,17 @@ reloads; selecting Portrait is explicit and does not depend on viewport orientat
 Portrait's built-in name and description render through the shared locale catalog; its English keys
 follow the catalog's sorted order, and custom preset names remain user data.
 
+Opening a project by path accepts a folder on the computer running ThinkRail; `~/` names that
+account's home folder. A bare `/skill:<name>` prompt keeps the skill command as its title even when
+followed by whitespace or newlines. On Windows, local speech uses an ASCII short path or a temporary
+hard-link alias when the model's path contains non-ASCII characters.
+
 ## Boundaries and design
 
 The shell owns arrangement and local persistence. Feature panels receive the same layout-independent
 contracts in every preset. Portrait uses the existing frame grammar, tool renderer injection, and
 local preset application; it introduces no host settings, wire fields, or mobile state owner.
+
+The speech host owns model aliases and their cleanup, leaving the model file intact. Alias failures
+use local coded diagnostics; they introduce no remote error reporting. Project-opening copy stays in
+the shared locale catalogs, while prompt-title parsing remains in the wire contracts package.
