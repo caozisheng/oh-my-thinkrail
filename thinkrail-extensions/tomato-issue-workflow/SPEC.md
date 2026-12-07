@@ -10,7 +10,7 @@ tags: [extensions, skills, issues]
 
 ## Responsibility
 
-Own the built-in Tomato Issue workflow skill and its lifecycle reference documents. This is a
+Own the built-in, self-contained Tomato Issue workflow skill. This is a
 skills-only extension: `server/index.ts` exports the descriptor, with no tool factories or web half.
 Its `skillPackages` points to this package's `pi.skills` root. The existing registry catalog displays
 it in Settings → Extensions & skills; the existing owner-scoped loader and build staging supply its

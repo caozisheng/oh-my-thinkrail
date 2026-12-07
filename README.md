@@ -36,9 +36,9 @@ repository address — only `github.com` is GitHub, every other host is GitLab. 
   tool offers explicit recovery only after its checkout, Git registration, and ThinkRail workspace record
   are all absent. Recovery preserves the old branch and starts a separate chat; archived Issue chats remain
   independently readable as read-only history. Deleted uncommitted files and transcripts already removed
-  by earlier versions cannot be recovered. Each new implementation session starts with design, reuses
-  accepted decisions, and announces the handoff to implementation in chat. Problems found during the
-  build can return it to design in the same session and worktrees.
+  by earlier versions cannot be recovered. Implementation sessions reuse accepted decisions and the
+  repository's design and verification practices. Problems found during the build can return the work
+  to design in the same session and worktrees.
   The issue card shows startup and chat-opening feedback immediately, with stage actions disabled until
   navigation finishes or an error is reported.
 - **Linked repositories**: an issue can name other open projects it also touches. Implementation
@@ -79,10 +79,9 @@ repository address — only `github.com` is GitHub, every other host is GitLab. 
   Summary publication is best-effort: missing tools or failed/uncertain posting do not block work or ending
   the session. The chat handoff reports work results and publication status separately; automatic turn-end
   posting is not enforced.
-  Referenced design documents and implementation plans are included in full as Issue comments; long documents
-  use ordered, individually confirmed parts. Background specs are not attached merely because they were read.
-  Publication stops on failure or uncertainty, including remaining document parts, without forcing a
-  recovery questionnaire just to end the session. For explicitly requested recovery, reuse the original
+  Handoffs summarize relevant design and plan details without requiring full-document uploads or split
+  comments. Publication stops on failure or uncertainty without forcing a recovery questionnaire just
+  to end the session. For explicitly requested recovery, reuse the original
   operation ID and exact summary with
   `issue_record_summary`'s `recovery: "reconcile"` to recover a unique matching published comment.
   Both recovery modes require explicit **human confirmation**; selecting the recovery enum represents
@@ -104,8 +103,8 @@ repository address — only `github.com` is GitHub, every other host is GitLab. 
   Configuration is executable project code: review it before trusting/running it, and keep local-only
   configuration gitignored. Passing preflight never authorizes a push or merge.
 
-Starting an implementation session does not require a separate design approval. It designs first and
-continues into implementation once the requirements are agreed. Completing design and implementation stage
+Starting an implementation session does not require a separate design approval for already agreed
+requirements. Completing design and implementation stage
 reports advances the workflow label to `workflow::in-progress` and `workflow::in-review`; a host-verified
 PR/MR merge or explicitly requested, host-verified Issue closure advances it to `workflow::done`.
 These transitions replace stale or duplicate workflow labels
