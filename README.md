@@ -20,6 +20,9 @@ sessions and isolated Git worktrees.
 
 ## Current scope
 
+The desktop remembers interface zoom across reloads and launches. Adjust it in Settings →
+**Appearance** with the **Interface zoom** controls, or use the existing shortcuts and palette commands.
+
 Settings → **Connection and sharing** lets a phone or another browser access the same running host.
 External access defaults off. Enable it to see LAN IP/port addresses and, when connected, Tailscale IP
 and MagicDNS addresses. Use a trusted network and allow the port through the host firewall; reachable

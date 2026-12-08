@@ -340,7 +340,7 @@ function pageZoomCommands({ t, pageZoom }: PaletteCatalogDeps): Command[] {
 			icon: RiZoomInLine,
 			keywords: ["zoom", "bigger", "larger", "scale"],
 			shortcut: DESKTOP_KEYS.zoomIn,
-			run: () => pageZoom.request("in"),
+			run: () => pageZoom.request("in", "palette"),
 		},
 		{
 			id: "view.zoomOut",
@@ -349,7 +349,7 @@ function pageZoomCommands({ t, pageZoom }: PaletteCatalogDeps): Command[] {
 			icon: RiZoomOutLine,
 			keywords: ["zoom", "smaller", "scale"],
 			shortcut: DESKTOP_KEYS.zoomOut,
-			run: () => pageZoom.request("out"),
+			run: () => pageZoom.request("out", "palette"),
 		},
 		{
 			id: "view.zoomReset",
@@ -358,7 +358,7 @@ function pageZoomCommands({ t, pageZoom }: PaletteCatalogDeps): Command[] {
 			icon: RiResetLeftLine,
 			keywords: ["zoom", "actual size", "100%", "scale"],
 			shortcut: DESKTOP_KEYS.zoomReset,
-			run: () => pageZoom.request("reset"),
+			run: () => pageZoom.request("reset", "palette"),
 		},
 	];
 }
