@@ -294,6 +294,10 @@ current desktop-first hierarchy rather than freezing obsolete CLI-only instructi
 `src/pages/docs/` through `src/layouts/DocsLayout.astro` — the blog's pattern, minus dates and authors.
 `content/docs/DOCS.md` is the author guide.
 
+The extension authoring guide also has a stable documentation identity in the workspace spec graph.
+Its identity metadata is separate from the website's title, slug, description and ordering fields;
+the guarded code examples remain exact copies of their source files.
+
 - **Schema is the gate** (`src/content.config.ts`): required `title`, `slug` (the blog's slug rule and
   reserved names), `description` (the lead under the title, the index card and the meta description) and
   an integer `order`; optional `draft`. `src/docsCollection.ts` is the one query — draft-filtered in
