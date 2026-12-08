@@ -26,6 +26,10 @@ Connection sharing is a protocol-v160 Settings section with the persisted extern
 effective LAN and Tailscale URLs, refresh/retry, and explicit trusted-network access wording.
 It reads host discovery on mount, reconnect and sharing changes; obsolete replies are discarded.
 It uses the existing host transport and settings broadcast, with no launcher-specific UI.
+Each reported LAN and online Tailscale URL has a QR-code popover beside its readable address.
+The browser encodes that exact URL locally with `qrcode.react`; no address is sent to a QR service.
+The SVG keeps the encoder's black-on-white defaults and a four-module quiet zone for scanning in
+every theme. Refresh, disconnect, discovery failure or disabled access unmounts the address popovers.
 
 Settings stays open when an interaction belongs to its own content or another dialog. This includes
 the deferred pointer event from opening a sibling update confirmation; cancel returns to Settings

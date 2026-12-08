@@ -13,6 +13,7 @@ import {
 } from "@/settingsKit";
 import { useAppStore } from "@/store";
 import { getTransport } from "@/transport";
+import { ConnectionAddress } from "./ConnectionAddress";
 import { saveSettings } from "./saveSettings";
 import { SETTING, settingProps } from "./settingsCatalog";
 
@@ -109,11 +110,7 @@ export function ConnectionSettings() {
 							{status.localUrls.length === 0 ? (
 								<p className="tr-text-metadata text-text-muted">{t("settings.connection.noLan")}</p>
 							) : (
-								status.localUrls.map((url) => (
-									<p key={url} className="py-4 tr-code-text wrap-anywhere text-text-default">
-										{url}
-									</p>
-								))
+								status.localUrls.map((url) => <ConnectionAddress key={url} url={url} />)
 							)}
 						</SettingsLine>
 						<SettingsLine rowId="connection-tailscale">
@@ -121,11 +118,7 @@ export function ConnectionSettings() {
 								{t("settings.connection.tailscale")}
 							</p>
 							{status.tailscale.state === "online" ? (
-								status.tailscale.urls.map((url) => (
-									<p key={url} className="py-4 tr-code-text wrap-anywhere text-text-default">
-										{url}
-									</p>
-								))
+								status.tailscale.urls.map((url) => <ConnectionAddress key={url} url={url} />)
 							) : (
 								<p className="tr-text-metadata text-text-muted">
 									{t(TAILSCALE_STATE_TEXT[status.tailscale.state])}

@@ -22,6 +22,10 @@ explicit, authenticated, on-demand runs.
 
 ## Execution model
 
+Connection-sharing coverage decodes each displayed LAN and Tailscale QR SVG through an independent
+decoder and checks the exact host-reported URL. It also checks keyboard dismissal and focus return,
+phone-width popover placement, removal on discovery failure, and absence while sharing is off.
+
 The session-state mark-read/unread case also checks the corresponding chat tab's live attention marker
 alongside the workspace indicator, without changing tab selection.
 The working-dot case injects normalized session-state wire frames into the real isolated host's browser

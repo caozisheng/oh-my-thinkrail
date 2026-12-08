@@ -25,8 +25,9 @@ The desktop remembers interface zoom across reloads and launches. Adjust it in S
 
 Settings → **Connection and sharing** lets a phone or another browser access the same running host.
 External access defaults off. Enable it to see LAN IP/port addresses and, when connected, Tailscale IP
-and MagicDNS addresses. Use a trusted network and allow the port through the host firewall; reachable
-devices receive full host access. The setting persists across CLI and desktop launches.
+and MagicDNS addresses. Each address has a **Show QR code** button for scanning on another device;
+codes are generated locally in the browser. Use a trusted network and allow the port through the host
+firewall; reachable devices receive full host access. The setting persists across CLI and desktop launches.
 
 For phone screens, select **Portrait** in Settings → **Layout**, below Balanced, Focus, and Review.
 It keeps one main pane above a full-width tool pane, with Projects, Files, Specs, Issues, TODO List,

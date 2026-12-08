@@ -18,6 +18,9 @@ their settings. The saved server's per-model context control can adjust or reset
 pi's shared `models.json`; resetting restores pi's detected or catalog default, and later saves do
 not reapply the import default to that existing model.
 
+Settings → Connection and sharing offers a QR code for each available LAN and Tailscale address.
+Opening its address-specific popover lets another device scan the host URL without retyping it.
+
 The desktop remembers page zoom between reloads and launches, bounded to 50%–200%. Settings →
 Appearance exposes Interface zoom controls when the native bridge is available; shortcuts, wheel,
 pinch and palette changes also show a resettable zoom notification.
@@ -37,6 +40,10 @@ followed by whitespace or newlines. On Windows, local speech uses an ASCII short
 hard-link alias when the model's path contains non-ASCII characters.
 
 ## Boundaries and design
+
+Connection QR codes are generated in the browser from the host's existing discovery result. The
+settings panel owns their presentation; the host retains address discovery and external-access
+ownership. Refreshing or losing the available addresses also removes their open QR popovers.
 
 The shell owns arrangement and local persistence. Feature panels receive the same layout-independent
 contracts in every preset. Portrait uses the existing frame grammar, tool renderer injection, and
