@@ -11,6 +11,10 @@ references: [architecture, module-web, submodule-web-shell-layout]
 ThinkRail hosts the in-process pi agent and exposes one web client through its CLI and desktop
 launchers. The architecture and module specs define each package's responsibilities and dependencies.
 
+The desktop remembers page zoom between reloads and launches, bounded to 50%–200%. Settings →
+Appearance exposes Interface zoom controls when the native bridge is available; shortcuts, wheel,
+pinch and palette changes also show a resettable zoom notification.
+
 The web workbench offers Balanced, Focus, Review, and Portrait layouts in Settings → Layout.
 Portrait keeps one center group above a full-width bottom tool pane, with no side panes. Its bottom
 toolbar switches among Projects, Files, Specs, Issues, TODO List, Review, and Artifacts; a separate
@@ -30,6 +34,11 @@ hard-link alias when the model's path contains non-ASCII characters.
 The shell owns arrangement and local persistence. Feature panels receive the same layout-independent
 contracts in every preset. Portrait uses the existing frame grammar, tool renderer injection, and
 local preset application; it introduces no host settings, wire fields, or mobile state owner.
+
+The desktop main process owns and persists native page zoom in its installation's `page-zoom.json`.
+The web client requests changes and subscribes through the native bridge without a second zoom owner
+or host configuration field. Settings availability follows that bridge and keeps the fork's removed
+survey and analytics settings absent.
 
 The speech host owns model aliases and their cleanup, leaving the model file intact. Alias failures
 use local coded diagnostics; they introduce no remote error reporting. Project-opening copy stays in

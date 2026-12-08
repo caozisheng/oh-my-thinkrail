@@ -18,6 +18,7 @@ const LATEST: SettingsCatalogContext = {
 	hostPlatform: "win32",
 	signedInProviders: true,
 	voiceFiles: true,
+	pageZoom: true,
 };
 
 const groups = (hasUpdates = true, protocolVersion: number | null = PROTOCOL_VERSION) =>
