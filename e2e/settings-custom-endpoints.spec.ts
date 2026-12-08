@@ -207,6 +207,67 @@ test("a Responses gateway keeps its API through editing and sends declared image
 	await expect(endpoint).toHaveCount(0);
 });
 
+for (const api of ["completions", "responses"] as const) {
+	test(`new ${api} models default unreported context to an editable 1M window`, async ({
+		page,
+	}) => {
+		writeFileSync(modelsPath, JSON.stringify({ providers: {} }));
+		await openWorkspaceChat(page);
+		await openProviders(page);
+		const group = page.getByTestId("settings-custom-endpoints");
+		await group.getByTestId("custom-endpoints-add").click();
+		const dialog = page.getByTestId("custom-endpoints-dialog");
+		await dialog.getByTestId("custom-endpoints-name").fill("Context gateway");
+		await dialog.getByTestId("custom-endpoints-url").fill(`${origin}/v1`);
+		await dialog.getByTestId("custom-endpoints-key").fill(KEY);
+		await dialog.getByTestId(`custom-endpoints-api-${api}`).click();
+		await dialog.getByTestId("custom-endpoints-detect").click();
+		await expect(dialog.getByTestId("custom-endpoints-status")).toHaveAttribute("data-tone", "ok");
+		await dialog.getByTestId("custom-endpoints-save").click();
+		await expect(dialog).toHaveCount(0);
+		const endpoint = group.getByTestId("custom-endpoints-endpoint");
+		const providerId = (await endpoint.getAttribute("data-endpoint")) ?? "";
+		const wire = await E2eWire.connect(Number(new URL(page.url()).port));
+		try {
+			const models = (await wire.request("model.list", {})).filter(
+				(model) => model.provider === providerId,
+			);
+			expect(models.find((model) => model.id === MODEL)?.contextWindow).toBe(65_536);
+			expect(models.find((model) => model.id === UNREPORTED)?.contextWindow).toBe(1_000_000);
+			await endpoint.getByTestId("custom-endpoints-edit").click();
+			const context = dialog
+				.locator(`[data-testid="custom-endpoints-row"][data-model="${UNREPORTED}"]`)
+				.getByTestId("custom-endpoints-context");
+			await expect(context).toHaveValue("1000000");
+			await context.fill("500000");
+			await context.press("Enter");
+			await expect
+				.poll(
+					async () =>
+						(await wire.request("model.contextSettings", {})).find(
+							(model) => model.provider === providerId && model.id === UNREPORTED,
+						)?.override,
+				)
+				.toBe(500_000);
+			await dialog.getByTestId("custom-endpoints-detect").click();
+			await expect(dialog.getByTestId("custom-endpoints-status")).toHaveAttribute(
+				"data-tone",
+				"ok",
+			);
+			await expect(context).toHaveValue("500000");
+			await dialog.getByTestId("custom-endpoints-save").click();
+			await expect(dialog).toHaveCount(0);
+			expect(
+				JSON.parse(readFileSync(modelsPath, "utf8")).providers[providerId].modelOverrides,
+			).toEqual({
+				[UNREPORTED]: { contextWindow: 500_000 },
+			});
+		} finally {
+			wire.close();
+		}
+	});
+}
+
 test("older hosts hide the API choice and receive a legacy Chat Completions save", async ({
 	page,
 }) => {

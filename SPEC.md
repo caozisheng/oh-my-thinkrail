@@ -11,6 +11,13 @@ references: [architecture, module-web, submodule-web-shell-layout]
 ThinkRail hosts the in-process pi agent and exposes one web client through its CLI and desktop
 launchers. The architecture and module specs define each package's responsibilities and dependencies.
 
+Newly imported custom-server models use a 1,000,000-token context window when the server reports no
+limit and no window override exists. This applies to Chat Completions and Responses, both when
+creating a server and when adding models to a saved server. Reported limits and existing models keep
+their settings. The saved server's per-model context control can adjust or reset the window through
+pi's shared `models.json`; resetting restores pi's detected or catalog default, and later saves do
+not reapply the import default to that existing model.
+
 The desktop remembers page zoom between reloads and launches, bounded to 50%–200%. Settings →
 Appearance exposes Interface zoom controls when the native bridge is available; shortcuts, wheel,
 pinch and palette changes also show a resettable zoom notification.
@@ -34,6 +41,12 @@ hard-link alias when the model's path contains non-ASCII characters.
 The shell owns arrangement and local persistence. Feature panels receive the same layout-independent
 contracts in every preset. Portrait uses the existing frame grammar, tool renderer injection, and
 local preset application; it introduces no host settings, wire fields, or mobile state owner.
+
+The agent module applies the custom-model import default through `modelOverrides`, keeping reported
+facts in `models[]` separate from the editable window. The existing serialized models-file writer
+persists the override and refreshes pi's metadata locally before publishing the provider change.
+New chats resolve the saved window; live sessions retain their current model metadata. Pi remains
+the sole owner of effective model metadata; imports add no second settings store or wire contract.
 
 The desktop main process owns and persists native page zoom in its installation's `page-zoom.json`.
 The web client requests changes and subscribes through the native bridge without a second zoom owner
