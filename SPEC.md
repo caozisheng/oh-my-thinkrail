@@ -18,8 +18,10 @@ their settings. The saved server's per-model context control can adjust or reset
 pi's shared `models.json`; resetting restores pi's detected or catalog default, and later saves do
 not reapply the import default to that existing model.
 
-Settings → Connection and sharing offers a QR code for each available LAN and Tailscale address.
-Opening its address-specific popover lets another device scan the host URL without retyping it.
+Settings → Connection and sharing keeps each available LAN, Tailscale IP and MagicDNS URL readable
+and provides a Show QR code button beside it. Its popover encodes that exact host URL for another
+device to scan, supports keyboard activation and Escape dismissal with focus returning to the button,
+and fits a phone-width viewport. English and Chinese labels come from the shared locale catalogs.
 
 The desktop remembers page zoom between reloads and launches, bounded to 50%–200%. Settings →
 Appearance exposes Interface zoom controls when the native bridge is available; shortcuts, wheel,
@@ -41,9 +43,13 @@ hard-link alias when the model's path contains non-ASCII characters.
 
 ## Boundaries and design
 
-Connection QR codes are generated in the browser from the host's existing discovery result. The
-settings panel owns their presentation; the host retains address discovery and external-access
-ownership. Refreshing or losing the available addresses also removes their open QR popovers.
+The panels module shares one props-driven ConnectionAddress renderer between LAN and online
+Tailscale results. It generates QR SVGs locally with qrcode.react, using black modules on a white
+background and a four-module quiet zone so scanning remains independent of the active UI theme.
+The existing connection.get response and external-access switch remain the source of address
+availability; refreshing, disconnecting, failed discovery or disabling sharing unmounts the address
+renderers and any open popovers. The host retains discovery and access-control ownership. QR
+presentation adds no wire fields, host state, stored selection or external image-service request.
 
 The shell owns arrangement and local persistence. Feature panels receive the same layout-independent
 contracts in every preset. Portrait uses the existing frame grammar, tool renderer injection, and

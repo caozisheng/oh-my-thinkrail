@@ -30,6 +30,9 @@ Each reported LAN and online Tailscale URL has a QR-code popover beside its read
 The browser encodes that exact URL locally with `qrcode.react`; no address is sent to a QR service.
 The SVG keeps the encoder's black-on-white defaults and a four-module quiet zone for scanning in
 every theme. Refresh, disconnect, discovery failure or disabled access unmounts the address popovers.
+The shared props-driven address renderer delegates open state, Escape dismissal and trigger focus
+return to the owned Popover primitive. Its width fits phone viewports; labels name the matching URL
+through the locale catalog so multiple address controls remain distinguishable.
 
 Settings stays open when an interaction belongs to its own content or another dialog. This includes
 the deferred pointer event from opening a sibling update confirmation; cancel returns to Settings
