@@ -1,4 +1,8 @@
 ---
+id: guide-build-thinkrail-extension
+type: documentation
+status: active
+parent: module-website
 title: "Build a ThinkRail extension"
 slug: build-an-extension
 description: "Write an extension that adds agent tools and chat cards to ThinkRail, try it from a folder, and publish it to npm so it is listed on the extensions page."
