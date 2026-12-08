@@ -195,6 +195,8 @@ through each API, editing and removal. The Responses case also checks that re-op
 the selected API, preserves a handwritten `input: ["text", "image"]` declaration, and sends a real
 attachment as Responses `input_image` content; no external provider tokens are spent. An older
 advertised host version hides the choice and receives the legacy save payload.
+Both APIs also cover importing an unreported context as 1M, preserving a reported limit, editing the
+new default through the existing model control, and retaining that edit through re-detection and save.
 
 ## Repository cloning
 

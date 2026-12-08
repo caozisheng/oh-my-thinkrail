@@ -32,6 +32,7 @@ const LIST_TIMEOUT_MS = 5_000;
 const DETAIL_TIMEOUT_MS = 3_000;
 const MAX_DETAIL_PROBES = 64;
 const MAX_MODELS = 500;
+const DEFAULT_CONTEXT_WINDOW = 1_000_000;
 const ZERO_COST = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
 const COMPAT = {
 	supportsStore: false,
@@ -570,7 +571,7 @@ function providerConfig(draft: CustomEndpointDraft, previous: Json | undefined):
 		),
 	};
 	if (next.compat === undefined) delete next.compat;
-	const overrides = withoutManagedOverrides(
+	const keptOverrides = withoutManagedOverrides(
 		previous?.modelOverrides,
 		new Set(draft.models.map((model) => model.id)),
 		new Set(
@@ -579,7 +580,25 @@ function providerConfig(draft: CustomEndpointDraft, previous: Json | undefined):
 				.map((m) => m.id),
 		),
 	);
-	if (overrides) next.modelOverrides = overrides;
+	const defaults = draft.models
+		.filter(
+			(model) =>
+				model.contextWindow === null &&
+				!previousModels.has(model.id) &&
+				userContextWindow(previous?.modelOverrides, model.id) === null,
+		)
+		.map((model) => {
+			const previousOverride = keptOverrides?.[model.id];
+			return [
+				model.id,
+				{
+					...(isObject(previousOverride) ? previousOverride : {}),
+					contextWindow: DEFAULT_CONTEXT_WINDOW,
+				},
+			];
+		});
+	const overrides = { ...keptOverrides, ...Object.fromEntries(defaults) };
+	if (Object.keys(overrides).length > 0) next.modelOverrides = overrides;
 	else delete next.modelOverrides;
 	return next;
 }

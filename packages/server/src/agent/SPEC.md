@@ -319,8 +319,12 @@ recovery; they are not the default execution path when the direct capability is 
       Failures return a closed reason, never a response body. Probes run on the host because the agent
       talks to the server from there (and a browser would hit CORS).
     - **Write only reported facts (decision).** A model's `contextWindow`, `reasoning` and `input` are
-      written only when reported; otherwise pi's defaults apply — 128K context, with pi's overflow
-      recovery compacting and retrying once when the server returns a recognized "context exceeded"
+      written into `models[]` only when reported. A newly imported model without a reported context
+      gets a 1,000,000-token `modelOverrides.<id>.contextWindow` unless an override already exists.
+      Existing models keep their saved settings, including a reset to pi's default; detected limits
+      are never replaced by this import default. The same per-model context control can change or
+      reset the default, and pi CLI reads it from the shared file. Pi's overflow recovery compacts
+      and retries once when the server returns a recognized "context exceeded"
       error (accepted gap: a server that silently truncates, like local Ollama with no Modelfile
       `num_ctx`, gives it nothing to recover from). `maxTokens` is the draft's max output when it fits
       the context, else ¼ of the context clamped to 256–16K (pi's 16K default would fail vLLM's prompt +

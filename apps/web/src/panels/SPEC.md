@@ -1329,7 +1329,9 @@ a project picker, the prompt hero, and the reused
   listing rarely reports the window whoever runs the server set, and pi's 128K default then sizes
   compaction and budgets for the wrong model). The row shows only the facts the server reported
   (context, thinking, images, tools; "No tools" in warning tone), and an unreported fact is simply absent
-  and left to pi's default. From `CUSTOM_MODEL_CONTEXT_PROTOCOL_VERSION` (v129) it also carries a
+  and left to pi's default, except that a newly imported model without a reported context gets a 1M
+  override from the host. Reopening the saved server shows that editable value in the context field.
+  From `CUSTOM_MODEL_CONTEXT_PROTOCOL_VERSION` (v129) it also carries a
   compact **context window** field (`custom-endpoints-context`) that is not part of the draft: it reads
   and writes the model's `modelOverrides` value through the same `useModelContextSettings` hook as
   `ModelContextSettings` (`model.contextSettings` / a targeted `model.setContextWindow`), so a re-Detect

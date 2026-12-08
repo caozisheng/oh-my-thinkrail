@@ -16,6 +16,7 @@ import {
 	resolveProbeKey,
 	saveCustomEndpoint,
 } from "./customEndpoints";
+import { listModelContextSettings, setModelContextWindow } from "./modelContext";
 import { setModelsFilePublisher } from "./modelsFile";
 import { configurePiRuntime, settledAvailableModels } from "./piRuntime";
 
@@ -409,7 +410,7 @@ test("a failed Ollama version check does not read model_info", async () => {
 	});
 });
 
-test("save writes only reported facts with derived output and conservative compat", async () => {
+test("save keeps reported facts separate from the default context override", async () => {
 	await runtime();
 	let published = 0;
 	setModelsFilePublisher(() => published++);
@@ -438,6 +439,7 @@ test("save writes only reported facts with derived output and conservative compa
 		api: "openai-completions",
 		apiKey: "$CORP_KEY",
 		compat: { supportsStore: false, supportsDeveloperRole: false, maxTokensField: "max_tokens" },
+		modelOverrides: { unknown: { contextWindow: 1_000_000 } },
 		models: [
 			{
 				id: "known",
@@ -490,6 +492,87 @@ test("saved endpoints become available pi models, and a keyless one gets pi's pl
 	const available = settledAvailableModels(pi).find((m) => m.provider === id);
 	expect(available).toMatchObject({ id: "qwen3:14b", contextWindow: 40_960 });
 	expect((await listCustomEndpoints())[0]?.hasApiKey).toBe(false);
+});
+
+test.each(["openai-completions", "openai-responses"] as const)(
+	"new %s models without reported limits use an editable, persistent 1M window",
+	async (api) => {
+		const pi = await runtime();
+		const [saved] = await saveCustomEndpoint({
+			name: "Gateway",
+			baseUrl: "http://127.0.0.1:9/v1",
+			api,
+			models: [model("gpt-5.5"), model("unknown", { maxTokens: 8_192 })],
+		});
+		if (!saved) throw new Error("the saved server was not listed");
+		for (const id of ["gpt-5.5", "unknown"]) {
+			expect(pi.getModel(saved.id, id)?.contextWindow).toBe(1_000_000);
+			expect(saved.models.find((entry) => entry.id === id)?.contextWindow).toBeNull();
+		}
+		expect(pi.getModel(saved.id, "unknown")?.maxTokens).toBe(8_192);
+		const target = { provider: saved.id, id: "gpt-5.5" };
+		expect(await listModelContextSettings()).toContainEqual({
+			...target,
+			name: "gpt-5.5",
+			contextWindow: 1_000_000,
+			override: 1_000_000,
+		});
+		await setModelContextWindow(target, 500_000);
+		await saveCustomEndpoint(saved);
+		expect(pi.getModel(saved.id, target.id)?.contextWindow).toBe(500_000);
+		await setModelContextWindow(target, null);
+		const resetWindow = pi.getModel(saved.id, target.id)?.contextWindow;
+		expect(resetWindow).toBeDefined();
+		await saveCustomEndpoint(saved);
+		expect(pi.getModel(saved.id, target.id)?.contextWindow).toBe(resetWindow);
+		expect(providers()[saved.id]?.modelOverrides).toEqual({
+			unknown: { contextWindow: 1_000_000 },
+		});
+		const restarted = await runtime();
+		expect(restarted.getModel(saved.id, "unknown")?.contextWindow).toBe(1_000_000);
+	},
+);
+
+test("adding models preserves existing defaults, reported limits and saved overrides", async () => {
+	writeFileSync(
+		path,
+		JSON.stringify({
+			providers: {
+				"custom-gw": {
+					name: "Gateway",
+					api: "openai-completions",
+					baseUrl: "http://127.0.0.1:9/v1",
+					apiKey: "thinkrail-no-key",
+					models: [{ id: "existing" }],
+					modelOverrides: {
+						pending: { contextWindow: 750_000, name: "User alias" },
+						fresh: { name: "Fresh alias" },
+					},
+				},
+			},
+		}),
+	);
+	const pi = await runtime();
+	const existingWindow = pi.getModel("custom-gw", "existing")?.contextWindow;
+	await saveCustomEndpoint({
+		id: "custom-gw",
+		name: "Gateway",
+		baseUrl: "http://127.0.0.1:9/v1",
+		models: [
+			model("existing"),
+			model("reported", { contextWindow: 32_768 }),
+			model("pending"),
+			model("fresh"),
+		],
+	});
+	expect(pi.getModel("custom-gw", "existing")?.contextWindow).toBe(existingWindow);
+	expect(pi.getModel("custom-gw", "reported")?.contextWindow).toBe(32_768);
+	expect(pi.getModel("custom-gw", "pending")?.contextWindow).toBe(750_000);
+	expect(pi.getModel("custom-gw", "fresh")?.contextWindow).toBe(1_000_000);
+	expect(providers()["custom-gw"]?.modelOverrides).toEqual({
+		pending: { contextWindow: 750_000, name: "User alias" },
+		fresh: { contextWindow: 1_000_000, name: "Fresh alias" },
+	});
 });
 
 test("a handwritten Responses server stays visible and an older client preserves its API and images", async () => {
