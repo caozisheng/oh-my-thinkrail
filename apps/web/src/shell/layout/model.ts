@@ -85,6 +85,7 @@ export const LAYOUT_TOOLS: readonly LayoutToolId[] = [
 	"plan",
 	"issues",
 	"artifacts",
+	"context",
 ];
 
 export const LAYOUT_TOOL_DEFAULT_SIDES: Record<LayoutToolId, LayoutSide> = {
@@ -95,6 +96,7 @@ export const LAYOUT_TOOL_DEFAULT_SIDES: Record<LayoutToolId, LayoutSide> = {
 	plan: "right",
 	issues: "right",
 	artifacts: "right",
+	context: "right",
 };
 
 const LAYOUT_TOOL_NAMES: Record<LayoutToolId, string> = {
@@ -105,6 +107,7 @@ const LAYOUT_TOOL_NAMES: Record<LayoutToolId, string> = {
 	plan: "TODO List",
 	issues: "Issues",
 	artifacts: "Artifacts",
+	context: "Context",
 };
 
 const LAYOUT_TOOL_NAME_KEYS = {
@@ -115,6 +118,7 @@ const LAYOUT_TOOL_NAME_KEYS = {
 	plan: "workbench.tool.plan",
 	issues: "workbench.tool.issues",
 	artifacts: "workbench.tool.artifacts",
+	context: "workbench.tool.context",
 } as const satisfies Record<LayoutToolId, MessageKey>;
 
 export type ChatFirstPrompts = Readonly<Record<string, string>>;

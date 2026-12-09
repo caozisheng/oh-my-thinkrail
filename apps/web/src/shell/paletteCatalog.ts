@@ -10,6 +10,7 @@ import {
 	RiCheckDoubleLine,
 	RiCloseLine,
 	RiDeleteBinLine,
+	RiDonutChartLine,
 	RiDragMove2Line,
 	RiEdit2Line,
 	RiExpandDiagonalLine,
@@ -74,6 +75,7 @@ const TOOL_LABELS: Record<PaletteTool, MessageKey> = {
 	plan: "workbench.tool.plan",
 	issues: "workbench.tool.issues",
 	artifacts: "workbench.tool.artifacts",
+	context: "workbench.tool.context",
 };
 
 const TOOL_ICONS: Record<PaletteTool, RemixiconComponentType> = {
@@ -83,6 +85,7 @@ const TOOL_ICONS: Record<PaletteTool, RemixiconComponentType> = {
 	plan: RiListCheck3,
 	issues: RiBugLine,
 	artifacts: RiShapesLine,
+	context: RiDonutChartLine,
 };
 
 export interface PaletteCatalogDeps {

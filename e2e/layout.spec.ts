@@ -1033,7 +1033,16 @@ test("Portrait keeps phone tools below one center and restores resources after r
 	await expect(sideGroups(page, "right")).toHaveCount(0);
 	await expect(page.getByTestId("bottom-group")).toHaveCount(1);
 	await expect(page.getByTestId("terminal-instance")).toHaveCount(0);
-	for (const tool of ["projects", "files", "specs", "issues", "plan", "review", "artifacts"]) {
+	for (const tool of [
+		"projects",
+		"files",
+		"specs",
+		"issues",
+		"plan",
+		"context",
+		"review",
+		"artifacts",
+	]) {
 		const control = page.getByTestId("bottom-tool-rail").getByTestId(`tool-rail-${tool}`);
 		await expect(control).toBeVisible();
 		if ((await control.getAttribute("aria-pressed")) !== "true") await control.click();

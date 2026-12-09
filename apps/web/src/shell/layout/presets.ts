@@ -80,7 +80,7 @@ export const BUILTIN_LAYOUT_PRESETS: readonly LayoutPreset[] = [
 		left: side(true, 0.18, [{ id: "balanced-left", tools: ["projects"] }]),
 		right: side(true, 0.28, [
 			{ id: "balanced-right-top", tools: ["specs", "files", "issues", "artifacts"], weight: 1.25 },
-			{ id: "balanced-right-bottom", tools: ["plan", "review"] },
+			{ id: "balanced-right-bottom", tools: ["plan", "context", "review"] },
 		]),
 		bottom: bottom(true, [{ id: "balanced-bottom", tools: [] }]),
 	},
@@ -115,7 +115,7 @@ export const BUILTIN_LAYOUT_PRESETS: readonly LayoutPreset[] = [
 			...bottom(true, [
 				{
 					id: "portrait-tools",
-					tools: ["projects", "files", "specs", "issues", "plan", "review", "artifacts"],
+					tools: ["projects", "files", "specs", "issues", "plan", "context", "review", "artifacts"],
 				},
 				{ id: "portrait-terminal", tools: [], folded: true },
 			]),
