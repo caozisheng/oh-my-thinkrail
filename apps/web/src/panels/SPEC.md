@@ -2292,7 +2292,7 @@ own section. The kebab menu (`plan-menu`, a
   at a time (disabled when none are unsettled; a toast reports how many started, the per-row `Reviewing…`
   pulses track progress), plus **Open draft PR** (`plan-open-draft-pr`, hidden once a PR exists). **The header
   also owns the plan's finish line — Open PR** (`plan-open-pr`, task-open-pr): a deterministic
-  host-side flow (push + `gh`, NEVER an agent prompt) that, **for first-time creation only**
+  host-side flow (push + `gh`) that, **for first-time creation only**
   (`openReview` absent), goes through the **compose dialog** (`PrComposeDialog.tsx`,
   `pr-compose-dialog`): the click fetches `pr.preview` and opens editable
   Title (`pr-compose-title`, prefilled from the chat's **real** name — never its first-prompt display label;
@@ -2301,7 +2301,13 @@ own section. The kebab menu (`plan-menu`, a
   `pr.open` with the edited `title`/`body`. The dialog closes on success, stays open
   on a generic failure (edits survive the toast), and hands off to `PrSetupDialog` on
   `PUSH_AUTH_FAILED` — whose Try again re-submits the LAST edited title/body (kept in a ref), never
-  a re-rendered draft. The header button is primary-filled when the plan is
+  a re-rendered draft. Non-draft GitHub creation offers a default-off CI monitoring and auto-merge
+  switch. Its explicit intent survives compose and setup retries. Only a confirmed created/updated
+  GitHub PR starts `/skill:shipping-a-pr` in the workspace chat with wait-mode repair and merge intent;
+  a streaming session receives a follow-up. Compare/pushed outcomes never start that handoff and
+  explain that monitoring did not start. Handoff failures are reported separately from PR creation.
+  The host still owns deterministic creation; the existing agent workflow owns subsequent CI/merge work.
+  The header button is primary-filled when the plan is
   *ready* (all done + all reviews settled) and quiet otherwise; once an open PR exists (on v78 the
   host-kept snapshot owns identity/state and a matching `workspace.openReview` answer overlays live details;
   older hosts use the lookup alone, all through panels-owned `resolveBranchReview` so shell and Plan cannot

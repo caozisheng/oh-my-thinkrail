@@ -8,6 +8,13 @@ references: [architecture, module-web, submodule-web-shell-layout]
 
 ## Functionality
 
+Open PR from the topbar or Plan offers default-off CI monitoring and automatic merging for non-draft
+GitHub PRs. A confirmed created/updated PR hands the request to shipping-a-pr in the existing workspace
+chat; compare and push-only outcomes cannot start it. Issue implementation opens a dialog with the
+same delivery intent after implementation, included in a new session's initial host prompt and in
+recovery startup. The agent repairs branch-caused CI failures, honors required reviews and protections,
+and verifies that the checked head was merged before reporting completion.
+
 ThinkRail hosts the in-process pi agent and exposes one web client through its CLI and desktop
 launchers. The architecture and module specs define each package's responsibilities and dependencies.
 
@@ -47,6 +54,11 @@ followed by whitespace or newlines. On Windows, local speech uses an ASCII short
 hard-link alias when the model's path contains non-ASCII characters.
 
 ## Boundaries and design
+
+Issue delivery intent uses additive protocol v162; earlier hosts keep their exact request shape and
+hide that option. Deterministic PR creation and Issue session startup remain host-owned; pi and the
+existing shipping skill own the subsequent conversation and lifecycle. No second monitor service or
+agent runtime is added. The option grants no Issue closure or provider-operation bypass.
 
 Context breakdown uses protocol v161 so older fork hosts do not advertise support. The agent host
 reads pi's live session, preserving pi's reported token total while estimating category shares. The

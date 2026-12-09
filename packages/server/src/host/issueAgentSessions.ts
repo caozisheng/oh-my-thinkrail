@@ -69,7 +69,9 @@ export interface IssueAgentSessionHostOptions {
 	join?(target: Target, repositoryProjectId: string): Promise<unknown>;
 }
 
-type Target = Pick<IssueSessionAssociation, "projectId" | "reference" | "stage" | "locale">;
+type Target = Pick<IssueSessionAssociation, "projectId" | "reference" | "stage" | "locale"> & {
+	autoMerge?: boolean;
+};
 function stop(): never {
 	throw new CodedError(
 		"RESOURCE_UNAVAILABLE",

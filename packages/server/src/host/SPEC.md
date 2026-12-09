@@ -1811,6 +1811,11 @@ worktree adoption, push, MR, merge or CI capability is introduced.
 
 `issues.implementationRecovery` and `issues.recoverImplementation` (v134) expose a read-only, credential-free recovery diagnosis and a snapshot-bound recovery. Fully missing resources may be rebuilt from the recorded branch/base under the existing restart rules. If the exact recorded checkout and healthy Git worktree remain but only the workspace row is missing, implementation re-entry repairs that registration in place with the original workspace ID; it never creates or resets the checkout. Conflicting, prunable or ambiguous resources remain unavailable with their files/history preserved. `issues.implementationHistory` reads only recorded session ids from archived Issue transcript files and never attaches them. Ordinary `workspace.remove` keeps its existing transcript purge policy; Issue-bound removal uses the agent's transcript-preserving archive port and a path lifecycle barrier.
 
+At protocol v162, `issues.beginImplementation` and `issues.recoverImplementation` accept optional
+boolean `autoMerge`. The host passes an explicit true choice to both preparation reads for the new
+session's first prompt; design and legacy startup still reject it. Selection is launch intent, not a
+durable automation policy, provider receipt, or authority to bypass Issue operation checks.
+
 `issues.startImplementation({ projectId, reference })` → `IssueSessionLaunch` is the one action behind the
 confirmed implementation button. It is registered at the v108 implementation floor:
 `withIssuesImplementationProtocol` rejects versions below

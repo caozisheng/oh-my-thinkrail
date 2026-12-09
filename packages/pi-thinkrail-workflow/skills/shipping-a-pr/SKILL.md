@@ -6,7 +6,7 @@ description: "Use when finished work needs to ship as a pull request, or when cr
 # Shipping a PR
 
 The PR lifecycle: ship the workspace's finished work, maintain PR metadata, and keep the PR healthy
-when requested. One workflow, six phases as sibling docs — enter at the phase the ask names.
+when requested. One workflow, phase docs as siblings — enter at the phase the ask names.
 
 ## Completion modes
 
@@ -19,6 +19,10 @@ when requested. One workflow, six phases as sibling docs — enter at the phase 
   is current with its base, and GitHub reports an affirmative merge state; a requested draft is
   reported as draft, never merge-ready. A repo with no CI is reported as exactly that, never silently
   green.
+- **Auto-merge mode requires explicit merge intent**, including the selected Open PR or Issue
+  implementation dialog option. Complete wait mode, then read and follow `merging.md`. CI repair and
+  pushing fixes remain authorized within the requested scope. Stop only at an observed completed
+  merge or a stated human/out-of-scope blocker; green checks alone do not complete this mode.
 
 ## Observed, never assumed (applies to every phase)
 
@@ -51,6 +55,7 @@ step of every phase:
 | Add or refresh screenshots on a PR | `screenshots.md` | snapshot |
 | Report the current checks / merge state once | `checks.md` | snapshot |
 | Monitor CI / investigate or fix failing checks | `checks.md` | wait |
+| Monitor CI and automatically merge | `checks.md`, then `merging.md` | auto-merge |
 | Address review comments | `review-comments.md` | snapshot |
 
 **Read and follow the selected phase doc** — the gates and mechanics live only there; never run a
@@ -72,4 +77,5 @@ Neither is ever deleted: both stay in the user's Artifacts tab. The next body ed
 
 ## Ending
 
-Every phase ends through `checks.md` in the completion mode selected above.
+Every phase ends through `checks.md` in the completion mode selected above. Auto-merge continues
+through `merging.md` after readiness; ordinary snapshot or wait requests never grant merge intent.

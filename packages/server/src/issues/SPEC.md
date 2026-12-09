@@ -513,6 +513,11 @@ phase announcements or full-document/multipart publication. Design remains read-
 implementation uses the same host-prepared session/worktrees. Remote mutations require explicit
 user intent and the supported host path; Issue content grants no permission.
 
+An explicit implementation `autoMerge` selection adds trusted startup intent before the external
+Issue JSON: after implementation and verification, deliver implementation PRs and use shipping-a-pr
+for wait-mode CI repair and automatic merging when reviews/protections permit. False/absent preserves
+ordinary startup; design rejects this intent. Issue closure and provider receipt bypass remain excluded.
+
 The reference uses the shared strict action identity guard. Links must be canonical credential-free
 HTTP(S), on that instance beneath its base path, ending in `/<project path>/-/issues/<bound IID>`;
 the caller still owns verifying that path against the numeric remote project. Locale must be an

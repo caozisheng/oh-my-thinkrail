@@ -176,6 +176,17 @@ and access to Default. These helpers are shared by source, binary and desktop br
 
 ## Issue startup UI protocol
 
+Implementation entry opens a cancelable dialog before any startup RPC. Current-host group coverage
+checks default-off auto-merge, cancellation without launch, and selected intent on beginImplementation;
+v108/v109 coverage confirms the option is hidden and legacy request shapes remain exact. Host action
+tests verify selected intent in the new session's first prompt and in recovered startup.
+
+`plan-open-pr.spec.ts` exercises draft exclusion, default-off monitoring, failure/setup retry intent,
+confirmed-PR skill handoff and compare/push-only exclusions through isolated wire fixtures. It never
+mutates a production forge or runs a provider. `shipping-auto-merge.live.spec.ts` is the focused provider
+rehearsal: the installed skill writes its checked-head, protection and observed-merge contract to a
+disposable report; it is explicitly forbidden to run Git, gh or remote mutations.
+
 `issues-startup.spec.ts` mounts the Issues rail and intercepts only issue connection/list/start
 RPC replies through `page.routeWebSocket`, advertising v109 or v108. It explicitly grants the disposable
 project trust with `E2eWire` and seeds a persisted chat before workspace entry. The browser connects

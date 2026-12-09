@@ -7,6 +7,7 @@ import type {
 	IssueSummary,
 } from "@thinkrail/contracts";
 import {
+	ISSUES_AUTO_MERGE_PROTOCOL_VERSION,
 	ISSUES_CONTENT_PROTOCOL_VERSION,
 	ISSUES_DETAIL_PROTOCOL_VERSION,
 	ISSUES_GROUP_WORKFLOW_PROTOCOL_VERSION,
@@ -29,6 +30,7 @@ import {
 } from "./disclosure";
 import type { IssuePreview } from "./IssueBody";
 import { IssueHistoryDialog } from "./IssueHistoryDialog";
+import { IssueImplementationDialog } from "./IssueImplementationDialog";
 import { IssueRecoveryDialog } from "./IssueRecoveryDialog";
 import type { IssueRepositoriesNotice, IssueRepositoriesView } from "./IssueRepositoriesControl";
 import { IssuesPanel } from "./IssuesPanel";
@@ -120,6 +122,11 @@ export function IssuesTool({
 		identity: string;
 		issue: IssueSummary;
 		diagnosis: IssueImplementationRecovery;
+		autoMerge: boolean;
+	} | null>(null);
+	const [implementation, setImplementation] = useState<{
+		identity: string;
+		issue: IssueSummary;
 	} | null>(null);
 	const [recovering, setRecovering] = useState(false);
 	const [historyIssue, setHistoryIssue] = useState<{
@@ -164,6 +171,8 @@ export function IssuesTool({
 	const actionSequence = useRef(0);
 	const actionLock = useRef(false);
 	const identity = `${projectId}:${generation}:${status}:${supported}:${authSupported}:${trusted}`;
+	const autoMergeSupported = version !== null && version >= ISSUES_AUTO_MERGE_PROTOCOL_VERSION;
+	const implementationSupported = supportsIssueImplementation(version);
 	const [snapshot, setSnapshot] = useState<IssueToolSnapshot | null>(() => {
 		const cached = useAppStore.getState().issueReadsByProject[projectId];
 		return cached?.identity === identity ? { ...cached, pending: false, error: null } : null;
@@ -369,7 +378,11 @@ export function IssuesTool({
 	}, [refresh, identity, projectId, loadRepositories]);
 
 	const runAction = useCallback(
-		async (issue: IssueSummary, action: IssueActionId): Promise<IssueActionResult> => {
+		async (
+			issue: IssueSummary,
+			action: IssueActionId,
+			autoMerge = false,
+		): Promise<IssueActionResult> => {
 			if (!trusted || status !== "connected" || actionLock.current)
 				return { ok: false, error: "launch-blocked" };
 			if (action === "implement" && supportsIssueWorkspaceRecovery(version)) {
@@ -404,7 +417,7 @@ export function IssuesTool({
 				) {
 					actionLock.current = false;
 					setActionState(null);
-					setRecovery({ identity, issue, diagnosis });
+					setRecovery({ identity, issue, diagnosis, autoMerge });
 					return { ok: true, confirmationPending: true };
 				}
 				actionLock.current = false;
@@ -424,7 +437,7 @@ export function IssuesTool({
 			const result = await runIssueAction(
 				action,
 				issueActionCall(
-					{ projectId, reference, locale },
+					{ projectId, reference, locale, autoMerge },
 					(requested, params) => transport.request(requested, params),
 					version,
 				),
@@ -574,6 +587,22 @@ export function IssuesTool({
 					onClose={() => setHistoryIssue(null)}
 				/>
 			)}
+			{implementation?.identity === identity &&
+			trusted &&
+			status === "connected" &&
+			implementationSupported ? (
+				<IssueImplementationDialog
+					key={issueKey(implementation.issue)}
+					title={implementation.issue.title}
+					autoMergeAvailable={autoMergeSupported}
+					onClose={() => setImplementation(null)}
+					onConfirm={(autoMerge) => {
+						const issue = implementation.issue;
+						setImplementation(null);
+						void runAction(issue, "implement", autoMerge);
+					}}
+				/>
+			) : null}
 			{recovery?.identity === identity && (
 				<IssueRecoveryDialog
 					diagnosis={recovery.diagnosis}
@@ -596,6 +625,7 @@ export function IssuesTool({
 									projectId,
 									reference: captured.issue.reference,
 									locale,
+									...(captured.autoMerge ? { autoMerge: true } : {}),
 									snapshot: captured.diagnosis.snapshot,
 									restart,
 								},
@@ -669,7 +699,10 @@ export function IssuesTool({
 				}
 				onOpenHistory={(issue) => setHistoryIssue({ identity, issue })}
 				onOpenIssue={onOpenIssue}
-				onRunAction={runAction}
+				onRunAction={(issue) => {
+					setImplementation({ identity, issue });
+					return Promise.resolve({ ok: true, confirmationPending: true });
+				}}
 				onTrustProject={onTrustProject}
 				actionPending={activeAction?.pending}
 				actionProgress={activeAction?.pending ? activeAction.progress : undefined}

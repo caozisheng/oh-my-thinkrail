@@ -68,3 +68,6 @@ non-draft, current with its base, every configured check is green (or there is e
 reported. The user gets the link plus what shipped, what was verified, and any deliberate exclusions.
 A requested draft or a blocker that needs a human/out-of-scope decision is an explicit alternative
 terminal state, never a merge-ready success.
+
+With explicit auto-merge intent, readiness continues to `merging.md` instead of ending here. Carry
+the PR identity and the verified head forward, and re-enter this loop if either head or base changes.

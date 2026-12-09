@@ -123,6 +123,7 @@ import type {
 	IssueDetail,
 	IssueImplementationRecovery,
 	IssueImplementationRecoveryInput,
+	IssueImplementationStartupTarget,
 	IssueImplementationTarget,
 	IssueList,
 	IssuePublication,
@@ -202,7 +203,8 @@ export type TemplateReadLocation =
 	| { projectId: string; workspaceId?: never; baseRef?: string }
 	| { workspaceId?: never; projectId?: never; baseRef?: never };
 
-export const PROTOCOL_VERSION = 161;
+export const PROTOCOL_VERSION = 162;
+export const ISSUES_AUTO_MERGE_PROTOCOL_VERSION = 162;
 export const CONNECTION_SHARING_PROTOCOL_VERSION = 160;
 export const REVIEW_FIX_ROUNDS_SETTING_PROTOCOL_VERSION = 153;
 export const MATRIX_PROTOCOL_VERSION = 143;
@@ -1141,7 +1143,10 @@ export interface WsMethodMap {
 	"issues.approveImplementation": { params: IssueTarget; result: IssueApprovalResult };
 	"issues.designApproval": { params: IssueTarget; result: IssueDesignApproval };
 	"issues.beginDesign": { params: IssueSessionStartupTarget; result: IssueSessionLaunch };
-	"issues.beginImplementation": { params: IssueSessionStartupTarget; result: IssueSessionLaunch };
+	"issues.beginImplementation": {
+		params: IssueImplementationStartupTarget;
+		result: IssueSessionLaunch;
+	};
 	"issues.launchDesign": { params: IssueTarget; result: IssueSessionLaunch };
 	"issues.launchImplementation": { params: IssueImplementationTarget; result: IssueSessionLaunch };
 	"issues.publishDesign": { params: IssueDesignPublicationInput; result: IssuePublication };

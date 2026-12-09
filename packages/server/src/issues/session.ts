@@ -28,6 +28,7 @@ export interface IssueRepositoryContext {
 }
 
 export interface IssueStartupContext {
+	autoMerge?: boolean | undefined;
 	repositories?: readonly IssueRepositoryContext[];
 	reference: IssueReference;
 	issue: GitLabIssue;
@@ -67,6 +68,8 @@ export function createIssueStartupPrompt(context: IssueStartupContext): string {
 		!context ||
 		!isIssueTarget({ projectId: "startup", reference: context.reference }) ||
 		(context.stage !== "design" && context.stage !== "implementation") ||
+		(context.autoMerge !== undefined && typeof context.autoMerge !== "boolean") ||
+		(context.autoMerge === true && context.stage !== "implementation") ||
 		context.locale === "system" ||
 		!isLocalePreference(context.locale)
 	)
@@ -139,6 +142,11 @@ export function createIssueStartupPrompt(context: IssueStartupContext): string {
 		stage === "design"
 			? "Design only. Do not implement or create an implementation worktree."
 			: "Implement the Issue in this session using the host-prepared worktrees.",
+		...(context.autoMerge
+			? [
+					"After implementation and verification, create or update the implementation PRs and use shipping-a-pr in wait mode to monitor CI, fix branch-caused failures, verify and push fixes until all configured checks pass, then automatically merge when reviews and branch protections permit. This explicit startup selection authorizes that delivery and merge intent; it does not authorize Issue closure, force pushes, bypassing protections or repository changes outside the implementation scope. Preserve the existing Issue tool boundaries and required provider confirmation receipts; never bypass a refused operation through another tool. Use the provider's supported delivery path for non-GitHub repositories and report unsupported automation as a blocker. Observe the final checked head and a completed merge before claiming completion.",
+				]
+			: []),
 		...(context.repositories
 			? [
 					"The host-provided repositories describe the explicit work scope, not a shell sandbox. Use their workspace ids and actual paths to distinguish repositories. Read each repository's instructions and specs as needed. Do not merge or execute repository configuration or load untrusted project resources. Worktree preparation does not imply cross-repository builds work; adapt necessary build references as normal reviewed Issue changes.",

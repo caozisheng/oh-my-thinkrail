@@ -103,7 +103,7 @@ export interface IssueImplementationRecovery {
 	snapshot: string;
 	requiresRestart: boolean;
 }
-export interface IssueImplementationRecoveryInput extends IssueSessionStartupTarget {
+export interface IssueImplementationRecoveryInput extends IssueImplementationStartupTarget {
 	snapshot: string;
 	restart: boolean;
 }
@@ -157,7 +157,15 @@ export function isIssueImplementationRecoveryInput(
 ): value is IssueImplementationRecoveryInput {
 	return (
 		record(value) &&
-		exact(value, ["projectId", "reference", "locale", "snapshot", "restart"]) &&
+		exact(value, [
+			"projectId",
+			"reference",
+			"locale",
+			"snapshot",
+			"restart",
+			...(Object.hasOwn(value, "autoMerge") ? ["autoMerge"] : []),
+		]) &&
+		(value.autoMerge === undefined || typeof value.autoMerge === "boolean") &&
 		value.locale !== "system" &&
 		isLocalePreference(value.locale) &&
 		actionTarget(value) &&
@@ -397,6 +405,9 @@ function localProjectIds(value: unknown): value is string[] {
 export interface IssueSessionStartupTarget extends IssueTarget {
 	locale: string;
 }
+export interface IssueImplementationStartupTarget extends IssueSessionStartupTarget {
+	autoMerge?: boolean;
+}
 /** Shared by launchImplementation and publishImplementation; host derives commit/workspace identity. */
 export interface IssueImplementationTarget extends IssueTarget {
 	approvedDesignVersion: string;
@@ -452,6 +463,18 @@ export function isIssueSessionStartupTarget(value: unknown): value is IssueSessi
 		actionTarget(value) &&
 		value.locale !== "system" &&
 		isLocalePreference(value.locale)
+	);
+}
+export function isIssueImplementationStartupTarget(
+	value: unknown,
+): value is IssueImplementationStartupTarget {
+	if (!record(value)) return false;
+	const { autoMerge, ...target } = value;
+	return (
+		(autoMerge === undefined || typeof autoMerge === "boolean") &&
+		Reflect.ownKeys(value).length === Object.keys(value).length &&
+		Object.getPrototypeOf(value) === Object.prototype &&
+		isIssueSessionStartupTarget(target)
 	);
 }
 export function isIssueImplementationTarget(value: unknown): value is IssueImplementationTarget {

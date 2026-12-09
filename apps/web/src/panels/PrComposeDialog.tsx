@@ -22,6 +22,7 @@ import {
 	DropdownMenuRadioItem,
 	DropdownMenuTrigger,
 } from "@thinkrail/ui/dropdown-menu";
+import { Switch } from "@thinkrail/ui/switch";
 import { Textarea } from "@thinkrail/ui/textarea";
 import { cn } from "@thinkrail/ui/utils";
 import { useState } from "react";
@@ -34,6 +35,8 @@ export interface PrSourcing {
 
 export interface PrComposeState {
 	draft: boolean;
+	autoMergeAvailable?: boolean;
+	autoMerge?: boolean;
 	title: string;
 	body: string;
 	titleEdited?: boolean;
@@ -41,6 +44,7 @@ export interface PrComposeState {
 }
 
 export interface PrComposeSubmit {
+	autoMerge: boolean;
 	title: string;
 	body: string;
 	titleEdited: boolean;
@@ -114,6 +118,7 @@ function ComposeForm({
 	const { sourcing } = state;
 	const [title, setTitle] = useState(state.title);
 	const [body, setBody] = useState(state.body);
+	const [autoMerge, setAutoMerge] = useState(state.autoMerge === true);
 	const [source, setSource] = useState(sourcing?.source);
 	const [template, setTemplate] = useState(sourcing?.templates[0]);
 	const [working, setWorking] = useState<"source" | "generate" | null>(null);
@@ -236,6 +241,23 @@ function ComposeForm({
 					</span>
 				</div>
 			) : null}
+			{state.autoMergeAvailable && !state.draft ? (
+				<div className="flex items-center justify-between gap-12">
+					<div className="flex flex-col gap-4">
+						<span className="tr-text-ui text-text-default">{t("panels.prCompose.autoMerge")}</span>
+						<span className="tr-text-metadata text-text-subtle">
+							{t("panels.prCompose.autoMergeHint")}
+						</span>
+					</div>
+					<Switch
+						checked={autoMerge}
+						label={t("panels.prCompose.autoMerge")}
+						testId="open-pr-compose-auto-merge"
+						disabled={locked}
+						onCheckedChange={setAutoMerge}
+					/>
+				</div>
+			) : null}
 			<DialogFooter>
 				<Button
 					data-testid="open-pr-compose-submit"
@@ -244,6 +266,7 @@ function ComposeForm({
 					loading={busy}
 					onClick={() =>
 						onSubmit({
+							autoMerge: Boolean(state.autoMergeAvailable) && !state.draft && autoMerge,
 							title,
 							body,
 							titleEdited: Boolean(state.titleEdited) || title.trim() !== state.title.trim(),

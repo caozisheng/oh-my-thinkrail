@@ -8,6 +8,8 @@ import {
 	isIssueDesignApproval,
 	isIssueDesignPublicationInput,
 	isIssueImplementationRecovery,
+	isIssueImplementationRecoveryInput,
+	isIssueImplementationStartupTarget,
 	isIssueImplementationTarget,
 	isIssuePublication,
 	isIssueReference,
@@ -19,6 +21,49 @@ import {
 	issueProviderForInstanceUrl,
 	requiresIssueHttpConsent,
 } from "./index";
+
+test("implementation auto-merge is a typed optional startup intent, never accepted by design", () => {
+	const target = {
+		projectId: "p",
+		reference: {
+			provider: "github",
+			instanceUrl: "https://github.com",
+			projectId: "17",
+			number: 1,
+		},
+		locale: "en",
+	};
+	expect(isIssueImplementationStartupTarget(target)).toBe(true);
+	for (const autoMerge of [true, false]) {
+		expect(isIssueImplementationStartupTarget({ ...target, autoMerge })).toBe(true);
+		expect(isIssueSessionStartupTarget({ ...target, autoMerge })).toBe(false);
+	}
+	for (const autoMerge of ["true", 1, null, {}, []])
+		expect(isIssueImplementationStartupTarget({ ...target, autoMerge })).toBe(false);
+	expect(isIssueImplementationStartupTarget({ ...target, autoMerge: true, prompt: "run" })).toBe(
+		false,
+	);
+});
+
+test("Issue implementation recovery accepts only the optional typed merge intent", () => {
+	const input = {
+		projectId: "p",
+		reference: {
+			provider: "github",
+			instanceUrl: "https://github.com",
+			projectId: "17",
+			number: 1,
+		},
+		locale: "en",
+		snapshot: "a".repeat(64),
+		restart: true,
+	};
+	expect(isIssueImplementationRecoveryInput(input)).toBe(true);
+	expect(isIssueImplementationRecoveryInput({ ...input, autoMerge: true })).toBe(true);
+	expect(isIssueImplementationRecoveryInput({ ...input, autoMerge: false })).toBe(true);
+	for (const autoMerge of [1, "yes", null])
+		expect(isIssueImplementationRecoveryInput({ ...input, autoMerge })).toBe(false);
+});
 
 test("repository selection accepts only distinct local projects excluding the primary", () => {
 	const target = {

@@ -36,7 +36,13 @@ import {
 } from "./PrComposeDialog";
 import { PrSetupDialog, type PrSetupState } from "./PrSetupDialog";
 import { RemoveWorkspaceDialog } from "./RemoveWorkspaceDialog";
-import { fixChecksPrompt, integratePrompt, type ShipActionId, syncCommand } from "./shipActions";
+import {
+	autoMergePrompt,
+	fixChecksPrompt,
+	integratePrompt,
+	type ShipActionId,
+	syncCommand,
+} from "./shipActions";
 import { openReviewLabel } from "./useBranchStatus";
 import { settleWorkspace, unsettleWorkspace } from "./workspaceActions";
 
@@ -45,6 +51,7 @@ const PR_OPEN_TIMEOUT_MS = 180_000;
 type PrSubmit = {
 	branch: string;
 	draft: boolean;
+	autoMerge?: boolean;
 	title?: string | undefined;
 	body?: string | undefined;
 	titleEdited: boolean;
@@ -235,6 +242,24 @@ export function useShipRunner(options: ShipRunnerOptions): ShipRunner {
 			},
 		};
 		pushToast({ variant: "success", ...toastByAction[result.action] });
+		if (submit.autoMerge && !submit.draft) {
+			const prompt = autoMergePrompt(result, submit.branch);
+			if (prompt) {
+				void promptWorkspaceChat(workspaceId, sessionId, prompt).catch((err) =>
+					pushToast({
+						variant: "error",
+						title: t("panels.ship.autoMergeFailed"),
+						message: errorText(err),
+					}),
+				);
+			} else {
+				pushToast({
+					variant: "info",
+					title: t("panels.ship.autoMergeUnavailable"),
+					message: t("panels.ship.autoMergeUnavailableHint"),
+				});
+			}
+		}
 	};
 
 	const onPushFailed = (title: string, err: unknown, failed: Retry): void => {
@@ -285,6 +310,8 @@ export function useShipRunner(options: ShipRunnerOptions): ShipRunner {
 			setCompose({
 				branch,
 				draft,
+				autoMergeAvailable: options.status?.provider === "github",
+				autoMerge: edited.autoMerge === true,
 				title: edited.title,
 				body: edited.body,
 				titleEdited: edited.titleEdited,
@@ -299,6 +326,7 @@ export function useShipRunner(options: ShipRunnerOptions): ShipRunner {
 					setCompose({
 						branch,
 						draft,
+						autoMergeAvailable: options.status?.provider === "github",
 						title: draftPreview.title,
 						body: draftPreview.body,
 						...(draftPreview.source
