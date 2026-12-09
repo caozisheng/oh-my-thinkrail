@@ -23,6 +23,9 @@ test("Workspaces settings explicitly defines separate workspace directory rules"
 	await expect(settings.locator('[data-setting-id="projects-folder"]')).toContainText(
 		"does not change workspace directories, including Issue workspaces",
 	);
+	await expect(settings.locator('[data-setting-id="worktree-directory"]')).toContainText(
+		"This setting does not apply to Issue workspaces",
+	);
 });
 
 test("settings shows the Local GitHub status block and degrades gh gracefully", async ({

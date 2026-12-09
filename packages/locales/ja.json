@@ -2292,7 +2292,6 @@
 	"settings.workspaces.title": "アイドル状態のワークスペースを整理済みにするまでの期間",
 	"settings.workspaces.worktreeDirectory.browse": "参照…",
 	"settings.workspaces.worktreeDirectory.changeFailed": "ワークツリーのフォルダーを変更できませんでした",
-	"settings.workspaces.worktreeDirectory.description": "新しいワークスペースの git ワークツリーを作成する場所です。プロジェクトごと、さらにブランチごとのフォルダーに分かれます。空欄にすると ~/.oh-my-thinkrail/worktrees を使います。プロジェクトのフォルダーや別のワークスペースの中は指定できません。既存のワークツリーは移動しません。",
 	"settings.workspaces.worktreeDirectory.invalid": "ホスト上のフォルダーを絶対パスで入力するか、空欄にして既定の場所を使ってください。",
 	"settings.workspaces.worktreeDirectory.label": "ワークツリーのフォルダー",
 	"settings.workspaces.worktreeDirectory.pickFailed": "ホストでフォルダー選択画面を開けませんでした。パスを直接入力してください。",

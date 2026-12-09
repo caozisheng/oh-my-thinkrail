@@ -252,7 +252,12 @@ test("a number saves its days, and clearing the field or Reset saves null (Never
 });
 
 test("Settings explicitly defines separate read-only ordinary and Issue workspace directory rules", () => {
-	const markup = view(7, false, { value: "~/code", changed: false });
+	const markup = view(
+		7,
+		false,
+		{ value: "~/code", changed: false },
+		{ value: "/srv/worktrees", changed: false },
+	);
 	expect(markup).toContain("Workspace directory rules");
 	expect(markup).toContain("~/.oh-my-thinkrail/worktrees");
 	for (const rule of [
@@ -285,4 +290,10 @@ test("Settings explicitly defines separate read-only ordinary and Issue workspac
 	expect(markup).toContain("Default uses the original project folder");
 	expect(markup).toContain("Attached worktrees keep their existing paths");
 	expect(markup).toContain("does not change workspace directories");
+	const editableRoot = markup.match(
+		/<fieldset[^>]*data-setting-id="worktree-directory"[\s\S]*?<\/fieldset>/,
+	)?.[0];
+	expect(editableRoot).toContain("ordinary New Workspace");
+	expect(editableRoot).toContain("This setting does not apply to Issue workspaces");
+	expect(editableRoot).toContain('value="/srv/worktrees"');
 });
