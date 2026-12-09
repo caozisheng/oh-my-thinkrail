@@ -64,6 +64,7 @@ import {
 	ISSUES_ACTIONS_PROTOCOL_VERSION,
 	ISSUES_APPROVAL_PROTOCOL_VERSION,
 	ISSUES_AUTH_PROTOCOL_VERSION,
+	ISSUES_AUTO_MERGE_PROTOCOL_VERSION,
 	ISSUES_DESIGN_APPROVAL_PROTOCOL_VERSION,
 	ISSUES_DETAIL_PROTOCOL_VERSION,
 	ISSUES_GITHUB_PROTOCOL_VERSION,
@@ -374,6 +375,12 @@ test("connection sharing has its own v160 floor and starts disabled", () => {
 	expect(PROTOCOL_VERSION).toBeGreaterThanOrEqual(CONNECTION_SHARING_PROTOCOL_VERSION);
 	expect(WS_METHODS.connectionGet).toBe("connection.get");
 	expect(DEFAULT_CONFIG.externalAccessEnabled).toBe(false);
+});
+
+test("Issue auto-merge startup uses a floor above the existing context breakdown", () => {
+	expect(ISSUES_AUTO_MERGE_PROTOCOL_VERSION).toBe(162);
+	expect(ISSUES_AUTO_MERGE_PROTOCOL_VERSION).toBeGreaterThan(CONTEXT_BREAKDOWN_PROTOCOL_VERSION);
+	expect(PROTOCOL_VERSION).toBe(ISSUES_AUTO_MERGE_PROTOCOL_VERSION);
 });
 
 test("the project group home is pinned to v127", () => {
