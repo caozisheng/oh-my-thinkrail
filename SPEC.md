@@ -79,3 +79,23 @@ survey and analytics settings absent.
 The speech host owns model aliases and their cleanup, leaving the model file intact. Alias failures
 use local coded diagnostics; they introduce no remote error reporting. Project-opening copy stays in
 the shared locale catalogs, while prompt-title parsing remains in the wire contracts package.
+
+## Explicit workspace directory policies
+
+Settings → Workspaces defines separate read-only rules for ordinary and Issue workspaces. Ordinary New Workspace checkouts use the editable Worktree directory setting, with project-slug and branch subfolders. When blank, its root is `<host data directory>/worktrees`; the data directory defaults to `~/.oh-my-thinkrail` and follows the host's data-directory override. The setting explicitly excludes Issue workspaces. Issue checkouts use the project's `.worktrees` or the selected project-group layout root's `.worktrees`, preserving member repositories' relative layout inside an Issue slot.
+
+Default workspaces use the original project folder, and attached worktrees retain their existing locations. These policies do not relocate existing worktrees. The editable Projects folder setting selects the default parent for creating or cloning repositories only; it does not select the ordinary or Issue worktree root.
+
+The Settings panel, its searchable catalog, and user documentation must describe these policies explicitly. A general worktree-directory promise with an implicit Issue exception is not part of the product contract. Settings presents these fixed allocation rules; the host modules retain their allocation and lifecycle ownership.
+
+## Settings functionality and boundaries
+
+The Workspaces settings page presents a **Workspace directory rules** group with three separately labelled, read-only rows: **New Workspace directory**, **Issue workspace directory**, and **Default and attached workspaces**. The editable **Projects folder** row explicitly states that it does not change workspace directories, including Issue workspaces. The page describes new-checkout placement and existing-checkout retention together so changing a project default cannot imply a worktree migration.
+
+`WorkspacesSettingsView` renders the rules through the existing Settings group and row primitives. Each row takes its identity, label and description from the Settings catalog, making the same rule discoverable through Settings search. The page uses the locale translator at render time; English, Simplified Chinese and Russian catalogs carry the directory rules. The README explanations follow the same policies.
+
+These rows own presentation only: they expose no path editor, reset action or settings mutation. They introduce no application-config key, transport field, browser-side path allocator or additional state owner. The existing Worktree directory, Projects folder and idle-settling controls keep their existing save/reset behavior. The Worktree directory description explicitly states that it only affects ordinary New Workspace creation; the Issue rule is visible beside it. The workspaces host remains responsible for ordinary checkout allocation and lifecycle, while the Issues host chooses its explicit project or group-layout target through the workspaces module's existing guarded creation seam. Neither boundary is widened by the explanatory UI.
+
+## Verification contract
+
+Rendering coverage associates each directory rule with its own label and location and verifies that the rule rows have no editing controls. A browser regression opens Workspaces Settings directly, checks all three policies and the Projects folder limitation, and verifies that the rules remain read-only. Catalog and locale checks enforce searchable identities and valid translated keys; the owning module specifications remain authoritative for checkout creation and lifecycle behavior.

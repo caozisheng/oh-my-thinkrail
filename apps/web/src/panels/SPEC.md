@@ -1601,6 +1601,13 @@ a project picker, the prompt hero, and the reused
   failed picker is a toast, and the field still takes a typed path) and commits the chosen folder. The host
   refuses a root nested in a managed workspace, a project folder or the Chats root when a workspace is
   created, not when the setting is saved, so the row's description says so up front; and
+  an explicit **Workspace directory rules** group with read-only, searchable rows for ordinary, Issue,
+  and Default/attached workspaces. Ordinary New Workspace creation uses the editable Worktree directory
+  above, falling back to `<host data directory>/worktrees` when blank, with project/branch subfolders.
+  The directory field explicitly applies only to ordinary creation; Issue workspaces use `.worktrees`
+  under the project or project-group layout root and preserve grouped repositories' relative paths.
+  Default uses the original project directory and attached worktrees keep their paths. Projects folder
+  affects new projects and clones only. These rule rows have no editors, resets or mutations; and
   **Settle idle workspaces after**, an
   **expensive** choice of 1 / 3 / 7 (default) / 14 days / Never (a stray arrow must not settle workspaces),
   written as `settings.update { settleIdleDays }` (`null` for Never) and converging through

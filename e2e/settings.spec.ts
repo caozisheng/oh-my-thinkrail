@@ -1,5 +1,30 @@
 import { expect, test } from "@playwright/test";
 
+test("Workspaces settings explicitly defines separate workspace directory rules", async ({
+	page,
+}) => {
+	await page.goto("/");
+	await expect(page.getByTestId("connection-status")).toHaveAttribute("data-status", "connected");
+	await page.getByTestId("open-settings").click();
+	await page.getByTestId("settings-nav-workspaces").click();
+	const settings = page.getByTestId("settings-workspaces");
+	await expect(settings).toContainText("Workspace directory rules");
+	const ordinary = settings.locator('[data-setting-id="ordinary-workspace-directory"]');
+	await expect(ordinary).toContainText("~/.oh-my-thinkrail/worktrees");
+	const issue = settings.locator('[data-setting-id="issue-workspace-directory"]');
+	await expect(issue).toContainText(".worktrees");
+	await expect(issue).toContainText("project-group layout root");
+	const existing = settings.locator('[data-setting-id="existing-workspace-directories"]');
+	await expect(existing).toContainText("Default uses the original project folder");
+	await expect(existing).toContainText("Attached worktrees keep their existing paths");
+	for (const rule of [ordinary, issue, existing]) {
+		await expect(rule.locator("input, select, button")).toHaveCount(0);
+	}
+	await expect(settings.locator('[data-setting-id="projects-folder"]')).toContainText(
+		"does not change workspace directories, including Issue workspaces",
+	);
+});
+
 test("settings shows the Local GitHub status block and degrades gh gracefully", async ({
 	page,
 }) => {

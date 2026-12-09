@@ -17,6 +17,7 @@ import {
 	SETTINGS_INPUT,
 	SETTINGS_ROWS,
 	SettingsChoice,
+	SettingsGroup,
 	SettingsNumberField,
 	SettingsPage,
 	type SettingsReset,
@@ -400,6 +401,18 @@ export function WorkspacesSettingsView({
 				{projectsFolder ? <ProjectsFolderRow {...projectsFolder} /> : null}
 				{worktreeDirectory ? <WorktreeDirectoryRow {...worktreeDirectory} /> : null}
 			</div>
+			<SettingsGroup
+				title={t("settings.workspaces.locations.title")}
+				description={t("settings.workspaces.locations.description")}
+			>
+				{[
+					SETTING.ordinaryWorkspaceDirectory,
+					SETTING.issueWorkspaceDirectory,
+					SETTING.existingWorkspaceDirectories,
+				].map((setting) => (
+					<SettingsRow key={setting.id} {...settingProps(t, setting)} />
+				))}
+			</SettingsGroup>
 		</SettingsPage>
 	);
 }
