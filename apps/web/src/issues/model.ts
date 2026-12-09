@@ -2,6 +2,7 @@ import {
 	canonicalIssueInstanceUrl,
 	ISSUES_APPROVAL_PROTOCOL_VERSION,
 	ISSUES_AUTH_PROTOCOL_VERSION,
+	ISSUES_AUTO_MERGE_PROTOCOL_VERSION,
 	ISSUES_GITHUB_PROTOCOL_VERSION,
 	ISSUES_GROUPS_PROTOCOL_VERSION,
 	ISSUES_IMPLEMENTATION_PROTOCOL_VERSION,
@@ -242,6 +243,7 @@ export interface IssueActionCall {
 }
 
 export interface IssueActionRequest {
+	autoMerge?: boolean;
 	locale: string;
 	projectId: string;
 	reference: IssueReference;
@@ -255,7 +257,13 @@ export function issueActionCall(
 ): IssueActionCall {
 	const params = { projectId: request.projectId, reference: request.reference };
 	if (supportsIssueSessionStartup(version)) {
-		const startup = { ...params, locale: request.locale };
+		const startup = {
+			...params,
+			locale: request.locale,
+			...(version !== null && version >= ISSUES_AUTO_MERGE_PROTOCOL_VERSION && request.autoMerge
+				? { autoMerge: true }
+				: {}),
+		};
 		return {
 			startImplementation: () => send("issues.beginImplementation", startup),
 		};

@@ -356,7 +356,10 @@ follows is only the rationale the skill bodies don't state:
   as a plain chat message and the turn ends to wait. Callers keep the *when* — and say where assumptions
   get recorded.
 - **`shipping-a-pr`** was mined from the operator's real PR sessions (2026-06→08: 125 scanned, 36
-  with PR work): the recurring asks — verify-then-PR, self-review first, rebase on fresh main,
+  with PR work): explicit auto-merge intent, including the PR-create or Issue-implementation dialog
+  selection, extends wait-mode readiness into `merging.md`: bind to the observed checked head, honor
+  protections and allowed merge methods, and observe MERGED after any queue before completion.
+  Ordinary snapshot/wait requests never imply merging. The recurring asks — verify-then-PR, self-review first, rebase on fresh main,
   screenshots for UI changes, "make PR up-to-date", "look at the checks", "do not fix review
   comments blindly" — became its gates and phase docs. One skill rather than five (rule 1): every
   lifecycle ask enters through the same trigger; the phases are internal forks as sibling docs. At

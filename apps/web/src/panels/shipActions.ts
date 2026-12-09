@@ -1,4 +1,4 @@
-import type { OpenBranchReview, ReviewMergeState } from "@thinkrail/contracts";
+import type { OpenBranchReview, OpenPrResult, ReviewMergeState } from "@thinkrail/contracts";
 import type { Translator } from "@thinkrail/locales/react";
 import { isShellInert } from "../lib";
 import type { BranchFacts } from "./branchStatusState";
@@ -293,6 +293,21 @@ export function fixChecksPrompt(review: OpenBranchReview, branch: string, base: 
 	return [
 		`CI is failing on PR #${review.number} (${branch} → ${base})${failing.length > 0 ? `: ${failing.join(", ")}` : ""}.`,
 		`Find out why — \`gh pr checks ${review.number}\` lists the checks and \`gh run view <run-id> --log-failed\` shows a failed run's log. Fix the cause, run the relevant checks locally, commit the fix, and push the branch.`,
+	].join("\n\n");
+}
+
+export function autoMergePrompt(result: OpenPrResult, branch: string): string | null {
+	const review = result.review;
+	if (
+		(result.action !== "created" && result.action !== "updated") ||
+		review?.kind !== "pull-request" ||
+		(review.state !== undefined && review.state !== "open")
+	)
+		return null;
+	const pullRequest = result.url ?? review.url ?? `#${review.number}`;
+	return [
+		`/skill:shipping-a-pr Monitor PR ${pullRequest} on branch ${JSON.stringify(branch)} in wait mode, fix branch-caused CI failures, verify locally, commit and push fixes until every configured check passes, then automatically merge when reviews and branch protections permit.`,
+		"This PR already exists. Do not create another PR or switch to a different branch. Follow the auto-merge completion mode, re-read the current head and merge state before merging, and verify GitHub reports MERGED before declaring completion. Report human-review or other out-of-scope blockers without bypassing them.",
 	].join("\n\n");
 }
 

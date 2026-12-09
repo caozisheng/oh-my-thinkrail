@@ -219,6 +219,25 @@ describe("pi-thinkrail-workflow extension", () => {
 		expect(checks).toContain("Never infer “no checks configured” from one empty rollup");
 	});
 
+	test("auto-merge is explicit, binds the checked head and observes a completed merge", () => {
+		const skill = readFileSync(new URL("./skills/shipping-a-pr/SKILL.md", import.meta.url), "utf8");
+		const merging = readFileSync(
+			new URL("./skills/shipping-a-pr/merging.md", import.meta.url),
+			"utf8",
+		);
+		expect(skill).toContain("Auto-merge mode");
+		expect(skill).toContain("merging.md");
+		for (const guard of [
+			"--match-head-commit",
+			"headRefOid",
+			"MERGED",
+			"--admin",
+			"--delete-branch",
+			"reviewDecision",
+		])
+			expect(merging).toContain(guard);
+	});
+
 	test("reapplies title edits after a concurrent GitHub change", () => {
 		const body = readFileSync(new URL("./skills/shipping-a-pr/body.md", import.meta.url), "utf8");
 		expect(body).toContain("immediately re-fetch the current title");

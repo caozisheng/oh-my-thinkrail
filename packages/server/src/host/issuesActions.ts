@@ -4,6 +4,7 @@ import {
 	type IssueDesignPublicationInput,
 	type IssueImplementationRecovery,
 	type IssueImplementationRecoveryInput,
+	type IssueImplementationStartupTarget,
 	type IssueImplementationTarget,
 	type IssueReference,
 	type IssueRepositories,
@@ -15,6 +16,7 @@ import {
 	type IssueTarget,
 	isIssueDesignPublicationInput,
 	isIssueImplementationRecoveryInput,
+	isIssueImplementationStartupTarget,
 	isIssueImplementationTarget,
 	isIssueRepositoriesInput,
 	isIssueRepositoryJoinInput,
@@ -100,7 +102,8 @@ type ParsedAction =
 	| { action: "setRepositories"; args: IssueRepositoriesInput }
 	| { action: "recoverImplementation"; args: IssueImplementationRecoveryInput }
 	| { action: "addRepository"; args: IssueRepositoryJoinInput }
-	| { action: "beginDesign" | "beginImplementation"; args: IssueSessionStartupTarget }
+	| { action: "beginDesign"; args: IssueSessionStartupTarget }
+	| { action: "beginImplementation"; args: IssueImplementationStartupTarget }
 	| {
 			action:
 				| "cleanupRepositories"
@@ -136,8 +139,10 @@ function parse(value: unknown, action: Action): ParsedAction {
 		case "addRepository":
 			if (!isIssueRepositoryJoinInput(value)) invalid();
 			return { action, args: snapshot(value) };
-		case "beginDesign":
 		case "beginImplementation":
+			if (!isIssueImplementationStartupTarget(value)) invalid();
+			return { action, args: snapshot(value) };
+		case "beginDesign":
 			if (!isIssueSessionStartupTarget(value)) invalid();
 			return { action, args: snapshot(value) };
 		case "publishDesign":
@@ -324,6 +329,8 @@ export function createIssuesActions(
 				: undefined;
 		const stage =
 			action === "launchDesign" || action === "beginDesign" ? "design" : "implementation";
+		const delivery =
+			startup && "autoMerge" in startup && startup.autoMerge === true ? { autoMerge: true } : {};
 		function guard() {
 			for (const [id, path] of selectedProjects) {
 				const member = readIssueRepository(initialProject, id);
@@ -609,6 +616,7 @@ export function createIssuesActions(
 									reference,
 									stage,
 									locale: startup.locale,
+									...delivery,
 								},
 								[],
 							),
@@ -634,7 +642,7 @@ export function createIssuesActions(
 						const repositories = await checked(() => coordinator.contexts(reference, kind));
 						startupPrompt = await checked(() =>
 							agentSessions.prepare(
-								{ projectId, reference, stage, locale: startup.locale },
+								{ projectId, reference, stage, locale: startup.locale, ...delivery },
 								repositories.map((repository) => ({ ...repository, name: nameOf(repository) })),
 							),
 						);

@@ -1,7 +1,8 @@
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+import type { OpenPrResult } from "@thinkrail/contracts";
 import {
 	createWorkspaceViaDialog,
 	enterDefaultWorkspace,
@@ -9,6 +10,132 @@ import {
 	revealWorkbenchTool,
 } from "./fixtures/app";
 import { gitAs } from "./fixtures/git";
+
+async function stubShipping(page: Page, outcomes: (OpenPrResult | "failure")[]) {
+	const prompts: string[] = [];
+	const submissions: Record<string, unknown>[] = [];
+	await page.routeWebSocket(/\/ws(?:\?|$)/, (browser) => {
+		const server = browser.connectToServer();
+		const statuses = new Set<string>();
+		browser.onMessage((message) => {
+			const frame = JSON.parse(message.toString()) as {
+				id: string;
+				method?: string;
+				params?: Record<string, unknown>;
+			};
+			if (frame.method === "workspace.branchStatus") statuses.add(frame.id);
+			if (frame.method === "pr.open") {
+				submissions.push(frame.params ?? {});
+				const result = outcomes.shift();
+				browser.send(
+					JSON.stringify(
+						result === "failure" || !result
+							? { id: frame.id, ok: false, error: "fixture PR failure" }
+							: { id: frame.id, ok: true, result },
+					),
+				);
+				return;
+			}
+			if (frame.method === "session.prompt" || frame.method === "session.followUp") {
+				prompts.push(String(frame.params?.text));
+				browser.send(JSON.stringify({ id: frame.id, ok: true, result: {} }));
+				return;
+			}
+			server.send(message);
+		});
+		server.onMessage((message) => {
+			const frame = JSON.parse(message.toString()) as {
+				id?: string;
+				result?: Record<string, unknown>;
+			};
+			if (frame.id && statuses.delete(frame.id) && frame.result) frame.result.provider = "github";
+			browser.send(JSON.stringify(frame));
+		});
+	});
+	return { prompts, submissions };
+}
+
+async function openShippingPlan(page: Page) {
+	await openFixtureProject(page);
+	const workspace = await createWorkspaceViaDialog(page);
+	await revealWorkbenchTool(page, "plan");
+	await page.getByTestId("plan-rail-pane").getByTestId("todo-open-plan").click();
+	await expect(page.getByTestId("plan-pane")).toBeVisible();
+	return workspace;
+}
+
+test("Open PR auto-merge is opt-in, absent on drafts and survives PR/setup failures", async ({
+	page,
+}) => {
+	const captured = await stubShipping(page, [
+		"failure",
+		{ action: "compare", dirtyFiles: 0, ghProblem: "missing" },
+		{
+			action: "created",
+			dirtyFiles: 0,
+			review: { kind: "pull-request", number: 203 },
+			url: "https://github.com/fixture/repo/pull/203",
+		},
+	]);
+	const workspace = await openShippingPlan(page);
+	await page.getByTestId("plan-menu").click();
+	await page.getByTestId("plan-open-draft-pr").click();
+	await expect(page.getByTestId("open-pr-compose-dialog")).toBeVisible();
+	await expect(page.getByTestId("open-pr-compose-auto-merge")).toHaveCount(0);
+	await page.keyboard.press("Escape");
+	await page.getByTestId("plan-open-pr").click();
+	const toggle = page.getByTestId("open-pr-compose-auto-merge");
+	await expect(toggle).toHaveAttribute("aria-checked", "false");
+	await toggle.click();
+	await page.getByTestId("open-pr-compose-title").fill("Ship the confirmed implementation");
+	await page.getByTestId("open-pr-compose-submit").click();
+	await expect(page.getByText("Open PR failed").first()).toBeVisible();
+	await expect(toggle).toHaveAttribute("aria-checked", "true");
+	expect(captured.prompts).toEqual([]);
+	await page.getByTestId("open-pr-compose-submit").click();
+	await expect(page.getByTestId("open-pr-setup-dialog")).toBeVisible();
+	expect(captured.prompts).toEqual([]);
+	await page.getByTestId("open-pr-setup-retry").click();
+	await expect.poll(() => captured.prompts.length).toBe(1);
+	expect(captured.prompts[0]).toContain("/skill:shipping-a-pr ");
+	expect(captured.prompts[0]).toContain("https://github.com/fixture/repo/pull/203");
+	expect(captured.prompts[0]).toContain(workspace.branch);
+	expect(captured.prompts[0]).toContain("automatically merge");
+	expect(captured.submissions).toHaveLength(3);
+	for (const submit of captured.submissions) {
+		expect(submit.title).toBe("Ship the confirmed implementation");
+		expect(submit).not.toHaveProperty("autoMerge");
+	}
+	await expect(page.getByTestId("open-pr-compose-dialog")).toBeHidden();
+});
+
+for (const outcome of ["ordinary", "compare", "pushed"] as const) {
+	test(`Open PR ${outcome} does not start CI or merge work`, async ({ page }) => {
+		const captured = await stubShipping(page, [
+			outcome === "ordinary"
+				? { action: "created", dirtyFiles: 0, review: { kind: "pull-request", number: 203 } }
+				: { action: outcome, dirtyFiles: 0 },
+		]);
+		await openShippingPlan(page);
+		await page.getByTestId("plan-open-pr").click();
+		const toggle = page.getByTestId("open-pr-compose-auto-merge");
+		await expect(toggle).toHaveAttribute("aria-checked", "false");
+		if (outcome !== "ordinary") await toggle.click();
+		await page.getByTestId("open-pr-compose-submit").click();
+		await expect(page.getByTestId("open-pr-compose-dialog")).toBeHidden();
+		if (outcome !== "ordinary") {
+			await expect(
+				page.getByTestId("shell").getByText("CI monitoring didn't start", { exact: true }),
+			).toBeVisible();
+			await expect(
+				page
+					.getByTestId("shell")
+					.getByText("The branch was pushed, but no GitHub PR was confirmed.", { exact: false }),
+			).toBeVisible();
+		}
+		expect(captured.prompts).toEqual([]);
+	});
+}
 
 // The plan page's finish line, no agent and no GitHub: Open PR in the header opens the compose
 // dialog (pr.preview prefills title + body) and submitting runs the deterministic host-side

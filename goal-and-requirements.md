@@ -173,6 +173,9 @@ What ThinkRail does, at product level; the linked spec owns the detail.
   push, sync, open a PR described from the plan, commits, a template, or an agent draft — and, for an open
   GitHub PR, its checks and review decision with mark ready, merge, fix failing checks or integrate a
   diverged branch with the agent, reopen, and delete the remote branch
+  — with an optional CI-monitor-and-auto-merge handoff when creating a non-draft GitHub PR. Issue
+  implementation also offers that default-off delivery intent in its launch dialog, included in the
+  new session's startup request
   ([[submodule-server-pr]], [[submodule-web-shell-location-bar]]).
 - **Specs** — the agent searches, navigates, and maintains the spec graph through `spec_*` tools; the
   read-only Specs tool renders it as a tree. The agent and the search palette's `#` scope find the

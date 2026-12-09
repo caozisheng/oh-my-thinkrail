@@ -56,6 +56,13 @@ provider issue URL. Browser image requests carry no PAT and use no proxy; privat
 
 ## Behavior
 
+The implementation button first opens a local dialog with a default-off option to monitor CI and
+automatically merge after implementation. Confirming dispatches the existing implementation action;
+cancelling creates no session or worktree. At protocol v162 the selected `autoMerge` intent travels
+in `issues.beginImplementation` and recovery startup to the host-generated first session prompt.
+Earlier hosts omit the option and receive their existing request shape. Recovery preserves the choice.
+Dialog state is scoped to the current connection/project identity and permission.
+
 A group's authenticated Issue reads do not execute local folder resources and require no repository
 trust grant. Group conversation resource trust remains independent. Repository Issue reads retain
 their existing trust requirement; closed group owners cannot read their saved remote association.

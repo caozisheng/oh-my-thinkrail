@@ -7,12 +7,49 @@ import type {
 } from "@thinkrail/contracts";
 import { currentTranslator } from "@thinkrail/locales/react";
 import {
+	autoMergePrompt,
 	fixChecksPrompt,
 	integratePrompt,
 	type ShipContext,
 	shipActions,
 	syncCommand,
 } from "./shipActions";
+
+test("auto-merge handoff identifies the confirmed PR and requests shipping in wait mode", () => {
+	for (const action of ["created", "updated"] as const) {
+		const prompt = autoMergePrompt(
+			{
+				action,
+				dirtyFiles: 0,
+				review: { kind: "pull-request", number: 203 },
+				url: "https://github.com/owner/repo/pull/203",
+			},
+			"feature/ship",
+		);
+		expect(prompt).toStartWith("/skill:shipping-a-pr ");
+		expect(prompt).toContain("https://github.com/owner/repo/pull/203");
+		expect(prompt).toContain("feature/ship");
+		expect(prompt).toContain("wait mode");
+		expect(prompt).toContain("automatically merge");
+		expect(prompt).toContain("Do not create another PR");
+	}
+});
+
+test("compare, pushed, missing or closed PR results cannot start automatic merging", () => {
+	for (const action of ["compare", "pushed", "created", "updated"] as const)
+		expect(autoMergePrompt({ action, dirtyFiles: 0 }, "feature/ship")).toBeNull();
+	for (const kind of ["pull-request", "merge-request"] as const)
+		expect(
+			autoMergePrompt(
+				{
+					action: "created",
+					dirtyFiles: 0,
+					review: { kind, number: 203, state: "closed" },
+				},
+				"feature/ship",
+			),
+		).toBeNull();
+});
 
 const uncounted: BranchStatus = {
 	hasOrigin: true,

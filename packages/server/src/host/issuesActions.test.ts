@@ -275,8 +275,10 @@ test("a deleted previous branch requires explicit restart confirmation", async (
 		locale: "en",
 		snapshot: diagnosis.snapshot,
 		restart: true,
+		autoMerge: true,
 	});
 	expect(launch.sessionId).not.toBe(first.sessionId);
+	expect(f.prompts.at(-1)?.prompt).toContain("automatically merge");
 });
 
 test("host explicitly recovers a deleted Issue checkout from its retained branch", async () => {
@@ -706,6 +708,19 @@ test("implementation re-entry restores a missing Issue association without creat
 	await expect(f.host.agentSessions.context(first.sessionId)).resolves.toContain(
 		"Session stage: implementation",
 	);
+});
+
+test("implementation launch includes auto-merge intent in the created session's first prompt", async () => {
+	const f = fixture();
+	await f.host.connect({ projectId: "one", input: f.input });
+	const launch = await f.host.beginImplementation({ ...f.target, locale: "en", autoMerge: true });
+	expect(f.prompts).toHaveLength(1);
+	expect(f.prompts[0]?.sessionId).toBe(launch.sessionId);
+	expect(f.prompts[0]?.prompt).toContain("automatically merge");
+	expect(f.prompts[0]?.prompt).toContain("shipping-a-pr");
+	await expect(
+		f.host.beginDesign({ ...f.target, locale: "en", autoMerge: true }),
+	).rejects.toThrow();
 });
 
 test("design begin binds and prompts a Default session once without a worktree", async () => {

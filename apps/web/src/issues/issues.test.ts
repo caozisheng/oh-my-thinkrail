@@ -1382,6 +1382,23 @@ test("startup locale follows the resolved translator language and canonical supp
 	expect(issueStartupLocale("missing", ["en", "ja"])).toBe("en");
 });
 
+test("implementation auto-merge intent is sent only to a host supporting the option", async () => {
+	for (const version of [109, 161, 162]) {
+		const sent: unknown[] = [];
+		const request = { projectId: "p", reference: summary.reference, locale: "en", autoMerge: true };
+		await issueActionCall(
+			request,
+			(method, params) => {
+				sent.push([method, params]);
+				return Promise.resolve({ workspaceId: "w", sessionId: "s" } as never);
+			},
+			version,
+		).startImplementation();
+		const { autoMerge: _autoMerge, ...ordinary } = request;
+		expect(sent).toEqual([["issues.beginImplementation", version >= 162 ? request : ordinary]]);
+	}
+});
+
 for (const action of ["implement"] as const) {
 	test(`${action} waits for navigation and reports its failure separately`, async () => {
 		const call = {

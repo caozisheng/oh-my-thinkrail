@@ -173,6 +173,9 @@ for (const startup of [true, false]) {
 			releaseLaunch = undefined;
 			releaseNavigation = undefined;
 			await page.getByTestId(`issue-action-${action}`).click();
+			await expect(page.getByTestId("issue-implementation-dialog")).toBeVisible();
+			await expect(page.getByTestId("issue-implementation-auto-merge")).toHaveCount(0);
+			await page.getByTestId("issue-implementation-submit").click();
 			const progress = page.getByTestId("issue-action-progress");
 			await expect(progress).toContainText(
 				locale === "zh-CN" ? "正在启动实施" : "Starting implementation",

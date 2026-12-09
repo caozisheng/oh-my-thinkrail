@@ -45,6 +45,21 @@ function payload(prompt: string) {
 	);
 }
 
+test("implementation startup includes explicitly selected CI monitoring and auto-merge intent", () => {
+	const input = { ...context(), stage: "implementation" as const, autoMerge: true };
+	const prompt = createIssueStartupPrompt(input);
+	expect(prompt).toContain("After implementation and verification");
+	expect(prompt).toContain("shipping-a-pr");
+	expect(prompt).toContain("automatically merge");
+	expect(prompt).toContain("wait mode");
+	expect(prompt.indexOf("automatically merge")).toBeLessThan(
+		prompt.indexOf("<untrusted_issue_context_json>"),
+	);
+	for (const autoMerge of [false, undefined])
+		expect(createIssueStartupPrompt({ ...input, autoMerge })).not.toContain("automatically merge");
+	expect(() => createIssueStartupPrompt({ ...context(), autoMerge: true })).toThrow();
+});
+
 test("startup projects explicit repository identities without executable configuration", () => {
 	const input = context();
 	const repositories = [

@@ -254,12 +254,32 @@ test("a group owns its tracker, previews and combined people filters", async ({ 
 		.filter({ hasText: "Group fixture 9" })
 		.getByTestId("issue-action-implement")
 		.click();
+	await expect(page.getByTestId("issue-implementation-dialog")).toBeVisible();
+	await expect(page.getByTestId("issue-implementation-auto-merge")).toHaveAttribute(
+		"aria-checked",
+		"false",
+	);
+	await page.keyboard.press("Escape");
+	await expect(page.getByTestId("issue-implementation-dialog")).toBeHidden();
+	expect(implementationTarget).toBeUndefined();
+	await page
+		.getByTestId("issue-card")
+		.filter({ hasText: "Group fixture 9" })
+		.getByTestId("issue-action-implement")
+		.click();
+	await expect(page.getByTestId("issue-implementation-auto-merge")).toHaveAttribute(
+		"aria-checked",
+		"false",
+	);
+	await page.getByTestId("issue-implementation-auto-merge").click();
+	await page.getByTestId("issue-implementation-submit").click();
 	await expect(page.getByTestId("chat-input")).toHaveValue("");
 	await expect(page.getByTestId("scope-context")).toHaveAttribute("data-context", "group");
 	expect(implementationTarget).toEqual({
 		projectId: groupId,
 		reference: issues[1]?.reference,
 		locale: "en",
+		autoMerge: true,
 	});
 	await expect(page).toHaveURL(new RegExp(launch?.sessionId ?? "missing-session"));
 	await page.reload();

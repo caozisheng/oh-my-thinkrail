@@ -130,6 +130,7 @@ export {
 	isIssueDesignPublicationInput,
 	isIssueImplementationRecovery,
 	isIssueImplementationRecoveryInput,
+	isIssueImplementationStartupTarget,
 	isIssueImplementationTarget,
 	isIssuePublication,
 	isIssueReference,
