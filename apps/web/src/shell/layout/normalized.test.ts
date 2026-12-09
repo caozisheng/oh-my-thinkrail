@@ -218,6 +218,7 @@ describe("normalized workbench layout", () => {
 			"specs",
 			"issues",
 			"plan",
+			"context",
 			"review",
 			"artifacts",
 		]);

@@ -1710,7 +1710,8 @@ export type LayoutToolId =
 	| "review"
 	| "plan"
 	| "issues"
-	| "artifacts";
+	| "artifacts"
+	| "context";
 
 export type LayoutBottomAlignment = "center" | "center-left" | "center-right" | "full";
 

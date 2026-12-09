@@ -137,6 +137,7 @@ import type {
 } from "./issues";
 import type { MatrixConnectionInput, MatrixStatus } from "./matrix";
 import type {
+	ContextBreakdown,
 	ExtUiResponse,
 	ImageContent,
 	QueueLane,
@@ -201,7 +202,7 @@ export type TemplateReadLocation =
 	| { projectId: string; workspaceId?: never; baseRef?: string }
 	| { workspaceId?: never; projectId?: never; baseRef?: never };
 
-export const PROTOCOL_VERSION = 160;
+export const PROTOCOL_VERSION = 161;
 export const CONNECTION_SHARING_PROTOCOL_VERSION = 160;
 export const REVIEW_FIX_ROUNDS_SETTING_PROTOCOL_VERSION = 153;
 export const MATRIX_PROTOCOL_VERSION = 143;
@@ -260,6 +261,7 @@ export const TERMINAL_LINKS_PROTOCOL_VERSION = 156;
 export const REPEAT_HINT_PROTOCOL_VERSION = 155;
 export const SETTLED_REMOVAL_PROTOCOL_VERSION = 158;
 export const WORKTREE_DIRECTORY_PROTOCOL_VERSION = 159;
+export const CONTEXT_BREAKDOWN_PROTOCOL_VERSION = 161;
 export const FS_OPEN_EXTERNALLY_PROTOCOL_VERSION = 140;
 export const PR_COMPARE_BODY_PROTOCOL_VERSION = 139;
 export const PROJECTS_FOLDER_PROTOCOL_VERSION = 136;
@@ -687,6 +689,7 @@ export const WS_METHODS = {
 	sessionSetThinkingLevel: "session.setThinkingLevel",
 	sessionCompact: "session.compact",
 	sessionGetStats: "session.getStats",
+	sessionGetContextBreakdown: "session.getContextBreakdown",
 	sessionGetCommands: "session.getCommands",
 	sessionReloadResources: "session.reloadResources",
 	sessionExtUiReply: "session.extUiReply",
@@ -1594,6 +1597,7 @@ export interface WsMethodMap {
 	"session.setThinkingLevel": { params: { sessionId: string; level: ThinkingLevel }; result: Ack };
 	"session.compact": { params: { sessionId: string; instructions?: string }; result: Ack };
 	"session.getStats": { params: { sessionId: string }; result: SessionStats };
+	"session.getContextBreakdown": { params: { sessionId: string }; result: ContextBreakdown };
 	"session.getCommands": { params: { sessionId: string }; result: SlashCommandInfo[] };
 	"session.reloadResources": { params: { sessionId: string }; result: Ack };
 	"session.extUiReply": { params: { response: ExtUiResponse }; result: Ack };

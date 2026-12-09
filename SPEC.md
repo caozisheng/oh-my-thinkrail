@@ -11,6 +11,11 @@ references: [architecture, module-web, submodule-web-shell-layout]
 ThinkRail hosts the in-process pi agent and exposes one web client through its CLI and desktop
 launchers. The architecture and module specs define each package's responsibilities and dependencies.
 
+The Context tool shows the active chat's live context-window breakdown, its largest contributing
+items, free space and auto-compaction threshold. The chat header opens it, and eligible chats can
+be compacted there. Context sits beside TODO List in Balanced and Portrait and remains available as
+an unplaced tool in Focus and Review, alongside the fork's existing tools.
+
 Newly imported custom-server models use a 1,000,000-token context window when the server reports no
 limit and no window override exists. This applies to Chat Completions and Responses, both when
 creating a server and when adding models to a saved server. Reported limits and existing models keep
@@ -42,6 +47,11 @@ followed by whitespace or newlines. On Windows, local speech uses an ASCII short
 hard-link alias when the model's path contains non-ASCII characters.
 
 ## Boundaries and design
+
+Context breakdown uses protocol v161 so older fork hosts do not advertise support. The agent host
+reads pi's live session, preserving pi's reported token total while estimating category shares. The
+web panel refreshes that typed projection on session updates without importing the engine or owning
+another context state.
 
 The panels module shares one props-driven ConnectionAddress renderer between LAN and online
 Tailscale results. It generates QR SVGs locally with qrcode.react, using black modules on a white

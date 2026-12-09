@@ -349,7 +349,7 @@ focus to the tab. The strip's and rail's roving handlers ignore both keys.
 
 Balanced, Focus, Review, and Portrait are web-owned resource-free frame definitions. Portrait adds a
 single center group above a full-width bottom tool pane at 40% height, with Projects, Files, Specs,
-Issues, TODO List, Review, and Artifacts sharing that pane. Both sides are empty and hidden; a separate
+Issues, TODO List, Context, Review, and Artifacts sharing that pane. Both sides are empty and hidden; a separate
 bottom terminal slot starts folded so the tool pane keeps its width. Tools switch through the existing
 bottom rail, and pressing the active tool folds the pane. Selection is explicit; viewport changes never
 apply a preset. Portrait uses the same resource-preserving reflow and local default/persistence path.
@@ -360,12 +360,15 @@ Balanced's lower right group opens on the TODO List with Review beside it: on a
 fresh workspace the plan is what there is to look at, while review comments only exist once there is a diff.
 Artifacts sits with the reference tools — after Specs, Files, and Issues in Balanced's upper right group and
 Review's lower reference group, and last in Focus's one group; it is appended to `LAYOUT_TOOLS` so every existing tool keeps its default
-restore index, and a saved frame from before it shows it as an unplaced entry until placed. Custom presets use the same grammar and capture geometry,
+restore index, and a saved frame from before it shows it as an unplaced entry until placed. Context (the active chat's live
+context breakdown) sits beside the TODO List — between it and Review in Balanced's lower right group — and,
+like the TODO List, is unplaced in Focus and Review; it too is appended last to `LAYOUT_TOOLS`. Custom presets use the same grammar and capture geometry,
 topology, tools, folds, and empty structural slots, never workspace resources or terminal count. Preset node
 ids are template-local labels: instantiation mints frontend-local frame ids and returns the old→new group map
 used to rehome every workspace view. Only custom definitions cross the wire through settings; a set that
 places the TODO List (`plan`) is saved only to a host at `LAYOUT_PLAN_PRESET_PROTOCOL_VERSION` or newer, and one
-that places Artifacts only to a host at `ARTIFACTS_PROTOCOL_VERSION` or newer — an older host's validator
+that places Artifacts only to a host at `ARTIFACTS_PROTOCOL_VERSION` or newer, and one that places Context only
+to a host at `CONTEXT_BREAKDOWN_PROTOCOL_VERSION` or newer — an older host's validator
 rejects the tool, so Layout settings explains that instead of sending it. Built-in preset
 names are display copy: `layoutPresetName` renders them through the locale catalog by preset id while the
 definition keeps its stable `name`; custom preset names are user data and render verbatim.
