@@ -125,6 +125,15 @@ push/MR/CI/merge delivery is not implemented.
 
   * Finished and dormant workspaces are settled when their pull request merges or closes, or after a quiet week, and return the moment you work in them again. If you set a number of days, ThinkRail also suggests removing the ones that stay settled that long; only clean, pushed workspaces are removed.
 
+  Settings → Workspaces explicitly lists the directory rules: ordinary New Workspace checkouts use
+  the editable Worktree directory setting, with project/branch subfolders. When blank, it uses
+  `<host data directory>/worktrees` (default root `~/.oh-my-thinkrail/worktrees`). The setting explicitly
+  excludes Issue workspaces;
+  Issue checkouts use `.worktrees` under the project or project-group layout root, preserving grouped
+  repositories' relative paths inside each Issue folder. Default uses the original project folder,
+  and attached worktrees keep their paths. Projects folder affects only new projects and clones;
+  it does not set either worktree root or move existing worktrees.
+
 Issue listing, confirmed stage reports and per-repository Draft PR/MR delivery are available on GitHub
 and GitLab with the same label transitions. Provider-specific approval receipts and merge remain outside
 this confirmation workflow. GitHub Enterprise Server and complete cross-machine handoffs remain project

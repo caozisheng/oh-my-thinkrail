@@ -668,6 +668,27 @@ export const SETTING = {
 		keywords: ["worktree", "directory", "folder", "path", "location", "checkout"],
 		requiresProtocolVersion: WORKTREE_DIRECTORY_PROTOCOL_VERSION,
 	},
+	ordinaryWorkspaceDirectory: {
+		id: "ordinary-workspace-directory",
+		section: SettingsSection.Workspaces,
+		label: "settings.workspaces.locations.ordinary.label",
+		description: "settings.workspaces.locations.ordinary.description",
+		keywords: ["worktree", "directory", "path", "location"],
+	},
+	issueWorkspaceDirectory: {
+		id: "issue-workspace-directory",
+		section: SettingsSection.Workspaces,
+		label: "settings.workspaces.locations.issue.label",
+		description: "settings.workspaces.locations.issue.description",
+		keywords: ["issue", "worktree", ".worktrees", "directory", "project group"],
+	},
+	existingWorkspaceDirectories: {
+		id: "existing-workspace-directories",
+		section: SettingsSection.Workspaces,
+		label: "settings.workspaces.locations.existing.label",
+		description: "settings.workspaces.locations.existing.description",
+		keywords: ["default", "attached", "existing", "worktree", "directory"],
+	},
 	githubCli: {
 		id: "github-cli",
 		section: SettingsSection.Github,

@@ -250,3 +250,50 @@ test("a number saves its days, and clearing the field or Reset saves null (Never
 	expect(configResetPatch("settledRemovalDays")).toEqual({ settledRemovalDays: null });
 	expect(isConfigDefault("settledRemovalDays", null)).toBe(true);
 });
+
+test("Settings explicitly defines separate read-only ordinary and Issue workspace directory rules", () => {
+	const markup = view(
+		7,
+		false,
+		{ value: "~/code", changed: false },
+		{ value: "/srv/worktrees", changed: false },
+	);
+	expect(markup).toContain("Workspace directory rules");
+	expect(markup).toContain("~/.oh-my-thinkrail/worktrees");
+	for (const rule of [
+		{
+			id: "ordinary-workspace-directory",
+			label: "New Workspace directory",
+			location: "~/.oh-my-thinkrail/worktrees",
+		},
+		{
+			id: "issue-workspace-directory",
+			label: "Issue workspace directory",
+			location: "project-group layout root",
+		},
+		{
+			id: "existing-workspace-directories",
+			label: "Default and attached workspaces",
+			location: "Default uses the original project folder",
+		},
+	]) {
+		const row = markup.match(
+			new RegExp(`<fieldset[^>]*data-setting-id="${rule.id}"[\\s\\S]*?</fieldset>`),
+		)?.[0];
+		expect(row).toBeDefined();
+		expect(row).toContain(rule.label);
+		expect(row).toContain(rule.location);
+		expect(row).not.toMatch(/<(input|button|select)\b/);
+	}
+	expect(markup).toContain(".worktrees");
+	expect(markup).toContain("project-group layout root");
+	expect(markup).toContain("Default uses the original project folder");
+	expect(markup).toContain("Attached worktrees keep their existing paths");
+	expect(markup).toContain("does not change workspace directories");
+	const editableRoot = markup.match(
+		/<fieldset[^>]*data-setting-id="worktree-directory"[\s\S]*?<\/fieldset>/,
+	)?.[0];
+	expect(editableRoot).toContain("ordinary New Workspace");
+	expect(editableRoot).toContain("This setting does not apply to Issue workspaces");
+	expect(editableRoot).toContain('value="/srv/worktrees"');
+});

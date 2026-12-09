@@ -80,6 +80,16 @@ thinkrail ~/code/my-repo
 
 ThinkRail 会读取已有的 pi 配置（`~/.pi/agent`）。如需切换配置目录或设置传给 agent、终端及 MCP 服务的环境变量，可在 **Settings → Environment** 中配置，并在下次启动时生效。
 
+### 工作区目录规则
+
+**Settings → Workspaces（设置 → 工作区）** 明确列出以下目录规则：
+
+- **新建普通工作区**：使用可编辑的“工作树目录”设置，每项目、分支逐层存放。该设置留空时使用 `<宿主数据目录>/worktrees`，默认根目录为 `~/.oh-my-thinkrail/worktrees`。此设置明确不适用于 Issue 工作区。
+- **Issue 工作区**：放在项目目录的 `.worktrees` 下；使用项目组布局时，放在项目组布局根目录的 `.worktrees` 下。每个 Issue 各占一个文件夹，组内仓库在其中保留相对路径。
+- **Default 和附加的工作区**：Default 使用项目原目录；附加的已有工作树继续使用原路径。
+
+同页的 **Projects folder（项目目录）** 只决定新建项目和克隆仓库的默认父目录，不决定普通工作区或 Issue 工作区的位置，也不会移动已有工作树。
+
 ## 更新
 
 - **桌面应用**：带有有效更新源标识的正式版和 nightly 安装包会在后台检查更新。在 **Settings → Updates** 中依次选择下载、准备更新和 **Install & Restart**。只有选择安装并重启后才会应用更新。

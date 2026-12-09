@@ -164,8 +164,12 @@ host or a fixture modelling an already-associated project, where no prompt can a
 and keyboard shortcuts do not trigger Playwright locator handlers. Deferring dismissal until the next
 palette assertion can lose the opening shortcut or close the palette while clicking Skip. The project
 ordering fixture also awaits Skip before testing restored row focus, so the association dialog cannot
-steal that focus after a menu move. Project navigation tests using their own open path register the same handler;
-the held-picker race test instead dismisses explicitly before releasing its reply barrier. This models the user's dismissal,
+steal that focus after a menu move. Project navigation tests using their own open path register the same handler.
+New Workspace's picked-repository fixtures disable that handler during project opening, explicitly
+await the association prompt and Skip, then restore the handler before opening the workspace dialog.
+The missing-remote fetch-error case shares that path so late association dismissal cannot close the
+workspace dialog before its creation assertions run.
+The held-picker race test instead dismisses explicitly before releasing its reply barrier. This models the user's dismissal,
 not a disabled product feature or a force-click through the modal. `issues-association.spec.ts` deliberately
 uses no auto-dismiss handler and verifies the prompt, single token field, and Skip preserving the project
 and access to Default. These helpers are shared by source, binary and desktop browser modes.

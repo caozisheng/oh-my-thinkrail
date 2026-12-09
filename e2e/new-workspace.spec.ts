@@ -4,8 +4,10 @@ import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import {
 	createWorkspaceViaDialog,
+	handleOptionalIssueAssociation,
 	openAppFresh,
 	openFixtureProject,
+	skipIssueAssociation,
 	worktreeRows,
 } from "./fixtures/app";
 import { git, gitAs, gitText } from "./fixtures/git";
@@ -41,10 +43,13 @@ function seedRemoteProject(name: string, withUpstream = false) {
 }
 
 async function openPickedProjectWorkspaceDialog(page: Page, repo: string) {
+	await page.removeLocatorHandler(page.getByTestId("issues-associate-dialog"));
 	writeFileSync(E2E_PICK_DIR_POINTER, repo);
 	await page.getByTestId("add-project-menu").click();
 	await page.getByTestId("menu-open-project").click();
 	await expect(page.getByTestId("project-item").first()).toBeVisible();
+	await skipIssueAssociation(page);
+	await handleOptionalIssueAssociation(page);
 	await page.getByTestId("add-workspace").first().click();
 	const dialog = page.getByTestId("new-workspace-dialog");
 	await expect(dialog).toBeVisible();
@@ -377,14 +382,7 @@ test("a base whose fetch fails reports git's error, not a request timeout", asyn
 
 	try {
 		await openAppFresh(page);
-		writeFileSync(E2E_PICK_DIR_POINTER, repo);
-		await page.getByTestId("add-project-menu").click();
-		await page.getByTestId("menu-open-project").click();
-		await expect(page.getByTestId("project-item").first()).toBeVisible();
-
-		await page.getByTestId("add-workspace").first().click();
-		const dialog = page.getByTestId("new-workspace-dialog");
-		await expect(dialog).toBeVisible();
+		const dialog = await openPickedProjectWorkspaceDialog(page, repo);
 		await expect(dialog.getByTestId("ws-branch-picker")).toContainText("origin/main");
 
 		await page.getByTestId("create-workspace").click();
