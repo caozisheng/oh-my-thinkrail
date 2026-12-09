@@ -99,3 +99,8 @@ These rows own presentation only: they expose no path editor, reset action or se
 ## Verification contract
 
 Rendering coverage associates each directory rule with its own label and location and verifies that the rule rows have no editing controls. A browser regression opens Workspaces Settings directly, checks all three policies and the Projects folder limitation, and verifies that the rules remain read-only. Catalog and locale checks enforce searchable identities and valid translated keys; the owning module specifications remain authoritative for checkout creation and lifecycle behavior.
+
+New Workspace browser fixtures that import a repository finish the optional Issue-association prompt
+before opening the creation dialog. The fetch-error regression shares this explicit initialization
+path; dismissing association during a later workspace assertion would otherwise close that dialog.
+This ordering belongs to the browser harness and changes no project-opening or checkout behavior.
