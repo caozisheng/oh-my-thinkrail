@@ -627,6 +627,18 @@ the limitations must persist. Do not compensate with host retries or compaction-
 
 ## Not temporary SDK workarounds
 
+**Missing JSON model context default** — [[submodule-server-agent]],
+`patches/@earendil-works%2Fpi-coding-agent@1.6.1.patch`. The product default for a model definition
+without `contextWindow` is 1,000,000 tokens. The installed unpatched SDK's `modelFromJson` in
+`core/provider-composer.js` and its `core/model-config.js` schema both use 128,000; the patch changes
+only those defaults. It leaves explicit windows, model overrides and built-in catalogs untouched,
+applies on every local refresh, and does not write user configuration. This is a product default,
+not an SDK defect. On upgrades, remove the patch if upstream supplies the same default or exposes a
+public default option; otherwise regenerate it against the new version and retain both defaults in
+sync. `agent/piModelContextDefaults.test.ts` exercises the actual runtime on three APIs, explicit
+limits, overrides, refresh, restart and unchanged configuration. The former UI-import-only override
+missed existing or external definitions (#206); it remains for shared-file CLI interoperability.
+
 Project-server approvals, private project/chat overrides, confirmation policy, credential masking,
 wire capability checks and React presentation are deliberate ThinkRail behavior. Their owners are
 [[submodule-server-agent-mcp]] and [[submodule-server-agent]]. A pi upgrade does not silently remove

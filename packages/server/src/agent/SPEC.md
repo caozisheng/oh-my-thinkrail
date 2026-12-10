@@ -321,9 +321,13 @@ recovery; they are not the default execution path when the direct capability is 
     - **Write only reported facts (decision).** A model's `contextWindow`, `reasoning` and `input` are
       written into `models[]` only when reported. A newly imported model without a reported context
       gets a 1,000,000-token `modelOverrides.<id>.contextWindow` unless an override already exists.
-      Existing models keep their saved settings, including a reset to pi's default; detected limits
-      are never replaced by this import default. The same per-model context control can change or
-      reset the default, and pi CLI reads it from the shared file. Pi's overflow recovery compacts
+      A pinned pi-coding-agent patch also makes the runtime default 1M for every `models.json` model
+      definition that omits `contextWindow`, including existing and externally generated entries on
+      any API. Explicit definitions, overrides and built-in catalog metadata keep their priority.
+      Resetting removes the override and returns to the explicit definition, or 1M when absent;
+      it never rewrites the definition. The same control changes the import override, which an
+      independently installed pi CLI reads from the shared file. Its own missing-field default is
+      outside the host's dependency patch. Pi's overflow recovery compacts
       and retries once when the server returns a recognized "context exceeded"
       error (accepted gap: a server that silently truncates, like local Ollama with no Modelfile
       `num_ctx`, gives it nothing to recover from). `maxTokens` is the draft's max output when it fits

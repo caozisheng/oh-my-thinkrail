@@ -522,7 +522,7 @@ test.each(["openai-completions", "openai-responses"] as const)(
 		expect(pi.getModel(saved.id, target.id)?.contextWindow).toBe(500_000);
 		await setModelContextWindow(target, null);
 		const resetWindow = pi.getModel(saved.id, target.id)?.contextWindow;
-		expect(resetWindow).toBeDefined();
+		expect(resetWindow).toBe(1_000_000);
 		await saveCustomEndpoint(saved);
 		expect(pi.getModel(saved.id, target.id)?.contextWindow).toBe(resetWindow);
 		expect(providers()[saved.id]?.modelOverrides).toEqual({

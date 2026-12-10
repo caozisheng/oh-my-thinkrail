@@ -23,12 +23,12 @@ items, free space and auto-compaction threshold. The chat header opens it, and e
 be compacted there. Context sits beside TODO List in Balanced and Portrait and remains available as
 an unplaced tool in Focus and Review, alongside the fork's existing tools.
 
-Newly imported custom-server models use a 1,000,000-token context window when the server reports no
-limit and no window override exists. This applies to Chat Completions and Responses, both when
-creating a server and when adding models to a saved server. Reported limits and existing models keep
-their settings. The saved server's per-model context control can adjust or reset the window through
-pi's shared `models.json`; resetting restores pi's detected or catalog default, and later saves do
-not reapply the import default to that existing model.
+Models defined in `models.json` default to a 1,000,000-token context window when `contextWindow` is
+omitted, including existing and externally generated definitions on any supported API. Explicit model
+windows and `modelOverrides` retain their priority; built-in catalog models retain their own metadata.
+The saved server's per-model context control can adjust or reset the window through pi's shared file;
+resetting restores the declared window, or 1M when none is declared. First imports still persist an
+editable 1M override when the server reports no limit.
 
 Settings → Connection and sharing keeps each available LAN, Tailscale IP and MagicDNS URL readable
 and provides a Show QR code button beside it. Its popover encodes that exact host URL for another
@@ -77,9 +77,10 @@ The shell owns arrangement and local persistence. Feature panels receive the sam
 contracts in every preset. Portrait uses the existing frame grammar, tool renderer injection, and
 local preset application; it introduces no host settings, wire fields, or mobile state owner.
 
-The agent module applies the custom-model import default through `modelOverrides`, keeping reported
-facts in `models[]` separate from the editable window. The existing serialized models-file writer
-persists the override and refreshes pi's metadata locally before publishing the provider change.
+The pinned pi-coding-agent patch applies the missing JSON model window default in pi's own model
+composition and its matching schema, without rewriting user configuration or wrapping runtime reads.
+The agent module keeps reported facts in `models[]` separate from editable import overrides. The
+existing serialized models-file writer persists overrides and refreshes pi before publishing changes.
 New chats resolve the saved window; live sessions retain their current model metadata. Pi remains
 the sole owner of effective model metadata; imports add no second settings store or wire contract.
 

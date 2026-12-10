@@ -1,0 +1,24 @@
+diff --git a/dist/core/model-config.js b/dist/core/model-config.js
+--- a/dist/core/model-config.js
++++ b/dist/core/model-config.js
+@@ -40,7 +40,7 @@
+     inputLimits: Type.Optional(ModelInputLimitsSchema),
+     cost: Type.Optional(ModelCostSchema),
+     promptCache: Type.Optional(ModelPromptCacheSchema),
+-    contextWindow: Type.Optional(Type.Number({ exclusiveMinimum: 0, default: 128000, description: ModelFieldDescriptions.contextWindow })),
++    contextWindow: Type.Optional(Type.Number({ exclusiveMinimum: 0, default: 1000000, description: ModelFieldDescriptions.contextWindow })),
+     maxTokens: Type.Optional(Type.Number({ exclusiveMinimum: 0, default: 16384, description: ModelFieldDescriptions.maxTokens })),
+     samplingParams: Type.Optional(SamplingParamsFieldSchema),
+     samplingParamsByThinkingLevel: Type.Optional(SamplingParamsByThinkingLevelSchema),
+diff --git a/dist/core/provider-composer.js b/dist/core/provider-composer.js
+--- a/dist/core/provider-composer.js
++++ b/dist/core/provider-composer.js
+@@ -106,7 +106,7 @@
+         inputLimits: definition.inputLimits,
+         cost: definition.cost ?? { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+         promptCache: definition.promptCache,
+-        contextWindow: definition.contextWindow ?? 128000,
++        contextWindow: definition.contextWindow ?? 1000000,
+         maxTokens: definition.maxTokens ?? 16384,
+         samplingParams: definition.samplingParams,
+         samplingParamsByThinkingLevel: definition.samplingParamsByThinkingLevel,

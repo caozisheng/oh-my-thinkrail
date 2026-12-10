@@ -216,6 +216,9 @@ attachment as Responses `input_image` content; no external provider tokens are s
 advertised host version hides the choice and receives the legacy save payload.
 Both APIs also cover importing an unreported context as 1M, preserving a reported limit, editing the
 new default through the existing model control, and retaining that edit through re-detection and save.
+An existing non-`custom-*` provider with an omitted `contextWindow` is also loaded directly from the
+fixture's `models.json`: model listing and a newly created chat both report 1M without changing the
+file, while an explicit model window stays intact.
 
 ## Repository cloning
 

@@ -397,7 +397,7 @@ test("custom server models take targeted saves in their own range and stay out o
 			provider: "custom-gw",
 			id: "unreported",
 			name: "unreported",
-			contextWindow: 128_000,
+			contextWindow: 1_000_000,
 			override: null,
 		},
 	]);
