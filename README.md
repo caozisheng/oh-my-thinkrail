@@ -263,7 +263,7 @@ Issue association and Tomato sessions.
 - **Your language.** ThinkRail uses your system language or a language you pick in Settings → Language: English, Japanese, Korean, Polish, Russian, Simplified Chinese, Spanish, or Traditional Chinese (Taiwan). You can add a language ThinkRail doesn't ship yet by putting a translated locale file, for example `de.json`, in `~/.oh-my-thinkrail/locales`. (Tell your AI agent to do it for you!)
 
 - **Your fonts.** In Settings → Text & fonts, you can pick the interface and code fonts and set separate line widths for chat and for code. You can choose from the bundled Geist and JetBrains Mono, any font installed on your computer, and font files kept in `~/.oh-my-thinkrail/fonts`, with fallback fonts for icon glyphs, a code size, a separate terminal size if you want one, ligatures, and a text-weight slider.
-- Custom model servers can use **Chat Completions** or **Responses**. **Find models** lists the server's available models and capabilities; saved models appear in ThinkRail and the `pi` CLI. Newly imported models default to a 1M-token context window when the server reports no limit. Edit the saved server to adjust or reset each model's window; detected limits and existing settings are preserved.
+- Custom model servers can use **Chat Completions** or **Responses**. **Find models** lists the server's available models and capabilities; saved models appear in ThinkRail and the `pi` CLI. In ThinkRail, model definitions in `models.json` without a `contextWindow` default to 1M tokens, including existing and externally generated entries. Edit the saved server to adjust or reset each model's window; explicit limits and overrides are preserved.
 
 ## Releases
 

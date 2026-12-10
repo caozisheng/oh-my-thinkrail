@@ -18,6 +18,9 @@ upgrade.
   only pin. `check:deps` rejects ranges and drift.
 - **Root `package.json` → `patchedDependencies`**: the `@earendil-works/pi-ai@<version>` key and its
   `patches/@earendil-works%2Fpi-ai@<version>.patch` file (see *The SSE framing patch*).
+- The `@earendil-works/pi-coding-agent@<version>` patch keeps omitted `models.json` model windows at
+  the product's 1M default in both runtime composition and schema. Follow the registry's *Missing
+  JSON model context default* entry and run `agent/piModelContextDefaults.test.ts` after porting it.
 - Workspace packages and `pi-extensions/*` declare pi as a `"*"` peer and use `catalog:` for dev. Leave
   those as they are.
 

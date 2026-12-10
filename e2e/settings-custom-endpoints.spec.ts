@@ -268,6 +268,40 @@ for (const api of ["completions", "responses"] as const) {
 	});
 }
 
+test("existing JSON models without contextWindow use 1M in the catalog and new chats", async ({
+	page,
+}) => {
+	const workspace = await openWorkspaceChat(page);
+	const source = JSON.stringify({
+		providers: {
+			"cc-switch": {
+				api: "openai-completions",
+				baseUrl: `${origin}/v1`,
+				apiKey: KEY,
+				models: [{ id: UNREPORTED }, { id: MODEL, contextWindow: 65_536 }],
+			},
+		},
+	});
+	writeFileSync(modelsPath, source);
+	const wire = await E2eWire.connect(Number(new URL(page.url()).port));
+	try {
+		await wire.request("model.contextSettings", {});
+		const models = await wire.request("model.list", {});
+		const model = models.find((entry) => entry.provider === "cc-switch" && entry.id === UNREPORTED);
+		if (!model) throw new Error("Missing fixture model with no context window");
+		expect(model.contextWindow).toBe(1_000_000);
+		expect(
+			models.find((entry) => entry.provider === "cc-switch" && entry.id === MODEL)?.contextWindow,
+		).toBe(65_536);
+		const session = await wire.request("session.create", { workspaceId: workspace.id, model });
+		expect(session.model?.contextWindow).toBe(1_000_000);
+		expect(readFileSync(modelsPath, "utf8")).toBe(source);
+	} finally {
+		wire.close();
+		writeFileSync(modelsPath, JSON.stringify({ providers: {} }));
+	}
+});
+
 test("older hosts hide the API choice and receive a legacy Chat Completions save", async ({
 	page,
 }) => {

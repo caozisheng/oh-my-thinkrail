@@ -1333,9 +1333,9 @@ a project picker, the prompt hero, and the reused
   (`customEndpoints.probe`, only on click — never on open, since gateways can list thousands), a manual
   model-id field above the list, a filter field and 50-row paging once the list exceeds a page, and a per-model use switch. **A model row's only editable parameter is its context
   window** (decision: the other facts describe the server rather than configure it, but a gateway's
-  listing rarely reports the window whoever runs the server set, and pi's 128K default then sizes
-  compaction and budgets for the wrong model). The row shows only the facts the server reported
-  (context, thinking, images, tools; "No tools" in warning tone), and an unreported fact is simply absent
+  listing rarely reports the window whoever runs the server set). The host's patched pi runtime
+  defaults omitted JSON model windows to 1M, including existing definitions. The row shows only reported
+  facts (context, thinking, images, tools; "No tools" in warning tone), and an unreported fact is simply absent
   and left to pi's default, except that a newly imported model without a reported context gets a 1M
   override from the host. Reopening the saved server shows that editable value in the context field.
   From `CUSTOM_MODEL_CONTEXT_PROTOCOL_VERSION` (v129) it also carries a
@@ -1344,7 +1344,7 @@ a project picker, the prompt hero, and the reused
   `ModelContextSettings` (`model.contextSettings` / a targeted `model.setContextWindow`), so a re-Detect
   or Save never touches it. Empty means the detected window (placeholder "Detected", or "Unknown" when
   the server reported none); a whole number in the contracts' custom range saves on Enter or blur through
-  the kit's draft, an emptied field or the reset icon returns to the detected window,
+  the kit's draft, an emptied field or the reset icon returns to the detected window, or 1M when absent,
   and Escape reverts a dirty draft without closing the dialog (the dialog's `onEscapeKeyDown` holds the
   press only while the focused field differs from its saved value, `data-draft-dirty`); a clean field lets
   Escape close it. The field is disabled while the dialog is
