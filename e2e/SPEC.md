@@ -218,7 +218,9 @@ Both APIs also cover importing an unreported context as 1M, preserving a reporte
 new default through the existing model control, and retaining that edit through re-detection and save.
 An existing non-`custom-*` provider with an omitted `contextWindow` is also loaded directly from the
 fixture's `models.json`: model listing and a newly created chat both report 1M without changing the
-file, while an explicit model window stays intact.
+file, while an explicit model window stays intact. This fixture is written after workspace setup
+resets the test state; a local context-settings read settles the host's models-file refresh before
+the cached model listing is asserted, so source, binary and desktop hosts use the same configuration.
 
 ## Repository cloning
 

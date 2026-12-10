@@ -29,6 +29,8 @@ windows and `modelOverrides` retain their priority; built-in catalog models reta
 The saved server's per-model context control can adjust or reset the window through pi's shared file;
 resetting restores the declared window, or 1M when none is declared. First imports still persist an
 editable 1M override when the server reports no limit.
+The direct-file integration fixture loads its model definitions after workspace setup and settles
+pi's local metadata refresh before checking catalog and new-chat windows across launcher modes.
 
 Settings → Connection and sharing keeps each available LAN, Tailscale IP and MagicDNS URL readable
 and provides a Show QR code button beside it. Its popover encodes that exact host URL for another

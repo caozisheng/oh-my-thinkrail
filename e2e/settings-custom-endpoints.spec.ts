@@ -271,6 +271,7 @@ for (const api of ["completions", "responses"] as const) {
 test("existing JSON models without contextWindow use 1M in the catalog and new chats", async ({
 	page,
 }) => {
+	const workspace = await openWorkspaceChat(page);
 	const source = JSON.stringify({
 		providers: {
 			"cc-switch": {
@@ -282,9 +283,9 @@ test("existing JSON models without contextWindow use 1M in the catalog and new c
 		},
 	});
 	writeFileSync(modelsPath, source);
-	const workspace = await openWorkspaceChat(page);
 	const wire = await E2eWire.connect(Number(new URL(page.url()).port));
 	try {
+		await wire.request("model.contextSettings", {});
 		const models = await wire.request("model.list", {});
 		const model = models.find((entry) => entry.provider === "cc-switch" && entry.id === UNREPORTED);
 		if (!model) throw new Error("Missing fixture model with no context window");
