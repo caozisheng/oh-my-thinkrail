@@ -72,12 +72,24 @@ account's home folder. A bare `/skill:<name>` prompt keeps the skill command as 
 followed by whitespace or newlines. On Windows, local speech uses an ASCII short path or a temporary
 hard-link alias when the model's path contains non-ASCII characters.
 
+Settings → Extensions presents one Installed list with details, a Discover tab and an Advanced view
+for loose extension files. Skills from other agents live on Settings → Skills; pi's built-in MCP
+client and tool search live under MCP servers → Engine features. Web access retains its validated
+trusted CIDR editor in its extension details, gated by the fork's CIDR-setting protocol capability.
+MCP user-list reads and mutation snapshots share the current connection key so stale replies cannot
+replace newer state or leave a successful write displaying an earlier read error.
+
 ## Boundaries and design
 
 Issue delivery intent uses additive protocol v162; earlier hosts keep their exact request shape and
 hide that option. Deterministic PR creation and Issue session startup remain host-owned; pi and the
 existing shipping skill own the subsequent conversation and lifecycle. No second monitor service or
 agent runtime is added. The option grants no Issue closure or provider-operation bypass.
+
+The unified extension model derives presentation from existing host catalogs and package summaries.
+The panels own list navigation and local CIDR drafts; the host owns persisted extension settings and
+network permissions. The integration preserves the fork's protocol floors, Tomato workflow extension,
+and absence of telemetry, survey and analytics controls.
 
 Context breakdown uses protocol v161 so older fork hosts do not advertise support. The agent host
 reads pi's live session, preserving pi's reported token total while estimating category shares. The

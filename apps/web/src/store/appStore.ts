@@ -485,6 +485,7 @@ export const SettingsSection = {
 	Notifications: "notifications",
 	Connection: "connection",
 	Extensions: "extensions",
+	Skills: "skills",
 	Environment: "environment",
 	Voice: "voice",
 	Artifacts: "artifacts",

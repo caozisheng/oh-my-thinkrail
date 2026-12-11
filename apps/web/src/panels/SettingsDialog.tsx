@@ -44,6 +44,7 @@ import { NotificationsSettings } from "./NotificationsSettings";
 import { ProvidersSettings } from "./ProvidersSettings";
 import { SettingsSearchField, SettingsSearchResults } from "./SettingsSearchView";
 import { SETTINGS_PANEL_ID, SettingsTabs, settingsTabId } from "./SettingsTabs";
+import { SkillsSettings } from "./SkillsSettings";
 import { SubagentsSettings } from "./SubagentsSettings";
 import { useSettingsCatalogContext } from "./settingsCatalog";
 import { resolveSettingsSection, settingsNavGroups } from "./settingsNav";
@@ -92,6 +93,8 @@ function sectionContent(section: SettingsSection, injected: SectionContent): Rea
 			return <ConnectionSettings />;
 		case SettingsSection.Extensions:
 			return <ExtensionsSettings />;
+		case SettingsSection.Skills:
+			return <SkillsSettings />;
 		case SettingsSection.Chat:
 			return <ChatSettings />;
 		case SettingsSection.Text:
