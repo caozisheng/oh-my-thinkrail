@@ -300,7 +300,7 @@ GitLab group bindings belong to the group context and keep each Issue's real pro
 
 14. **The public website is a static site.** `apps/website` owns the landing page, blog, docs, extension catalog and vibecoding routes. It has no analytics package, tracking runtime, visitor identity, attribution endpoints or D1 storage. React and Tailwind remain scoped to [[submodule-website-vibecoding]].
 
-15. **Desktop packaging preserves the host/runtime boundary.** Electrobun `2.0.5` explicitly selects
+15. **Desktop packaging preserves the host/runtime boundary.** Electrobun `2.0.8` explicitly selects
     the pinned Bun `1.4.4` runtime and embeds the host in that process, not the experimental Cottontail
     runtime; it never wraps or spawns the CLI. Its exact npm bootstrap pin selects the Hutch build
     toolchain and generated SDK; Bun remains the workspace package manager. The native window loads the

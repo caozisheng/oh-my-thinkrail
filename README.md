@@ -313,6 +313,14 @@ pushes such as `*.md` changes are ignored), but a push only releases when the re
 `LINUX_CLI_AUTO_RELEASE` is `true`; unset or anything else skips the run. Manual runs always work.
 Enable it under **Settings → Secrets and variables → Actions → Variables**, or:
 
+There are two desktop update channels: stable and nightly. In the ThinkRail desktop app, check them in
+**Settings → Updates**: **Download** → **Install & Restart**. The installer verifies its SHA-256 checksum
+before placing a CLI binary on your PATH.
+
+### Command line
+
+**macOS / Linux** (also Windows under Git Bash):
+
 ```bash
 gh variable set LINUX_CLI_AUTO_RELEASE --body true -R caozisheng/oh-my-thinkrail
 ```
