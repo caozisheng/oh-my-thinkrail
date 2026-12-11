@@ -22,6 +22,10 @@ controller and guards its manifest, archive URL, and commit ancestry before down
 installer bridge remains responsible for its checksum-verified installer handoff; ordinary upstream feeds
 continue to use the native controller directly.
 
+Feed provenance is an adapter concern: once an offer passes the applicable upstream or fork policy, the
+controller exposes the same typed availability, download, preparation, install, and journal states. The
+renderer and the controller do not branch on repository identity or infer which archive source was used.
+
 ## Boundary
 
 - **Public surface:** Electrobun update-controller and quit-coordinator construction, plus
