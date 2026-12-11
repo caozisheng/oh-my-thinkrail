@@ -3,7 +3,11 @@ id: thinkrail-workspace
 type: system-design
 status: active
 title: ThinkRail workspace
-references: [architecture, module-web, submodule-web-shell-layout]
+references:
+  - architecture
+  - module-web
+  - submodule-web-shell-layout
+  - module-desktop
 ---
 
 ## Functionality
@@ -39,6 +43,11 @@ the fork feed policy, which validates release identity and commit ancestry befor
 controller to download, while the separate fork installer path remains responsible for its checksum and
 installer handoff. Update controllers own native lifecycle and journal state; web controls only render typed
 snapshots and request check, download, or install actions.
+
+The desktop shell uses native window chrome where the platform supplies it: macOS keeps the system traffic
+lights, Windows renders caption controls in the web header while retaining native resize and system-menu
+behavior, and Linux keeps window-manager decorations. Desktop attention notifications use the native
+notification bridge; on macOS, banners are suppressed while ThinkRail is the active app.
 
 Settings → Connection and sharing keeps each available LAN, Tailscale IP and MagicDNS URL readable
 and provides a Show QR code button beside it. Its popover encodes that exact host URL for another
@@ -108,6 +117,13 @@ The desktop adapter may read Electrobun's native last-error diagnostic through o
 it does not move feed selection or update policy into the renderer. Fork-feed validation remains injected
 into the native controller, and native update journals stay in the desktop user-data directory rather than
 in web state or the host wire.
+
+The desktop launcher and web shell divide native chrome ownership by platform. Electrobun owns the native
+frame capabilities and title-bar double-click actions; the web header only renders Windows controls and
+consumes typed window-state and inset updates. Desktop notifications pass through a narrow native bridge,
+while the web client decides whether to dispatch attention and the macOS notification option suppresses a
+banner if app activation races that dispatch. These capabilities add no second window or notification
+state owner to the browser client.
 
 ## Explicit workspace directory policies
 
