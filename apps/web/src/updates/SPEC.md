@@ -7,6 +7,7 @@ parent: module-web
 depends-on: [module-contracts, submodule-web-settingskit]
 references: [submodule-desktop-fork-update, submodule-desktop-updates]
 tags: [ui, updates]
+references: [submodule-desktop-updates]
 ---
 
 ## Responsibility
