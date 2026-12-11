@@ -32,6 +32,14 @@ editable 1M override when the server reports no limit.
 The direct-file integration fixture loads its model definitions after workspace setup and settles
 pi's local metadata refresh before checking catalog and new-chat windows across launcher modes.
 
+Packaged desktop updates use Electrobun's native updater when its stamped HTTPS feed can be configured.
+Electrobun 2.0.8 metadata failures are reported and degrade to a disabled update surface so startup still
+completes; a pending install journal is settled on that fallback. Windows x64 stable fork builds can use
+the fork feed policy, which validates release identity and commit ancestry before allowing the native
+controller to download, while the separate fork installer path remains responsible for its checksum and
+installer handoff. Update controllers own native lifecycle and journal state; web controls only render typed
+snapshots and request check, download, or install actions.
+
 Settings → Connection and sharing keeps each available LAN, Tailscale IP and MagicDNS URL readable
 and provides a Show QR code button beside it. Its popover encodes that exact host URL for another
 device to scan, supports keyboard activation and Escape dismissal with focus returning to the button,
@@ -94,6 +102,12 @@ survey and analytics settings absent.
 The speech host owns model aliases and their cleanup, leaving the model file intact. Alias failures
 use local coded diagnostics; they introduce no remote error reporting. Project-opening copy stays in
 the shared locale catalogs, while prompt-title parsing remains in the wire contracts package.
+
+Desktop update enablement is derived from packaged metadata, platform, channel, and artifact-test seams.
+The desktop adapter may read Electrobun's native last-error diagnostic through one read-only FFI call, but
+it does not move feed selection or update policy into the renderer. Fork-feed validation remains injected
+into the native controller, and native update journals stay in the desktop user-data directory rather than
+in web state or the host wire.
 
 ## Explicit workspace directory policies
 
