@@ -70,7 +70,6 @@ test("manual release smoke and collection consume the renamed Electrobun ZIP", (
 	expect(workflow).toContain("needs: [prepare, build, linux]");
 	expect(workflow).toContain("release-assets/stable-win-x64-update.json");
 	expect(workflow).toContain("release-assets/stable-win-x64-*.tar.zst");
-	expect(workflow).toContain("bun run --cwd apps/desktop test:updater-sdk");
 	expect(workflow).toContain('bun .github/scripts/linux-cli-release.ts collect "$ARCH"');
 	expect(workflow).toContain("thinkrail-linux-");
 	expect(workflow).not.toContain("gh release create");

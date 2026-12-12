@@ -165,3 +165,10 @@ This ordering belongs to the browser harness and changes no project-opening or c
 MCP browser regressions use Appearance as the independent Settings section when remounting MCP or
 starting a Settings-search jump. This keeps delayed-list and engine-switch race coverage valid in the
 fork, whose navigation excludes Privacy, without restoring removed analytics controls.
+
+Windows desktop release collection and publication inspect the actual native archive and require
+its embedded update feed to be empty while fork native updates remain unqualified. The release
+workflow proceeds through ordinary expanded-app and installer smoke without the obsolete 2.0.5
+JavaScript-fetch SDK probe, which cannot guard 2.0.8's native downloader. Fork installer updates
+continue through their existing checksum-verified path; native feed enablement remains gated on
+core-supported validation and Windows update qualification.

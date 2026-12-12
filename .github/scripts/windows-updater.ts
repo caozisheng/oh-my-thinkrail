@@ -87,8 +87,7 @@ function verifyArchive(path: string, manifest: Manifest): void {
 			info.identifier !== manifest.identifier ||
 			info.channel !== manifest.channel ||
 			info.name !== "oh-my-thinkrail" ||
-			(info.baseUrl !== "" &&
-				info.baseUrl !== "https://github.com/caozisheng/oh-my-thinkrail/releases/latest/download")
+			info.baseUrl !== ""
 		)
 			throw new Error("Update archive identity mismatch");
 	} finally {

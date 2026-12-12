@@ -210,7 +210,13 @@ published non-prerelease Release and must be a `vX.Y.Z` or `X.Y.Z` tag. It label
 checkout, not upstream source: the release version is `X.Y.Z.<first 8 hex of fork SHA>`. Full fork SHA
 and upstream Release provenance accompany the assets and SHA-256 checksums. Shared version stamping
 stays in the disposable build checkout; the fork build has no telemetry.
-Its native update feed stays disabled until Windows qualification passes.
+Its native update feed stays disabled until Windows qualification passes. Collection and publication
+both inspect the actual archive's `Resources/version.json` and require an empty `baseUrl`, so a
+qualification build cannot be published accidentally. The former SDK archive probe assumed 2.0.5's
+JavaScript downloader; 2.0.8 configures a native updater, whose listener errors cannot veto downloads.
+That obsolete probe is removed; archive identity/path/type checks and real build/installer smoke stay
+mandatory. Native fork-feed qualification requires a core-supported guard before it can be enabled.
+The Windows PR regression job runs the release archive/feed tests as well as the release workflow.
 
 Expanded-app and first-install smoke, plus Linux CLI `--version`/`--help`/binary smoke, are required
 before a separate contents-write job publishes one **Latest** Release targeting the full fork SHA. The

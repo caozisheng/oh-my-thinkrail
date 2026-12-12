@@ -215,6 +215,13 @@ stays the list of what it re-checks.
   URLs before the SDK fetch and vetoes patches into its full-bundle fallback. Unobserved cached readiness
   is withheld until a guarded full preparation. These vetoes rely on 2.0.5's synchronous `emitStatus`
   immediately before fetch and its cached-preparation try/catch; recheck both on every upgrade.
+  Targeted Windows 2.0.8 re-check (2026-12-12): `Updater.ts` constructs `createUpdaterClient`
+  over `proc/updaterNative.ts`; the native core owns requests and prepared state. `UpdaterClient.notify`
+  catches callback exceptions, so the old synchronous veto is no longer a native download guard.
+  The 2.0.5 policy remains dormant qualification code; its obsolete JS-fetch SDK probe is removed.
+  The release collector/publisher requires an empty `baseUrl` inside the actual archive. Retain
+  stable-feed disablement until the native API supplies the validated-manifest seam and Windows
+  A→B/failure qualification passes. This targeted check changes no dependency pin or unrelated gate.
   **Removal gate:** SDK supports a supplied validated
   manifest and a forward-only fork build eligibility hook. No second downloader or replacement helper
   is introduced. SDK `fetch` follows redirects and adds cache queries; actual published GitHub downloads

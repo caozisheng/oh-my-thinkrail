@@ -9,8 +9,7 @@
 		"package:canary": "electrobun build --env=canary",
 		"package:stable": "electrobun build --env=stable",
 		"typecheck": "electrobun prepare && tsc --noEmit",
-		"test": "bun test",
-		"test:updater-sdk": "electrobun prepare && bun src/updates/forkFeed.sdkProbe.ts"
+		"test": "bun test"
 	},
 	"dependencies": {
 		"@thinkrail/contracts": "workspace:*",

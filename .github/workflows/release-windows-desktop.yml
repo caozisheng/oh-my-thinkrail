@@ -73,8 +73,6 @@ jobs:
       - name: Prepare desktop toolchain
         shell: bash
         run: bash .github/scripts/prepare-electrobun.sh
-      - name: Verify pinned SDK archive guard
-        run: bun run --cwd apps/desktop test:updater-sdk
       - name: Build and smoke expanded desktop launcher
         shell: bash
         run: |

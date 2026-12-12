@@ -102,3 +102,58 @@ test("collects native updater bytes and refuses mutated manifest, archive or int
 		rmSync(root, { recursive: true, force: true });
 	}
 });
+
+test("release collection and publication reject archives with an enabled native feed", async () => {
+	const root = mkdtempSync(join(tmpdir(), "fork-updater-feed-"));
+	try {
+		const artifacts = join(root, "raw");
+		const output = join(root, "release");
+		mkdirSync(artifacts);
+		mkdirSync(output);
+		const manifest = {
+			schemaVersion: 1,
+			identifier: "ai.thinkrail.app",
+			channel: "stable",
+			platform: "win",
+			arch: "x64",
+			version: metadata.version,
+			hash: "abc123",
+			artifact: { file: "stable-win-x64-oh-my-thinkrail.tar.zst" },
+		};
+		const archive = async (baseUrl: string) =>
+			Bun.zstdCompressSync(
+				await new Bun.Archive({
+					"oh-my-thinkrail/Resources/version.json": JSON.stringify({
+						identifier: manifest.identifier,
+						channel: manifest.channel,
+						version: manifest.version,
+						hash: manifest.hash,
+						name: "oh-my-thinkrail",
+						baseUrl,
+					}),
+					"oh-my-thinkrail/bin/bun.exe": "fixture",
+					"oh-my-thinkrail/bin/launcher.exe": "fixture",
+					"oh-my-thinkrail/bin/zig-zstd.exe": "fixture",
+				}).bytes(),
+			);
+		writeFileSync(join(artifacts, "stable-win-x64-update.json"), JSON.stringify(manifest));
+		writeFileSync(join(artifacts, manifest.artifact.file), await archive(""));
+		collectWindowsUpdate(metadata, artifacts, output);
+		for (const baseUrl of [
+			"https://github.com/caozisheng/oh-my-thinkrail/releases/latest/download",
+			"https://updates.example.test/releases",
+		]) {
+			const bytes = await archive(baseUrl);
+			writeFileSync(join(artifacts, manifest.artifact.file), bytes);
+			expect(() => collectWindowsUpdate(metadata, artifacts, output)).toThrow(
+				"Update archive identity mismatch",
+			);
+			writeFileSync(join(output, "stable-win-x64-abc123.tar.zst"), bytes);
+			expect(() => verifyWindowsUpdate(metadata, output)).toThrow(
+				"Update archive identity mismatch",
+			);
+		}
+	} finally {
+		rmSync(root, { recursive: true, force: true });
+	}
+});
