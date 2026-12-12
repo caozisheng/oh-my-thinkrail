@@ -108,10 +108,14 @@ Ordinary stable builds keep the feed empty until published Windows A→B and fai
 Build-only qualification mode may package this exact feed for disposable qualification artifacts; it is
 never a renderer/runtime override. Runtime SDK downloads do not claim SHA-256 validation or signing.
 
-`bun run --cwd apps/desktop test:updater-sdk` exercises the installed Windows SDK with disposable
-metadata/state and mocked network/native quit calls. It verifies callback veto ordering and cached-ready
-protection against the real SDK implementation. It does not prove GitHub delivery, decompression,
-native helper installation, restart or user-data preservation; published A→B qualification still owns those.
+Electrobun 2.0.8 moved network requests and prepared state into the native core. Its
+`UpdaterClient.notify` catches listener exceptions; those callbacks cannot veto a download. The
+2.0.5 fork policy and its unit tests remain dormant qualification code, not evidence of a working
+2.0.8 download guard. The old `test:updater-sdk` probe is removed: it mocked JavaScript fetch/quit
+while configuring no real core, so it failed before its guard assertions. Release collection and
+publication instead require an empty feed in the real archive metadata. Do not enable the native
+fork feed until a core-supported validated-manifest/eligibility seam and published Windows A→B and
+failure qualification establish the guard. This adds no replacement downloader or native mock.
 
 ## Install attempt and result
 
