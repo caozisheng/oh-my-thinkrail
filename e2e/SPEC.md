@@ -296,6 +296,10 @@ while a real background command or detached subagent runs after the parent settl
 publishes an unread completion and the worktree row shows running, not a dot; with the window unfocused
 (a seen result is read at once), the dot lights only after the woken turn and the running badge clears.
 
+MCP remount and Settings-search probes leave the page through Appearance, an always-present section
+that does not request MCP or package catalogs. The fork omits Privacy, so it cannot serve as their
+neutral navigation target; held-read and focus assertions still exercise the production MCP page.
+
 **MCP servers** coverage (`mcp-settings.spec.ts`) runs the server package's stdio fixture through the
 absolute path of the runner's `bun`, since the host's hermetic `PATH` has none. It adds a user server
 through the Settings form while the workspace's persisted chat is explicitly open from history, sees it Connected · 4 tools

@@ -758,7 +758,7 @@ test("after the MCP client switch a workspace page shows no list until a fresh r
 		expect(dropped.every((params) => typeof params.workspaceId === "string")).toBe(true);
 
 		mode = "hold";
-		await openSettingsSection(page, "privacy");
+		await openSettingsSection(page, "appearance");
 		await openMcpSettings(page);
 		await expect.poll(() => held.length).toBeGreaterThan(0);
 		await expect(settings.getByTestId("mcp-error")).toHaveCount(0);
@@ -843,7 +843,7 @@ test("a list read that a MCP client switch overtook is never shown, even before 
 		await openMcpSettings(page);
 		const settings = page.getByTestId("settings-mcp");
 		await expect(settings.getByTestId("mcp-add")).toBeEnabled();
-		await openSettingsSection(page, "privacy");
+		await openSettingsSection(page, "appearance");
 
 		hold = true;
 		await openMcpSettings(page);
@@ -921,7 +921,7 @@ test("a search jump to Engine features lands while pi's package list is slow, th
 		server.onMessage((message) => route.send(message));
 	});
 	await openAppFresh(page);
-	await openSettingsSection(page, "privacy");
+	await openSettingsSection(page, "appearance");
 	await page.keyboard.press("s");
 	await page.keyboard.type("tool search");
 	const hit = page.locator('[data-testid="settings-search-result"][data-result-id="pi-builtins"]');
@@ -953,7 +953,7 @@ test("a search jump to Engine features follows a slow failed package list onto i
 		server.onMessage((message) => route.send(message));
 	});
 	await openAppFresh(page);
-	await openSettingsSection(page, "privacy");
+	await openSettingsSection(page, "appearance");
 	await page.keyboard.press("s");
 	await page.keyboard.type("tool search");
 	const hit = page.locator('[data-testid="settings-search-result"][data-result-id="pi-builtins"]');
@@ -982,7 +982,7 @@ test("a search jump to Add MCP servers lands while the page's fresh list read is
 		await expect(page.getByTestId("settings-mcp").getByTestId("mcp-add")).toBeEnabled();
 
 		holdReads = true;
-		await openSettingsSection(page, "privacy");
+		await openSettingsSection(page, "appearance");
 		await page.keyboard.press("s");
 		await page.keyboard.type("Add MCP servers");
 		const hit = page.locator('[data-testid="settings-search-result"][data-result-id="mcp-add"]');

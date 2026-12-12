@@ -161,3 +161,7 @@ New Workspace browser fixtures that import a repository finish the optional Issu
 before opening the creation dialog. The fetch-error regression shares this explicit initialization
 path; dismissing association during a later workspace assertion would otherwise close that dialog.
 This ordering belongs to the browser harness and changes no project-opening or checkout behavior.
+
+MCP browser regressions use Appearance as the independent Settings section when remounting MCP or
+starting a Settings-search jump. This keeps delayed-list and engine-switch race coverage valid in the
+fork, whose navigation excludes Privacy, without restoring removed analytics controls.
