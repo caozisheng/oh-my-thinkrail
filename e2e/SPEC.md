@@ -296,6 +296,10 @@ while a real background command or detached subagent runs after the parent settl
 publishes an unread completion and the worktree row shows running, not a dot; with the window unfocused
 (a seen result is read at once), the dot lights only after the woken turn and the running badge clears.
 
+MCP remount and Settings-search probes leave the page through Appearance, an always-present section
+that does not request MCP or package catalogs. The fork omits Privacy, so it cannot serve as their
+neutral navigation target; held-read and focus assertions still exercise the production MCP page.
+
 **MCP servers** coverage (`mcp-settings.spec.ts`) runs the server package's stdio fixture through the
 absolute path of the runner's `bun`, since the host's hermetic `PATH` has none. It adds a user server
 through the Settings form while the workspace's persisted chat is explicitly open from history, sees it Connected · 4 tools
@@ -601,7 +605,7 @@ labels Settings from a section tab, a content row and a search result, and typin
 outline) and labelled, its label closes that tab and focus lands on the neighbouring tab, and the × hides
 again; Shift on a Resources row's revealed Stop label (a mocked running command) focuses Stop, which
 stays shown, without stopping it; and
-Settings → Extensions & skills lists Hint mode without tool chips, switching it off silences both keys and drops
+Settings → Extensions lists Hint mode without tool chips, switching it off silences both keys and drops
 its cheatsheet rows until it is switched back on. A label is found by its position at the target's
 top-left; a target must be scrolled into view and its panel's entrance animation finished before the
 labels are taken, since they are measured once (and on scroll / resize).
@@ -1032,7 +1036,7 @@ pins a small diagram's natural height with only its corner fullscreen button, th
 window heights with its toolbar, zoom/pan inside that fixed viewport, ordinary wheel scrolling of the
 surrounding Markdown, and the retained fullscreen path.
 Extension on/off coverage (`extensions-settings.spec.ts`) drives the
-real Settings → Extensions & skills switch of every shipped extension (`visualize`, `ask-user-question`,
+real Settings → Extensions switch of every shipped extension (`visualize`, `ask-user-question`,
 `web-access`, and the web-only `hint-mode` row the host catalog lacks) through `settings.update`, proves it
 survives a reload, and seeds a historical `visualize` call that must still render
 its diagram and an answered `ask_user_question` call that must still render its record while the extension is
