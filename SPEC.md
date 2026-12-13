@@ -73,7 +73,10 @@ followed by whitespace or newlines. On Windows, local speech uses an ASCII short
 hard-link alias when the model's path contains non-ASCII characters.
 
 Settings → Extensions presents one Installed list with details, a Discover tab and an Advanced view
-for loose extension files. Skills from other agents live on Settings → Skills; pi's built-in MCP
+for loose extension files. Add extension selects Discover, where searchable community listings share
+a single safety notice and an always-available Install from a link action. The install dialog previews
+the source and allows trusted project scope for pi packages; ThinkRail extensions install globally.
+Skills from other agents live on Settings → Skills; pi's built-in MCP
 client and tool search live under MCP servers → Engine features. Web access retains its validated
 trusted CIDR editor in its extension details, gated by the fork's CIDR-setting protocol capability.
 MCP user-list reads and mutation snapshots share the current connection key so stale replies cannot

@@ -22,6 +22,7 @@ import {
 import {
 	selectActiveRepoWorkspaceId,
 	selectBuiltinExtensions,
+	selectContextProject,
 	selectInstalledExtensions,
 	selectSupportsExtensionBrowse,
 	selectSupportsInstalledExtensions,
@@ -116,6 +117,9 @@ export function ExtensionsSettings() {
 	const packagesVersion = useAppStore((state) => state.packagesVersion);
 	const protocolVersion = useAppStore((state) => state.protocolVersion);
 	const workspaceId = useAppStore(selectActiveRepoWorkspaceId);
+	const projectName = useAppStore((state) =>
+		selectActiveRepoWorkspaceId(state) ? selectContextProject(state)?.name : undefined,
+	);
 	const packagesSupported = supportsPiPackages(protocolVersion);
 	const settingsSupported = supportsExtensionSettings(protocolVersion);
 	const cidrSettingsSupported = supportsExtensionCidrSettings(protocolVersion);
@@ -501,9 +505,11 @@ export function ExtensionsSettings() {
 										variant="primary"
 										size="m"
 										tabIndex={0}
-										data-testid="packages-install"
-										data-setting-id={SETTING.installPackage.id}
-										onClick={() => openInstall(null)}
+										data-testid="extensions-add"
+										data-setting-id={browseSupported ? undefined : SETTING.installPackage.id}
+										onClick={() =>
+											browseSupported ? setView({ tab: "discover" }) : openInstall(null)
+										}
 									>
 										{t("settings.extensions.addExtension")}
 									</Button>
@@ -541,6 +547,7 @@ export function ExtensionsSettings() {
 								query={browseQuery}
 								onQueryChange={setBrowseQuery}
 								onRetry={browse.retry}
+								onInstallFromLink={() => openInstall(null)}
 								onInstall={(entry) =>
 									openInstall({
 										source: entry.install,
@@ -548,6 +555,7 @@ export function ExtensionsSettings() {
 										version: entry.version,
 										author: entry.author,
 										description: entry.description,
+										halves: entry.halves,
 									})
 								}
 							/>
@@ -605,8 +613,9 @@ export function ExtensionsSettings() {
 						onOpenChange={setInstallOpen}
 						catalog={loaded}
 						workspaceId={workspaceId ?? null}
+						projectName={projectName}
 						install={packages.install}
-						extensionsSupported={installedSupported}
+						showcaseLink={installedSupported && !browseSupported}
 					/>
 				</>
 			) : null}
