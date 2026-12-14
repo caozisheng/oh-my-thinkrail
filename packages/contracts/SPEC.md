@@ -183,7 +183,7 @@ these structural guards do not grant trust or enable an RPC by themselves.
   to turn off and a plain retry is the answer; or pi did not apply the written override — e.g. it
   rejected `models.json` — so a retry would fail the same way), `RESOURCE_UNAVAILABLE`, and `SUBAGENT_TRANSCRIPT_NOT_FOUND` — the latter is
   `subagent.getTranscript`'s **permanent** miss, the
-  signal that stops the transcript dialog's polling. A known child whose first transcript file is not
+  signal that stops the transcript pane's polling. A known child whose first transcript file is not
   written yet instead returns empty messages with its current status, so a live run remains pollable;
   transport blips stay plain-`error` transients worth retrying — and the four `change.*` outcomes a
   reviewer's UI must distinguish:
@@ -530,7 +530,7 @@ Settings row against an older host. **`AppConfig.repeatHints`** (default `false`
     means this host process has not observed a settlement and the persisted transcript is authoritative.
     The optional **`queue`** (**`SessionQueueState`**: pi's pending `steering`/`followUp` texts plus
     `hasImages?: true`, the host's conservative aggregate over queued browser sends) rides a live summary
-    only when non-empty — the hydration seed for the client's pending strip, since `queue_update` fires only
+    only when non-empty — the hydration seed for the client's queue bubble, since `queue_update` fires only
     on changes and a client attaching mid-run would otherwise never learn of messages queued before it
     connected. The same aggregate enriches projected `queue_update` events; image bytes never ride this
     read-side queue state. At the normalized-state protocol, optional **`state`** carries the same exact
@@ -1057,7 +1057,8 @@ Settings row against an older host. **`AppConfig.repeatHints`** (default `false`
   in `AppConfig.customLayoutPresets`: center topology, left/right/bottom group geometry, visibility/folds,
   bottom alignment, and singleton tools (`plan`, the TODO List, is accepted from
   `LAYOUT_PLAN_PRESET_PROTOCOL_VERSION` = v94, `artifacts` from `ARTIFACTS_PROTOCOL_VERSION` = v135, `context`
-  from `CONTEXT_BREAKDOWN_PROTOCOL_VERSION` = v161), but no workspace, file, diff, chat, document, terminal, preview,
+  from `CONTEXT_BREAKDOWN_PROTOCOL_VERSION` = v161, `resources` — the Resources tool — from
+  `RESOURCES_TOOL_PROTOCOL_VERSION` = v163), but no workspace, file, diff, chat, document, terminal, preview,
   attention, or current/default-selection identity. Every current-layout type—including the projected
   `WorkspaceLayoutDocument`, `WorkbenchFrame`, and `WorkspaceViewState`—is web-local and deliberately absent
   from contracts. There is no current-layout method or push channel.
@@ -1922,7 +1923,9 @@ shell panels need `domain` + `wsProtocol`; the `pi` types + `PiEvent` are the wi
 
 ## Current protocol and additive feature floors
 
-`PROTOCOL_VERSION = 162`. `ISSUES_AUTO_MERGE_PROTOCOL_VERSION = 162` adds optional boolean `autoMerge`
+`PROTOCOL_VERSION = 163`. `RESOURCES_TOOL_PROTOCOL_VERSION = 163` adds the `resources` singleton
+tool to custom layout presets; older hosts never receive it. Existing fork floors are preserved.
+`ISSUES_AUTO_MERGE_PROTOCOL_VERSION = 162` adds optional boolean `autoMerge`
 to implementation begin/recovery startup only; design and legacy methods retain their exact request
 shapes. Older hosts omit the UI option and never receive the new field. Host search uses
 `SEARCH_PROTOCOL_VERSION = 116` and local dictation uses

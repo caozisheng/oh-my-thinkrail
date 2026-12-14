@@ -22,6 +22,7 @@ import {
 	findPlacedResource,
 	findTabLocation,
 	type LayoutCenterTab,
+	layoutTabSessionId,
 	removeSessionLayoutTabs,
 	selectTab,
 	type WorkspaceLayoutDocument,
@@ -30,6 +31,17 @@ import { commitWorkspaceLayout } from "../layoutState";
 
 const sessionHydration = new Map<string, Promise<boolean>>();
 const SESSION_LIST_TIMEOUT_MS = 120_000;
+
+function sessionPlacement(
+	document: WorkspaceLayoutDocument | undefined,
+	sessionId: string,
+): "chat" | "resource" | null {
+	const tabs = document ? collectAllGroups(document).flatMap((group) => group.tabs) : [];
+	if (tabs.some((tab) => tab.kind === "chat" && tab.sessionId === sessionId)) return "chat";
+	return tabs.some((tab) => tab.kind === "resource" && tab.sessionId === sessionId)
+		? "resource"
+		: null;
+}
 
 export function hydrateChatResource(workspaceId: string, sessionId: string): Promise<boolean> {
 	const state = useAppStore.getState();
@@ -56,32 +68,25 @@ export function hydrateChatResource(workspaceId: string, sessionId: string): Pro
 				return hydrateChatResource(workspaceId, sessionId);
 			}
 			if (!isConnectedGeneration(current, connectionGeneration)) return false;
-			const document = current.layoutDocumentsByWorkspace[workspaceId];
-			const stillPlaced = document
-				? collectAllGroups(document)
-						.flatMap((group) => group.tabs)
-						.some((tab) => tab.kind === "chat" && tab.sessionId === sessionId)
-				: false;
-			if (!stillPlaced) return false;
-			current.hydrateSession(
-				summary,
-				messagesToRuntime(messages, summary.lastSettlement),
-				false,
-				summary.live ? undefined : syncedTick,
-				{ activate: false },
+			const placement = sessionPlacement(
+				current.layoutDocumentsByWorkspace[workspaceId],
+				sessionId,
 			);
+			if (!placement) return false;
+			const hydrated = messagesToRuntime(messages, summary.lastSettlement);
+			const tick = summary.live ? undefined : syncedTick;
+			if (placement === "chat")
+				current.hydrateSession(summary, hydrated, false, tick, { activate: false });
+			else current.installSessionRuntime(summary, hydrated, tick);
 			const installed = useAppStore.getState();
-			const installedDocument = installed.layoutDocumentsByWorkspace[workspaceId];
-			const placementSurvives = installedDocument
-				? collectAllGroups(installedDocument)
-						.flatMap((group) => group.tabs)
-						.some((tab) => tab.kind === "chat" && tab.sessionId === sessionId)
-				: false;
-			const cacheInstalled = (installed.tabsByWorkspace[workspaceId] ?? []).some(
-				(tab) => tab.kind === "chat" && tab.sessionId === sessionId,
-			);
+			const cacheInstalled =
+				placement === "resource" ||
+				(installed.tabsByWorkspace[workspaceId] ?? []).some(
+					(tab) => tab.kind === "chat" && tab.sessionId === sessionId,
+				);
 			return (
-				placementSurvives &&
+				sessionPlacement(installed.layoutDocumentsByWorkspace[workspaceId], sessionId) ===
+					placement &&
 				cacheInstalled &&
 				!installed.removedWorkspaceIds[workspaceId] &&
 				!installed.deletedSessionsByWorkspace[workspaceId]?.[sessionId] &&
@@ -132,12 +137,7 @@ export function useDeletedChatPlacementReconciliation(workspaceId: string): void
 				collectAllGroups(document)
 					.flatMap((group) => group.tabs)
 					.flatMap((tab) => {
-						const sessionId =
-							tab.kind === "chat"
-								? tab.sessionId
-								: tab.kind === "document" && tab.documentKind === "todo-plan"
-									? tab.sourceId
-									: null;
+						const sessionId = layoutTabSessionId(tab);
 						return sessionId && Object.hasOwn(deletedSessions, sessionId) ? [sessionId] : [];
 					}),
 			),
@@ -206,13 +206,10 @@ export function useWorkspaceChatCatalogReconciliation(
 		const baselinePlacedSessionIds = baselineDocument
 			? collectAllGroups(baselineDocument)
 					.flatMap((group) => group.tabs)
-					.flatMap((tab) =>
-						tab.kind === "chat"
-							? [tab.sessionId]
-							: tab.kind === "document" && tab.documentKind === "todo-plan"
-								? [tab.sourceId]
-								: [],
-					)
+					.flatMap((tab) => {
+						const sessionId = layoutTabSessionId(tab);
+						return sessionId ? [sessionId] : [];
+					})
 			: [];
 		const baselineSessionIds = [
 			...new Set([

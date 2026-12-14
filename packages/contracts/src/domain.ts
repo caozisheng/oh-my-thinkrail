@@ -1711,7 +1711,8 @@ export type LayoutToolId =
 	| "plan"
 	| "issues"
 	| "artifacts"
-	| "context";
+	| "context"
+	| "resources";
 
 export type LayoutBottomAlignment = "center" | "center-left" | "center-right" | "full";
 
