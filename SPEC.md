@@ -32,6 +32,10 @@ Resources can be inspected through the chat's background-work card, a layout too
 detail tabs. Balanced places Resources beside Context and TODO List while retaining the Issues tool;
 other presets can reveal it through their existing tool controls. Settings controls composer collapse
 and card placement. Ukrainian is available in the bundled language catalog.
+Opening a history chat focuses its composer; a focused working island keeps its send options
+discoverable even with an empty draft. Completed results retain their chat-tab unread marker until
+seen, including while a floating Resources card covers the latest edge. Projects rows mark only
+foreground pending input, so an unread completion alone never lights that rail.
 
 Models defined in `models.json` default to a 1,000,000-token context window when `contextWindow` is
 omitted, including existing and externally generated definitions on any supported API. Explicit model

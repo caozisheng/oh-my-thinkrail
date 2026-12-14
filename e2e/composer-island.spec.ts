@@ -592,6 +592,7 @@ test("a focused working island keeps the question warning and its send options",
 		subagents: [],
 	}));
 	try {
+		await page.getByTestId("chat-input").blur();
 		for (const frame of toolCallReplay(
 			seeded.id,
 			{ type: "toolCall", id: "t1", name: "bash", arguments: { command: "sleep 8" } },

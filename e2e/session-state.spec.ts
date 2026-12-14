@@ -494,23 +494,27 @@ test("a result under the floating Resources card clears only once the card close
 	try {
 		await reconnectWithSeed(page);
 		const workspace = defaultWorkspaceRow(page);
-		await expectAttentionDot(workspace);
+		await expectNoCompletionMarker(workspace);
 
 		await setWindowFocus(page, false);
 		await enterDefaultWorkspace(page);
 		await openPersistedChat(page, "card state receipt");
+		const tab = page.locator(`[data-testid="editor-tab"][data-session-id="${session.id}"]`);
 		await expect(page.getByText("Card-covered finished result.", { exact: true })).toBeVisible();
+		await expect(tab.getByTestId("attention-dot")).toBeVisible();
 		const card = page.getByTestId("resources-card");
 		await page.getByTestId("island-bubble-commands").click();
 		await expect(card).toHaveAttribute("data-placement", "floating");
 		await setWindowFocus(page, true);
 		await settleFrames(page);
 		expect(acknowledgements).toBe(0);
-		await expectAttentionDot(workspace);
+		await expectNoCompletionMarker(workspace);
+		await expect(tab.getByTestId("attention-dot")).toBeVisible();
 
 		await page.keyboard.press("Escape");
 		await expect(card).toHaveCount(0);
 		await expect(workspace).not.toHaveAttribute("data-attention", /.+/);
+		await expect(tab.getByTestId("attention-dot")).toHaveCount(0);
 		expect(acknowledgements).toBe(1);
 	} finally {
 		rmSync(session.path, { force: true });

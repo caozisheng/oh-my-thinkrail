@@ -513,6 +513,11 @@ used when the variable is absent). A missing artifact, failed generation, or una
 before any provider turn; PI's ordinary first-available fallback is never accepted as test configuration.
 The same copy and hermetic environment seed the private restart host.
 
+Composer-island coverage explicitly blurs a reopened chat before asserting unfocused working chrome,
+then focuses it to verify the question warning and send options. Floating Resources-card coverage
+follows the chat tab's unread marker and exact completion acknowledgement while confirming that
+Projects rows stay unmarked for completed results.
+
 **Session state** coverage seeds complete transcript states and drives normalized host blockers/runs to pin
 Projects rail presentation: only the foreground displayed chat with host needs-input renders the static warning circle-question on workspace rows (accessible as “Your input is needed”); unread completion results render no Projects marker. Collapsed project/group rollups retain static green dots for that same foreground pending input. Background/closed historical blockers stay unmarked; navigating away hides the marker without answering the question, and reopening restores it. Genuinely running sessions
 swap the workspace/project identity icon for the shared `RunningIcon` brand badge in the row's own
