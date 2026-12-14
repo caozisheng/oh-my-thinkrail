@@ -1078,7 +1078,7 @@ test("a custom preset may place every layout tool, the TODO List included", () =
 					id: "custom-right",
 					weight: 1,
 					folded: false,
-					tools: ["specs", "plan", "review", "issues"],
+					tools: ["specs", "plan", "context", "resources", "review", "issues"],
 				},
 			],
 		},

@@ -111,6 +111,12 @@ export function litBars(level: ThinkingLevel, levels: readonly ThinkingLevel[]):
 	return Math.max(1, Math.round(((rank + 1) / reasoning.length) * EFFORT_BAR_HEIGHTS.length));
 }
 
+export function effortShare(level: ThinkingLevel, levels: readonly ThinkingLevel[]): number {
+	const reasoning: readonly ThinkingLevel[] = levels.filter((candidate) => candidate !== "off");
+	const rank = reasoning.indexOf(level);
+	return rank < 0 ? 0 : (rank + 1) / reasoning.length;
+}
+
 export interface ProviderGroup {
 	provider: string;
 	models: WireModel[];

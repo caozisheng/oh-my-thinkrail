@@ -28,12 +28,14 @@ import {
 import {
 	captureCenterNavigation,
 	chatTabId,
+	type EditorTab,
 	type ExtensionTab,
 	editorSessionId,
 	type FileTab,
 	isCenterNavigationCurrent,
 	isFileComparison,
 	layoutOpenOptionsForNavigation,
+	planSummarySessionIds,
 	type SessionRuntime,
 	shouldAdvanceAcceptedNavigation,
 	toast,
@@ -304,8 +306,13 @@ test("a run remembers when it started across retries and forgets it once it sett
 		);
 		store.handlePiEvent(agentStart, "a");
 		expect(rt("a").runStartedAt).toBe(10_000);
+		const from = rt("a").idleTurnCount ?? 0;
 		store.handlePiEvent(agentSettled(), "a");
 		expect(rt("a").runStartedAt).toBeNull();
+		const settledRun = rt("a").settledRun;
+		expect(settledRun).toMatchObject({ from, startedAt: 10_000, settledAt: 15_000 });
+		expect(settledRun?.turns[settledRun.end]).toMatchObject({ kind: "system", endedAt: 15_000 });
+		expect(settledRun?.turns.at(-1)).toBe(rt("a").turns.at(-1));
 		now.mockReturnValue(20_000);
 		store.handlePiEvent(agentStart, "a");
 		expect(rt("a").runStartedAt).toBe(20_000);
@@ -6023,4 +6030,20 @@ test("entering a group workspace installs its owner and workspace before publish
 	unsubscribe();
 	expect(observations).toEqual([true]);
 	expect(useAppStore.getState().selectedProjectId).toBe("g1");
+});
+
+test("plan-summary anchors cover chat, Plan and plan export tabs but never a resource tab", () => {
+	const tabs = [
+		{ kind: "chat", id: "c", workspaceId: "w", name: "Chat", sessionId: "chat" },
+		{
+			kind: "resource",
+			id: "r",
+			workspaceId: "w",
+			name: "",
+			sessionId: "inspected",
+			resource: "mcp",
+			resourceId: "fixture",
+		},
+	] as const satisfies readonly EditorTab[];
+	expect(planSummarySessionIds(tabs)).toEqual(["chat"]);
 });

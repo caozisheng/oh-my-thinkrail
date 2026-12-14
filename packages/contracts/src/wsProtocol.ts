@@ -203,7 +203,7 @@ export type TemplateReadLocation =
 	| { projectId: string; workspaceId?: never; baseRef?: string }
 	| { workspaceId?: never; projectId?: never; baseRef?: never };
 
-export const PROTOCOL_VERSION = 162;
+export const PROTOCOL_VERSION = 163;
 export const ISSUES_AUTO_MERGE_PROTOCOL_VERSION = 162;
 export const CONNECTION_SHARING_PROTOCOL_VERSION = 160;
 export const REVIEW_FIX_ROUNDS_SETTING_PROTOCOL_VERSION = 153;
@@ -264,6 +264,7 @@ export const REPEAT_HINT_PROTOCOL_VERSION = 155;
 export const SETTLED_REMOVAL_PROTOCOL_VERSION = 158;
 export const WORKTREE_DIRECTORY_PROTOCOL_VERSION = 159;
 export const CONTEXT_BREAKDOWN_PROTOCOL_VERSION = 161;
+export const RESOURCES_TOOL_PROTOCOL_VERSION = 163;
 export const FS_OPEN_EXTERNALLY_PROTOCOL_VERSION = 140;
 export const PR_COMPARE_BODY_PROTOCOL_VERSION = 139;
 export const PROJECTS_FOLDER_PROTOCOL_VERSION = 136;

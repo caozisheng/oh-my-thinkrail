@@ -27,6 +27,12 @@ items, free space and auto-compaction threshold. The chat header opens it, and e
 be compacted there. Context sits beside TODO List in Balanced and Portrait and remains available as
 an unplaced tool in Focus and Review, alongside the fork's existing tools.
 
+An idle chat composer collapses into an island showing the model and current background activity.
+Resources can be inspected through the chat's background-work card, a layout tool, or preview and kept
+detail tabs. Balanced places Resources beside Context and TODO List while retaining the Issues tool;
+other presets can reveal it through their existing tool controls. Settings controls composer collapse
+and card placement. Ukrainian is available in the bundled language catalog.
+
 Models defined in `models.json` default to a 1,000,000-token context window when `contextWindow` is
 omitted, including existing and externally generated definitions on any supported API. Explicit model
 windows and `modelOverrides` retain their priority; built-in catalog models retain their own metadata.
@@ -83,6 +89,13 @@ MCP user-list reads and mutation snapshots share the current connection key so s
 replace newer state or leave a successful write displaying an earlier read error.
 
 ## Boundaries and design
+
+Resources in custom layout presets use additive protocol v163, preserving all earlier fork feature
+floors. The shell owns tool placement and resource tabs; chat renderers consume the existing resource
+catalog and transcript projections. A kept resource tab can hydrate its source chat runtime without
+opening that chat. Workspace entry restores only locally persisted placements, and unplaced sessions
+remain in history even when live or carrying open todos. The integration retains the fork's absence
+of client telemetry and adds no alternate session or resource authority.
 
 Issue delivery intent uses additive protocol v162; earlier hosts keep their exact request shape and
 hide that option. Deterministic PR creation and Issue session startup remain host-owned; pi and the

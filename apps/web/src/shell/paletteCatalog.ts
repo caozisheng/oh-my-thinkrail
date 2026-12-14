@@ -43,6 +43,7 @@ import {
 	RiSettings3Line,
 	RiShapesLine,
 	RiSparkling2Line,
+	RiStackLine,
 	RiTerminalBoxLine,
 	RiZoomInLine,
 	RiZoomOutLine,
@@ -76,6 +77,7 @@ const TOOL_LABELS: Record<PaletteTool, MessageKey> = {
 	issues: "workbench.tool.issues",
 	artifacts: "workbench.tool.artifacts",
 	context: "workbench.tool.context",
+	resources: "workbench.tool.resources",
 };
 
 const TOOL_ICONS: Record<PaletteTool, RemixiconComponentType> = {
@@ -86,6 +88,7 @@ const TOOL_ICONS: Record<PaletteTool, RemixiconComponentType> = {
 	issues: RiBugLine,
 	artifacts: RiShapesLine,
 	context: RiDonutChartLine,
+	resources: RiStackLine,
 };
 
 export interface PaletteCatalogDeps {
