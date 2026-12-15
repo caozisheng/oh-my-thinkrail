@@ -29,4 +29,4 @@ test("native PNG and every ICO frame are generated from the transparent master",
 	]);
 	for (const { data } of ico.icons)
 		expect(Buffer.from(data.bin)).toEqual(render(data.width).asPng());
-});
+}, 60_000);

@@ -205,3 +205,5 @@ workflow proceeds through ordinary expanded-app and installer smoke without the 
 JavaScript-fetch SDK probe, which cannot guard 2.0.8's native downloader. Fork installer updates
 continue through their existing checksum-verified path; native feed enablement remains gated on
 core-supported validation and Windows update qualification.
+The shared native-asset test verifies every generated ICO raster against the SVG source and allows
+up to 60 seconds for the repeated high-resolution rasterization under parallel test load.
