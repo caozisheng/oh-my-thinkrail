@@ -45,7 +45,7 @@ export function IssueRecoveryDialog({
 				if (!open && !pending) onClose();
 			}}
 		>
-			<DialogContent className="max-w-lg" hideClose={pending}>
+			<DialogContent size="md" hideClose={pending}>
 				<DialogHeader>
 					<DialogTitle>
 						{t(restartStep ? "issues.recovery.restartTitle" : "issues.recovery.title")}

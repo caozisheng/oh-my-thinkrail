@@ -26,7 +26,7 @@ export function IssueImplementationDialog({
 	const [autoMerge, setAutoMerge] = useState(false);
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
-			<DialogContent data-testid="issue-implementation-dialog" className="max-w-lg">
+			<DialogContent data-testid="issue-implementation-dialog" size="md">
 				<DialogHeader>
 					<DialogTitle>{t("issues.implementation.title")}</DialogTitle>
 					<DialogDescription>{title}</DialogDescription>

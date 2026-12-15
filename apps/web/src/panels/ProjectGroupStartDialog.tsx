@@ -164,11 +164,7 @@ export function ProjectGroupStartDialog({
 	);
 	return (
 		<Dialog open onOpenChange={onOpenChange}>
-			<DialogContent
-				data-testid="project-group-start-dialog"
-				data-step={step}
-				className={step === "choose" ? "max-w-[740px]" : "max-w-[640px]"}
-			>
+			<DialogContent data-testid="project-group-start-dialog" data-step={step} size="xl">
 				<DialogHeader>
 					<DialogTitle>{t("panels.projectGroupStart.title", { name: groupName })}</DialogTitle>
 					<DialogDescription>{description}</DialogDescription>

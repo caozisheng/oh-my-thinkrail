@@ -460,7 +460,7 @@ export function SettingsDialog(props: SettingsDialogProps) {
 						event.preventDefault();
 				}}
 				size="settings"
-				className="h-[calc(100dvh-2*var(--space-24))] w-[calc(100%-2*var(--space-24))] max-w-1028 gap-0 overflow-hidden p-0 md:flex-row"
+				className="gap-0 overflow-hidden p-0 md:flex-row"
 			>
 				<SettingsFrame {...props} container={dialogEl} lastFocused={lastFocused} />
 				<DialogClose asChild>
