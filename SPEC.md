@@ -37,6 +37,10 @@ other presets can reveal it through their existing tool controls. Settings contr
 and card placement. Ukrainian is available in the bundled language catalog.
 Appearance settings include a five-step interface-density control for pane, menu, list and settings
 rows; it changes spacing without changing text size and persists per client.
+The topbar keeps the project and delivery context on one line, and the Resources roster puts
+subagents first with collapsible sections and compact sentence-case rows. The model effort indicator
+renders on the island frame. The JetBrains Central adapter now resolves and invokes the renamed Air CLI
+through its verified executable identity.
 Opening a history chat focuses its composer; a focused working island keeps its send options
 discoverable even with an empty draft. Completed results retain their chat-tab unread marker until
 seen, including while a floating Resources card covers the latest edge. Projects rows mark only
@@ -132,6 +136,9 @@ presentation adds no wire fields, host state, stored selection or external image
 The shell owns arrangement and local persistence. Feature panels receive the same layout-independent
 contracts in every preset. Portrait uses the existing frame grammar, tool renderer injection, and
 local preset application; it introduces no host settings, wire fields, or mobile state owner.
+The one-line topbar and Resources roster remain presentation changes within the shell and chat
+resource modules. Central integration identity remains host-owned; the shared adapter verifies Air's
+absolute executable path before probing or running its supported commands.
 
 The pinned pi 1.10.0 patches preserve Anthropic's retryable classification for truncated SSE responses
 and apply the missing JSON model window default in pi's own model composition and matching schema,
