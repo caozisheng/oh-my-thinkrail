@@ -912,8 +912,9 @@ recovery; they are not the default execution path when the direct capability is 
     session idle. No argument-shape check: while ours is enabled it wins the name, and a disabled
     extension's tool is simply not interactive, so a foreign same-name call gets the ordinary error repair.
     A length-truncated call receives the same error repair as any other non-executable tool call. With no
-    live phase, `respondToTool` injects a `tool-response` custom message (content from `describeResponse`,
-    `details { toolCallId, response }`) through `sendCustomMessage({triggerTurn:true})` — or, when the chat
+    live phase, `respondToTool` injects a `tool-response` custom message (the tool's described response
+    followed by its JSON-encoded `toolCallId`, plus structured `details { toolCallId, response }`) through
+    `sendCustomMessage({triggerTurn:true})` — or, when the chat
     has an `unavailableModel` (saved model unavailable or pi's unoffered auto-pick), persists the reply
     with `triggerTurn: false` (still behind the reload gate) and republishes state so the questionnaire
     clears without starting a turn until the user picks a model. Thus the question

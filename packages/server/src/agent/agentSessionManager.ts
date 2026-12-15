@@ -2514,7 +2514,7 @@ export async function respondToTool(
 	if (!hasPendingToolResult(entry.session.messages, toolCallId)) {
 		throw new Error(`${RESPONDABILITY_ERRORS.not_awaiting}: ${toolCallId}`);
 	}
-	const content = describeToolResponse(verdict.toolName, verdict.args, response, interactive);
+	const content = `${describeToolResponse(verdict.toolName, verdict.args, response, interactive)}\ntoolCallId: ${JSON.stringify(toolCallId)}`;
 	if (entry.unavailableModel) {
 		if (entry.reloadRunning) {
 			throw new Error("The chat is reloading its resources — try again in a moment.");

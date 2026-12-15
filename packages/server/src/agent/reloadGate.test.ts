@@ -23,7 +23,7 @@ import {
 	settleSessionsForShutdown,
 	startInitialSessionPrompt,
 } from "./agentSessionManager";
-import { configurePiRuntime } from "./piRuntime";
+import { configurePiRuntime, getPiRuntimeGeneration } from "./piRuntime";
 
 const model = {
 	id: "gate",
@@ -371,8 +371,9 @@ test("initial prompt provider errors settle through the normal session event str
 
 test("initial admission rejects native credential preflight failure and releases its reservation", async () => {
 	const p = await parent();
-	const configured = spyOn(ModelRuntime.prototype, "hasConfiguredAuth").mockReturnValue(false);
-	const check = spyOn(ModelRuntime.prototype, "checkAuth").mockResolvedValue(undefined);
+	const runtime = (await getPiRuntimeGeneration()).runtime;
+	const configured = spyOn(runtime, "hasConfiguredAuth").mockReturnValue(false);
+	const check = spyOn(runtime, "checkAuth").mockResolvedValue(undefined);
 	try {
 		await expect(startInitialSessionPrompt(p.sessionId, "hello")).rejects.toThrow(
 			/API key|Authentication/,
