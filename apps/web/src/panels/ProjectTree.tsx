@@ -1676,6 +1676,7 @@ function WorkspaceRow({
 								</span>
 								{issueTag}
 							</span>
+							{branchLabel}
 						</span>
 					</button>
 				)}
