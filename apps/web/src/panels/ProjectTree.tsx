@@ -1625,7 +1625,7 @@ function WorkspaceRow({
 				onContextMenu={openMenuFromContext}
 				className={cn(
 					"group relative flex min-w-0 items-center gap-8 rounded-sm border-0 py-2 pr-4 pl-24 transition-colors",
-					isTwoLine ? "min-h-panel-two-line-row" : "min-h-panel-row",
+					isTwoLine ? "min-h-panel-two-line-row py-0" : "min-h-panel-row",
 					isActive || menuOpen ? "bg-control-bg-selected" : "hover:bg-control-bg-hovered",
 				)}
 			>
