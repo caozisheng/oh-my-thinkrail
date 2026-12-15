@@ -32,6 +32,8 @@ Resources can be inspected through the chat's background-work card, a layout too
 detail tabs. Balanced places Resources beside Context and TODO List while retaining the Issues tool;
 other presets can reveal it through their existing tool controls. Settings controls composer collapse
 and card placement. Ukrainian is available in the bundled language catalog.
+Appearance settings include a five-step interface-density control for pane, menu, list and settings
+rows; it changes spacing without changing text size and persists per client.
 Opening a history chat focuses its composer; a focused working island keeps its send options
 discoverable even with an empty draft. Completed results retain their chat-tab unread marker until
 seen, including while a floating Resources card covers the latest edge. Projects rows mark only
@@ -128,8 +130,9 @@ The shell owns arrangement and local persistence. Feature panels receive the sam
 contracts in every preset. Portrait uses the existing frame grammar, tool renderer injection, and
 local preset application; it introduces no host settings, wire fields, or mobile state owner.
 
-The pinned pi-coding-agent patch applies the missing JSON model window default in pi's own model
-composition and its matching schema, without rewriting user configuration or wrapping runtime reads.
+The pinned pi 1.10.0 patches preserve Anthropic's retryable classification for truncated SSE responses
+and apply the missing JSON model window default in pi's own model composition and matching schema,
+without rewriting user configuration or wrapping runtime reads.
 The agent module keeps reported facts in `models[]` separate from editable import overrides. The
 existing serialized models-file writer persists overrides and refreshes pi before publishing changes.
 New chats resolve the saved window; live sessions retain their current model metadata. Pi remains

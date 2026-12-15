@@ -22,6 +22,7 @@ import {
 	DropdownMenuRadioItem,
 	DropdownMenuTrigger,
 } from "@thinkrail/ui/dropdown-menu";
+import { inputClass } from "@thinkrail/ui/input";
 import { Switch } from "@thinkrail/ui/switch";
 import { Textarea } from "@thinkrail/ui/textarea";
 import { cn } from "@thinkrail/ui/utils";
@@ -79,7 +80,7 @@ function SourceSwitch({
 		<fieldset
 			aria-label={t("panels.prCompose.sourceLabel")}
 			data-testid="open-pr-compose-source"
-			className="m-0 inline-flex min-w-0 rounded-sm border border-control-border-default bg-control-bg p-2"
+			className="m-0 inline-flex min-w-0 rounded-sm border border-control-border-default bg-control-bg"
 		>
 			{options.map((option) => (
 				<button
@@ -161,7 +162,7 @@ function ComposeForm({
 					data-testid="open-pr-compose-title"
 					value={title}
 					onChange={(e) => setTitle(e.target.value)}
-					className="w-full rounded-sm border border-control-border-default bg-control-bg px-12 py-8 tr-text-ui text-text-default transition-colors placeholder:text-text-muted focus-visible:border-control-border-active focus-visible:focus-ring"
+					className={inputClass("l", "w-full")}
 				/>
 			</label>
 			{source ? (
@@ -296,7 +297,7 @@ export function PrComposeDialog({
 }) {
 	return (
 		<Dialog open={state !== null} onOpenChange={(open) => !open && !busy && onClose()}>
-			<DialogContent data-testid="open-pr-compose-dialog" className="max-w-[40rem]">
+			<DialogContent size="xl" data-testid="open-pr-compose-dialog">
 				{state ? (
 					<ComposeForm
 						key={`${state.draft}-${state.title}`}

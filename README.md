@@ -264,7 +264,7 @@ Issue association and Tomato sessions.
 
 - **MCP servers.** Connect the MCP servers in your `pi` `mcp.json`, or configure them in Settings → MCP servers. Your own servers, which apply to every project, can be added, switched on or off and removed there even with no project open. ThinkRail asks in the chat before calls that the server does not mark read-only, or always allows the tools you trust in a project. Servers a repository defines stay off until you approve them. ThinkRail signs you in to OAuth servers from Settings and shows each chat's servers next to its background commands and subagents, with each server's state and the chat's calls to it — how many failed, which tools it used, and a jump to any call in the chat.
 
-- **Your providers, your credentials.** Sign in with [JetBrains AI](https://www.jetbrains.com/ai/) or connect any provider through `pi`'s own auth. ThinkRail has no accounts of its own.
+- **Your providers, your credentials.** Sign in with [JetBrains AI](https://www.jetbrains.com/ai/) or connect any provider through `pi`'s own auth (except `pi`'s Google AI Ultra plan sign-in, which ThinkRail does not offer yet). ThinkRail has no accounts of its own. Model pickers open on your current choice; hover a row to read its full name and ID, or copy a model's canonical ID from its row.
 
 - **Your `pi` setup.** ThinkRail reads your existing `pi` configuration (`~/.pi/agent`). To use another one (for example, a personal `~/.pi/agent-personal`), or to pass extra environment variables to the agent, terminals and MCP servers, set them in Settings → Environment. The configuration becomes active on the next start. Settings → Models also holds `pi`'s prompt-cache warming (off, only while a run is active, or also between runs); ThinkRail keeps it to active runs unless you choose otherwise, so idle chats don't spend in the background.
 
@@ -274,6 +274,8 @@ Issue association and Tomato sessions.
 - Custom model servers can use **Chat Completions** or **Responses**. **Find models** lists the server's available models and capabilities; saved models appear in ThinkRail and the `pi` CLI. In ThinkRail, model definitions in `models.json` without a `contextWindow` default to 1M tokens, including existing and externally generated entries. Edit the saved server to adjust or reset each model's window; explicit limits and overrides are preserved.
 
 - **Your language.** Choose English, Japanese, Korean, Polish, Russian, Simplified Chinese, Spanish, Traditional Chinese (Taiwan), or Ukrainian in Settings → Language, or use the system language. Custom locale files belong in `~/.oh-my-thinkrail/locales`.
+
+- **Your themes.** In Settings → Appearance, you can choose from dark, light, minimal, and high-contrast themes. You can also make your own theme by copying a bundled `*.theme.json`, changing its id and colors, and saving it to `~/.oh-my-thinkrail/themes`. A **Density** slider on the same page makes panes, menus, lists and settings denser or roomier in five steps without changing text size; each computer and browser keeps its own.
 
 ## Releases
 
