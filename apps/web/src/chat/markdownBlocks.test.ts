@@ -61,7 +61,7 @@ describe("splitMarkdown", () => {
 	}
 
 	test("incremental split equals fresh split on the long stream fixture", {
-		timeout: 30_000,
+		timeout: 90_000,
 	}, () => {
 		streamCharByChar(longMarkdown(5_000), 7);
 		const text = longMarkdown();

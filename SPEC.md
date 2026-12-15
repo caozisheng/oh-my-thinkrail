@@ -21,6 +21,7 @@ and verifies that the checked head was merged before reporting completion.
 
 ThinkRail hosts the in-process pi agent and exposes one web client through its CLI and desktop
 launchers. The architecture and module specs define each package's responsibilities and dependencies.
+The web chat renders streamed Markdown incrementally while preserving parity with a fresh full-text split.
 
 The Context tool shows the active chat's live context-window breakdown, its largest contributing
 items, free space and auto-compaction threshold. The chat header opens it, and eligible chats can
