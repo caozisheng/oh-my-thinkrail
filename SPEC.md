@@ -37,7 +37,7 @@ other presets can reveal it through their existing tool controls. Settings contr
 and card placement. Ukrainian is available in the bundled language catalog.
 Appearance settings include a five-step interface-density control for pane, menu, list and settings
 rows; it changes spacing without changing text size and persists per client.
-The topbar keeps the project and delivery context on one line, and the Resources roster puts
+The topbar uses a 20px OMT mark and keeps the project and delivery context on one line; the Resources roster puts
 subagents first with collapsible sections and compact sentence-case rows. The model effort indicator
 renders on the island frame. The JetBrains Central adapter now resolves and invokes the renamed Air CLI
 through its verified executable identity.
