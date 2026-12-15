@@ -105,7 +105,7 @@ export function IssueAssociationDialog(props: IssueAssociationDialogProps) {
 		<Dialog open onOpenChange={dismissal.onOpenChange}>
 			<DialogContent
 				data-testid="issues-associate-dialog"
-				className="max-w-[30rem]"
+				size="md"
 				hideClose={dismissal.hideClose}
 				onEscapeKeyDown={dismissal.onEscapeKeyDown}
 				onInteractOutside={dismissal.onInteractOutside}

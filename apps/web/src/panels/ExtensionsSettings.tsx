@@ -351,7 +351,7 @@ export function ExtensionsSettings() {
 					{packagesSupported ? (
 						<Button
 							variant="outline"
-							size="m"
+							size="l"
 							tabIndex={0}
 							data-testid="packages-check-updates"
 							disabled={checking}
@@ -366,7 +366,7 @@ export function ExtensionsSettings() {
 					{updateCount > 0 ? (
 						<Button
 							variant="primary"
-							size="m"
+							size="l"
 							tabIndex={0}
 							data-testid="packages-update-all"
 							onClick={() => {

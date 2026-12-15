@@ -4,7 +4,7 @@ import { catalogKeyword } from "./extensionCatalog";
 import { packagePath, parseExtensionManifest } from "./extensionManifest";
 
 const repo = new URL("../../../", import.meta.url);
-const read = (path: string) => readFileSync(new URL(path, repo), "utf8");
+const read = (path: string) => readFileSync(new URL(path, repo), "utf8").replace(/\r\n/g, "\n");
 const readJson = <T>(path: string) => JSON.parse(read(path)) as T;
 const roots = {
 	palette: "extension-examples/palette/",

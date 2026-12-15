@@ -18,6 +18,7 @@ import type {
 import type { MessageKey } from "@thinkrail/locales";
 import { useT } from "@thinkrail/locales/react";
 import { Button, IconButton } from "@thinkrail/ui/button";
+import { Input } from "@thinkrail/ui/input";
 import { TooltipProvider } from "@thinkrail/ui/tooltip";
 import { useEffect, useId, useReducer, useRef, useState } from "react";
 import type { IssueDisclosure } from "./disclosure";
@@ -381,14 +382,19 @@ export function IssuesPanel({
 				<div className="flex flex-col gap-8" data-testid="issues-people-filters">
 					<div className="flex flex-wrap gap-8">
 						{(["assignee", "author"] as const).map((key) => (
-							<label key={key} className="flex min-w-0 flex-1 flex-col gap-4">
+							<label
+								key={key}
+								htmlFor={`issue-filter-${key}`}
+								className="flex min-w-0 flex-1 flex-col gap-4"
+							>
 								{t(key === "assignee" ? "issues.filterAssignee" : "issues.filterAuthor")}
-								<input
+								<Input
 									type="search"
+									id={`issue-filter-${key}`}
 									data-testid={`issues-filter-${key}`}
 									value={filters[key]}
 									onChange={(event) => updateFilter(key, event.target.value)}
-									className="min-w-0 w-full rounded-sm border border-control-border-default bg-control-bg px-8 py-4 text-text-default tr-text-ui focus:border-control-border-active"
+									className="min-w-0 w-full"
 								/>
 							</label>
 						))}

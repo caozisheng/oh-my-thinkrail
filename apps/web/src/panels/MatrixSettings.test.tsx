@@ -10,7 +10,7 @@ test("Matrix integration settings have catalog rows, accessible explicit control
 		"utf8",
 	);
 	expect(source).toContain('settingId="matrix-integration"');
-	expect(source).toContain("SETTINGS_INPUT");
+	expect(source).toContain('inputClass("l", "w-full")');
 	expect(source).toContain('type="password"');
 	expect(source).toContain("aria-label={secretName}");
 	expect(source).toContain("tabIndex={0}");

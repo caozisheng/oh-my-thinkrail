@@ -301,11 +301,7 @@ export function ProjectGroupHome({ groupId }: { groupId: string }) {
 			</div>
 
 			<Dialog open={removeOpen} onOpenChange={(open) => !removing && setRemoveOpen(open)}>
-				<DialogContent
-					role="alertdialog"
-					className="max-w-[28rem]"
-					data-testid="group-remove-dialog"
-				>
+				<DialogContent role="alertdialog" size="sm" data-testid="group-remove-dialog">
 					<DialogHeader>
 						<DialogTitle>{t("panels.groupHome.removeTitle", { name: group.name })}</DialogTitle>
 						<DialogDescription>{t("panels.groupHome.removeDescription")}</DialogDescription>

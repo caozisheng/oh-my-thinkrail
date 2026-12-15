@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, win32 } from "node:path";
 import type {
 	ExtensionAPI,
 	ExtensionCommandContext,
@@ -96,7 +96,8 @@ describe("the /insights pi extension", () => {
 		const seen = await invoke("");
 		expect(seen.notes).toHaveLength(1);
 		expect(seen.notes[0]?.level).toBe("info");
-		expect(seen.notes[0]?.text).toStartWith("Session insights · /work/alpha · 6 sessions");
+		const alpha = process.platform === "win32" ? win32.resolve(ALPHA) : ALPHA;
+		expect(seen.notes[0]?.text).toStartWith(`Session insights · ${alpha} · 6 sessions`);
 		expect(seen.statuses.some((text) => text?.startsWith("insights: "))).toBe(true);
 		expect(seen.statuses.at(-1)).toBeUndefined();
 	});

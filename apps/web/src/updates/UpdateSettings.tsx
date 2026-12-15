@@ -347,7 +347,7 @@ function NativeOrHostUpdateSettings({ updates }: { updates: NativeOrHostUpdates 
 						sides={rest.length > 0 ? rest : undefined}
 					/>
 					{installFailure ? (
-						<div className="py-12">
+						<div className="py-settings-row-inset">
 							<SettingsNotice variant="error" testId="update-last-install">
 								<p className="tr-title-compact">
 									{t("updates.result.settingsCallout", { cause: installFailure.cause })}
@@ -357,7 +357,7 @@ function NativeOrHostUpdateSettings({ updates }: { updates: NativeOrHostUpdates 
 						</div>
 					) : null}
 					{showHostManualGuidance ? (
-						<div className="py-12">
+						<div className="py-settings-row-inset">
 							<SettingsNotice variant="neutral" testId="update-command-guidance">
 								<T
 									i18nKey="updates.manualGuidance"
@@ -367,7 +367,7 @@ function NativeOrHostUpdateSettings({ updates }: { updates: NativeOrHostUpdates 
 						</div>
 					) : null}
 					{hostSucceeded ? (
-						<div className="py-12">
+						<div className="py-settings-row-inset">
 							<SettingsNotice variant="info" testId="update-host-restart-guidance">
 								{t("updates.restartGuidance", { version: availableVersion })}
 							</SettingsNotice>

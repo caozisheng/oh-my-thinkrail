@@ -1,7 +1,8 @@
 import type { IssueConnection, IssueConnectionInput } from "@thinkrail/contracts";
 import { useT } from "@thinkrail/locales/react";
 import { Button } from "@thinkrail/ui/button";
-import { useState } from "react";
+import { Input, inputClass } from "@thinkrail/ui/input";
+import { useId, useState } from "react";
 import { associationFormState, type ConnectResult, submitConnection } from "./model";
 
 export interface IssueAssociationFormProps {
@@ -19,8 +20,7 @@ export interface IssueAssociationFormProps {
 	initialAcknowledgedInstance?: string | null | undefined;
 }
 
-const inputClass =
-	"min-w-0 w-full rounded-sm border border-control-border-default bg-control-bg px-8 py-4 text-text-default tr-text-ui focus:border-control-border-active read-only:text-text-muted";
+const issueInputClass = inputClass("l", "min-w-0 w-full read-only:text-text-muted");
 
 export function IssueAssociationForm({
 	connection,
@@ -36,6 +36,7 @@ export function IssueAssociationForm({
 	initialAcknowledgedInstance = null,
 }: IssueAssociationFormProps) {
 	const t = useT();
+	const fieldPrefix = useId();
 	const [address, setAddress] = useState(initialRepositoryUrl?.trim() ?? "");
 	const [instanceEdit, setInstanceEdit] = useState<{ address: string; value: string } | null>(null);
 	const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -96,19 +97,21 @@ export function IssueAssociationForm({
 			<fieldset disabled={pending || !authSupported} className="flex min-w-0 flex-col gap-8">
 				{connection ? (
 					<>
-						<label className="flex flex-col gap-4">
+						<label htmlFor={`${fieldPrefix}-reconnect-instance`} className="flex flex-col gap-4">
 							{t("issues.instance")}
-							<input
-								className={inputClass}
+							<Input
+								className={issueInputClass}
+								id={`${fieldPrefix}-reconnect-instance`}
 								data-testid="issues-reconnect-instance"
 								readOnly
 								value={connection.instanceUrl}
 							/>
 						</label>
-						<label className="flex flex-col gap-4">
+						<label htmlFor={`${fieldPrefix}-reconnect-project`} className="flex flex-col gap-4">
 							{t(group ? "issues.group" : "issues.project")}
-							<input
-								className={inputClass}
+							<Input
+								className={issueInputClass}
+								id={`${fieldPrefix}-reconnect-project`}
 								data-testid="issues-reconnect-project"
 								readOnly
 								value={connection.remoteProjectId}
@@ -117,10 +120,11 @@ export function IssueAssociationForm({
 					</>
 				) : (
 					<>
-						<label className="flex flex-col gap-4">
+						<label htmlFor={`${fieldPrefix}-address`} className="flex flex-col gap-4">
 							{t("issues.address")}
-							<input
-								className={inputClass}
+							<Input
+								className={issueInputClass}
+								id={`${fieldPrefix}-address`}
 								data-testid="issues-address"
 								autoComplete="off"
 								spellCheck={false}
@@ -154,10 +158,11 @@ export function IssueAssociationForm({
 						{showAdvanced && (
 							<div className="flex flex-col gap-8 rounded-sm border border-border-muted p-8">
 								<p className="text-text-muted tr-text-metadata">{t("issues.advancedHint")}</p>
-								<label className="flex flex-col gap-4">
+								<label htmlFor={`${fieldPrefix}-instance`} className="flex flex-col gap-4">
 									{t("issues.instance")}
-									<input
-										className={inputClass}
+									<Input
+										className={issueInputClass}
+										id={`${fieldPrefix}-instance`}
 										data-testid="issues-instance"
 										autoComplete="off"
 										spellCheck={false}
@@ -165,10 +170,11 @@ export function IssueAssociationForm({
 										onChange={(event) => setInstanceEdit({ address, value: event.target.value })}
 									/>
 								</label>
-								<label className="flex flex-col gap-4">
+								<label htmlFor={`${fieldPrefix}-project`} className="flex flex-col gap-4">
 									{t(group ? "issues.group" : "issues.project")}
-									<input
-										className={inputClass}
+									<Input
+										className={issueInputClass}
+										id={`${fieldPrefix}-project`}
 										data-testid="issues-project"
 										readOnly
 										value={projectPath}
@@ -205,10 +211,11 @@ export function IssueAssociationForm({
 						</label>
 					</div>
 				)}
-				<label className="flex flex-col gap-4">
+				<label htmlFor={`${fieldPrefix}-token`} className="flex flex-col gap-4">
 					{t("issues.token")}
-					<input
-						className={inputClass}
+					<Input
+						className={issueInputClass}
+						id={`${fieldPrefix}-token`}
 						data-testid="issues-token"
 						type="password"
 						autoComplete="off"

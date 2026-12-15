@@ -38,7 +38,7 @@ export function IssueHistoryDialog({
 				if (!open) onClose();
 			}}
 		>
-			<DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+			<DialogContent size="xl" className="max-h-[80vh] overflow-y-auto">
 				<DialogHeader>
 					<DialogTitle>{t("issues.history.title")}</DialogTitle>
 				</DialogHeader>

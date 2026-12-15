@@ -14,14 +14,9 @@ import {
 } from "@thinkrail/contracts";
 import { T, useT } from "@thinkrail/locales/react";
 import { Button } from "@thinkrail/ui/button";
+import { inputClass } from "@thinkrail/ui/input";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import {
-	SETTINGS_INPUT,
-	SettingsGroup,
-	SettingsLine,
-	SettingsPage,
-	SettingsRow,
-} from "@/settingsKit";
+import { SettingsGroup, SettingsLine, SettingsPage, SettingsRow } from "@/settingsKit";
 import { useAppStore } from "@/store";
 import { getTransport } from "@/transport";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -273,7 +268,7 @@ export function MatrixSettings({ embedded = false }: { embedded?: boolean } = {}
 									onChange={(event) => setHomeserver(event.target.value)}
 									aria-label={t("settings.matrix.homeserverLabel")}
 									placeholder={t("settings.matrix.homeserverPlaceholder")}
-									className={`${SETTINGS_INPUT} w-full`}
+									className={inputClass("l", "w-full")}
 								/>
 							}
 						/>
@@ -287,7 +282,7 @@ export function MatrixSettings({ embedded = false }: { embedded?: boolean } = {}
 									onChange={(event) => setBotUserId(event.target.value)}
 									aria-label={t("settings.matrix.botLabel")}
 									placeholder={t("settings.matrix.botPlaceholder")}
-									className={`${SETTINGS_INPUT} w-full`}
+									className={inputClass("l", "w-full")}
 								/>
 							}
 						/>
@@ -301,7 +296,7 @@ export function MatrixSettings({ embedded = false }: { embedded?: boolean } = {}
 									onChange={(event) => setControllerUserId(event.target.value)}
 									aria-label={t("settings.matrix.controllerLabel")}
 									placeholder={t("settings.matrix.controllerPlaceholder")}
-									className={`${SETTINGS_INPUT} w-full`}
+									className={inputClass("l", "w-full")}
 								/>
 							}
 						/>
@@ -344,7 +339,7 @@ export function MatrixSettings({ embedded = false }: { embedded?: boolean } = {}
 									autoComplete={mode === "password" ? "new-password" : "off"}
 									value={secret}
 									onChange={(event) => setSecret(event.target.value)}
-									className={`${SETTINGS_INPUT} w-full`}
+									className={inputClass("l", "w-full")}
 								/>
 							}
 						/>

@@ -16,7 +16,16 @@ const idle: SessionState = {
 	backgroundWork: false,
 };
 
-function renderTree(state: SessionState, expanded: boolean, active: boolean): string {
+function renderTree(
+	state: SessionState,
+	expanded: boolean,
+	active: boolean,
+	workspace: { name: string; branch: string; kind: "default" | "worktree" } = {
+		name: "main",
+		branch: "main",
+		kind: "default",
+	},
+): string {
 	const initial = useAppStore.getInitialState();
 	const saved = { ...initial };
 	Object.assign(initial, {
@@ -26,10 +35,10 @@ function renderTree(state: SessionState, expanded: boolean, active: boolean): st
 				{
 					id: "w",
 					projectId: "p",
-					name: "main",
-					branch: "main",
+					name: workspace.name,
+					branch: workspace.branch,
 					path: "/repo",
-					kind: "default",
+					kind: workspace.kind,
 					createdAt: 1,
 				},
 			],
@@ -108,6 +117,16 @@ test("host-reported background work keeps the working dot visible", () => {
 			'data-testid="running-dot"',
 		);
 	}
+});
+
+test("a workspace branch appears beneath a renamed display name", () => {
+	const html = renderTree(idle, true, false, {
+		name: "Manual Workspace Name",
+		branch: "workspace-1",
+		kind: "worktree",
+	});
+	expect(html).toContain('data-testid="workspace-branch"');
+	expect(html).toContain(">workspace-1</span>");
 });
 
 test("a running foreground question shows matching green and yellow dots", () => {

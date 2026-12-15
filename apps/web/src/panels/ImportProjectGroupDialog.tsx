@@ -13,12 +13,10 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@thinkrail/ui/dialog";
+import { Input } from "@thinkrail/ui/input";
 import { cn } from "@thinkrail/ui/utils";
 import { useState } from "react";
 import { errorText, getTransport } from "../transport";
-
-const FIELD_CLASS =
-	"w-full min-w-0 rounded-sm border border-control-border-default bg-control-bg px-12 py-8 tr-text-ui text-text-default outline-none placeholder:text-text-muted focus-visible:focus-ring focus-visible:border-control-border-active disabled:text-control-disabled-text";
 
 /** Confirms the repositories a folder scan found and imports the kept ones as one project group. */
 export function ImportProjectGroupDialog({
@@ -80,7 +78,8 @@ export function ImportProjectGroupDialog({
 			<DialogContent
 				hideClose={busy}
 				data-testid="import-group-dialog"
-				className="max-w-[32rem] gap-12"
+				size="md"
+				className="gap-12"
 			>
 				<DialogHeader>
 					<DialogTitle>{t("panels.importGroup.title")}</DialogTitle>
@@ -120,14 +119,14 @@ export function ImportProjectGroupDialog({
 						<fieldset disabled={busy} className="flex min-w-0 flex-col gap-12">
 							<label htmlFor="import-group-name" className="flex flex-col gap-4">
 								<span className="tr-title-compact">{t("panels.importGroup.name")}</span>
-								<input
+								<Input
 									id="import-group-name"
 									data-testid="import-group-name"
 									autoComplete="off"
 									spellCheck={false}
 									value={name}
 									onChange={(event) => setName(event.target.value)}
-									className={FIELD_CLASS}
+									className="w-full min-w-0"
 								/>
 							</label>
 							<div className="flex flex-col gap-4">
