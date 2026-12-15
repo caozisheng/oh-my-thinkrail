@@ -52,10 +52,11 @@ paste into the folder, and extensions
   a child process ran from goes through;
   `@thinkrail/shared/spawn` → `spawnSyncCaptured()` + `spawnSyncCapturedBytes()` + `spawnDetached()`, the
   hidden-child-process seam every console child the host or CLI launches goes through;
-  `@thinkrail/shared/jbcentral` → the native Central CLI adapter: absolute executable/version/status
-  probing; the minimum supported version and the global opaque PI-extension path; a one-directional auth
-  verdict; an artifact-location watcher; `add pi` / `remove pi` / `login` / `update --install` actions; and
-  the per-OS official install plan. It never edits PI model or credential configuration.
+  `@thinkrail/shared/jbcentral` → the native JetBrains Air CLI (`air`) adapter: verified absolute
+  executable (`resolveJbcentralBin`, `readJbcentralVersion`)/version/status probing; the minimum supported version (`MINIMUM_AIR_VERSION`) and the global
+  opaque PI-extension path; a one-directional auth verdict; an artifact-location watcher; `agents add pi` /
+  `agents remove pi` / `login` / `update --install` / `gateway start` actions; and the per-OS official
+  install plan. It never edits PI model or credential configuration.
 - **/spawn** — `spawnSyncCaptured()` (sync capture → `{ launched, exitCode, timedOut, stdout, stderr }`;
   `timeoutMs` runs the child in its own process group (POSIX), sends the child `SIGTERM` at the deadline
   and, once it exits, `SIGKILL`s the whole group, so grandchildren holding a hang (a hook, an ssh helper)
@@ -131,35 +132,148 @@ paste into the folder, and extensions
   conversion is never a runtime concern.
 - **/version** — the one permanent release-stamping seam. Source runs report `0.0.0-dev`; release CI
   overwrites this module in its throwaway checkout before building either artifact family so CLI
-  `--version`, desktop package metadata and `server.welcome.appVersion` cannot drift. It
-  contains only version, channel and commit.
+  `--version`, desktop package metadata, analytics, and `server.welcome.appVersion` cannot drift. It
+  contains identity data plus the release-only public `posthogProjectKey` (empty in source, so
+  unstamped builds never report) and has no launcher dependency.
+- **/windowsIdentity** — `windowsFileIdentity({ version, channel })`: what Windows shows for a ThinkRail
+  executable. The product name, which also serves as the file description Task Manager displays, is
+  `ThinkRail` on stable, `ThinkRail Nightly` on nightly and `ThinkRail Dev` on unstamped builds. The
+  publisher and copyright are JetBrains s.r.o., as in `LICENSE` and the signing certificate. The version
+  takes the four numeric parts Windows requires: `X.Y.Z` plus the prerelease's trailing number
+  (`0.3.0-nightly.6` → `0.3.0.6`), else `.0`. An unknown channel or a part above 65535 throws, so a
+  release build fails rather than ship wrong properties. The CLI compile, the desktop `postBuild` and
+  both Windows smokes (CLI and desktop) derive from it, so they cannot disagree. The mapping is lossy
+  by design: a stable `0.3.0.0` sorts below the nightlies `0.3.0.N` that preceded it, since four numbers
+  cannot say "pre-release". That order is never compared: stable and nightly are separate installs that
+  never replace each other's files, no MSI versioning is involved, each channel's own sequence is
+  monotonic, and the product name already tells the channels apart. Encodings that force the order
+  (`.65535` for stable, nightlies under the previous patch) only misreport the version, so they are
+  rejected.
+- **/assets** — the native icon set: the hand-authored `icon.svg` and the rasters generated from it.
+  Never hand-edit a raster; regenerate them with `bun run --cwd packages/shared generate-icons`
+  (`@resvg/resvg-js` rasterizes straight from the vector, `resedit` packs the ICO). The outputs are the
+  macOS iconset, the Linux 512 px PNG, and the Windows ICO, whose path `windowsIconPath` exports.
+  - **Artwork.** The mark keeps its rounded-square silhouette: the ThinkRail glyph in the dark-family
+    brand green (`#8dff4f`) on a solid black tile. Translucent glass, highlights, and decorative edging
+    are excluded so small taskbar frames stay crisp.
+  - **ICO frames.** PNG-compressed at 256/128/80/72/64/56/48/40/36/32/28/24/20/16: Microsoft's
+    documented minimum (16/24/32/48/256), plus 64/128 and every small and big icon size Windows asks for
+    between 125% and 250% scaling. `LoadImage` picks the closest frame that does not exceed the requested
+    size, so a missing size would be upscaled and blurry. An earlier 4-frame BMP ICO lacked the Windows
+    11 taskbar's 24 px frame and read as blurry there.
+  - **Frame order.** Frames are ordered largest first, because Bun's compiler keeps a named icon group
+    that maps only icon #1 (oven-sh/bun#32428, [[module-cli]]).
+- **/stripAnsi** — `stripAnsi(text)` + `plainText(value)`: the host's plain-text strip for extension
+  display strings and session titles. A complete CSI, OSC, DCS, SOS, PM, APC, or two-byte escape (7-bit or
+  8-bit C1) is removed; a sequence with no final byte loses only its control byte, so the rest stays
+  readable. Text that merely looks like a code is unchanged; `plainText` maps a non-string to `""`. Built-ins do not fit: `util.stripVTControlCharacters`
+  leaves OSC tails, `Bun.stripANSI` is missing under Node, and pi-tui's `stripTerminalSequences` keeps DCS
+  strings. It lives here because `agent` and `history` both read session titles and neither may import the
+  other.
+- **/codedError** — `CodedError(code, message, detail?)` + `errorCodeOf(err)` / `errorDetailOf(err)`: an
+  error carrying a wire `WsErrorCode`, so a failure a client must react to *specifically* travels as a name
+  rather than a string to pattern-match. The optional `detail` is the `WsErrorDetail` a client words in its
+  language ([[module-contracts]]); its type admits only a reason `WsErrorReasons` lists for that code, and
+  the message stays the English fallback. It lives here because both ends of the seam need it and neither
+  may import the other: the module that knows the failure throws it (today `server/src/git`, for a
+  vanished commit scope) and the host's request handler reads it onto `WsResponse.errorCode` /
+  `errorDetail`.
+- **/packageInstallError** — `packageInstallError(error)`: a failed package install as a `CodedError`
+  whose message is pi's text unchanged. npm's `E404` / "is not in this registry" in the captured output
+  is `PACKAGE_NOT_FOUND`; a network failure (`ENOTFOUND`, `EAI_AGAIN`, `ECONNREFUSED`, `ECONNRESET`,
+  `ETIMEDOUT`, `ENETUNREACH`, `EHOSTUNREACH`, "request to … failed") is `PACKAGE_REGISTRY_UNREACHABLE`;
+  anything else is `PACKAGE_INSTALL_FAILED`. It lives here because pi's install (`server/src/agent`) and
+  the installed-extension runtime (`server/src/extensions/installed`, which may not import `agent`) both
+  install packages.
+- **/removeTree** — `removeTree(path, options?)`: delete a tree that a child process ran from, and keep
+  trying while the failure is one a short wait can resolve (`EBUSY`, `EMFILE`, `ENFILE`, `ENOTEMPTY`,
+  `EPERM`, `EACCES`) — ten attempts with a linear 100 ms backoff by default. It exists because Windows
+  releases executable handles asynchronously after a child exits, so a bare recursive remove of a
+  smoke/e2e temp tree throws `EBUSY` *after* every assertion has already passed, and because **`rmSync`'s
+  own `maxRetries`/`retryDelay` are inert under Bun** — nightly run 33166583594 threw `EBUSY` 252 ms after
+  printing `installer smoke OK` under a policy that mandated seconds of backoff. `EACCES` joined the
+  retryable set after nightly run 33949193053: the same not-yet-released handle surfaces as `EACCES` as
+  often as `EBUSY` on Windows. The retry is teardown resilience, not error suppression: a tree still
+  locked past the backoff throws, and a failure no delay can fix (`ENOTDIR`, …) throws on the first
+  attempt. `options.remove` is the injected-remover seam the unit test drives; `attempts`/`delayMs` let a
+  caller trade patience for speed.
+- **/paths** — the worktree-relative path conventions ThinkRail owns, named once so current and future
+  consumers agree (today: `workspaces` *creates* the scratch dir and git *ignores* it):
+  `WORKSPACE_INTERNAL_DIR` (`.thinkrail` — the repo-local host-managed dir, today holding the ephemeral
+  scratch, the intended home for future host files like a cached spec index; **not** hidden from the file
+  tree), `WORKSPACE_CONTEXT_DIR` (its `context/` folder — the workspace's artifacts: temp docs and
+  everything the agent produces for the user, kept until the user removes them, see
+  [[submodule-server-artifacts]]), and `WORKSPACE_TODOS_DIR` (`context/todos/` — the chat TODO plans, one
+  JSON per session; host state, not artifacts), and `DELETE_CLAIM_PREFIX` (`.thinkrail-delete-` — the folder
+  `fs` moves an entry into when it claims it for the trash, which the artifacts scan must not mistake for a
+  rename). The pi-free `pi-todos/core` can't import this package (it stays vanilla-`pi`-installable),
+  so it keeps a local mirror of the todos path; this module is the host-side source of truth. Distinct
+  from the *home* state dir `~/.thinkrail` (server `persistence`). (The `.gitignore` *body* the host seeds
+  into the scratch dir — a lone `*` — is a one-off inlined at that call site, not a path, so it lives
+  there, not here.)
+- **/jbcentral** — the **single Central process/filesystem boundary**. "Central" names the integration (and
+  its `jbcentral` identifiers); the CLI it drives is the **JetBrains Air CLI, `air`**, which the Central CLI
+  was renamed to at 3.0.0. It resolves `air` by absolute path, parses a bounded `air --version` result
+  (`air X.Y.Z (commit: …)`) into a compatibility verdict, exposes the global opaque artifact path
+  (`~/.pi/agent/extensions/jetbrains-central.ts` — Air kept the name — and the `~/.local/bin/` installer
+  fallback) and existence only, and invokes only the reviewed argv: `status`, `limit --json`,
+  `agents add pi`, `agents remove pi`, `login`, `update --install`, and `gateway start --ensure-updated`.
+  Support is a **minimum version only** (`MINIMUM_AIR_VERSION`, `3.0.0` — the installer's Central→Air
+  cutover): anything at or above it is supported, lower versions require update, and a JetBrains version
+  line whose version is not semver is `malformed-version`. Prerelease and build suffixes
+  (`3.2.1-alpha.950`, `+meta`) are valid release-track builds: only the numeric core is compared and sent on
+  the wire, so a 3.0.0 prerelease counts as 3.0.0. There is deliberately **no upper bound** — a newer Air
+  is assumed forward-compatible with the argv this adapter invokes, and gating on it would strand users
+  behind every release. **There is no legacy `central` support, by decision:** the adapter never looks up
+  or runs `central`, so a host with only the old CLI (or only the `central` compatibility shim Air leaves
+  behind) reads as `absent` and gets the Air install plan.
 
-  **Auth and proxy health are separate, one-directional observations from one status probe.** Until Central's
-  requested JSON status surface ships, `central status` exits 0 across these states and emits styled
-  presentation rows. The `Auth` verdict therefore trusts only its single negative marker: `not connected`
+  **`air` is a shared command name, so identity is verified, never assumed.** Posit's R formatter and Go's
+  live-reloader also install an `air`. A candidate is JetBrains Air only when `--version` prints the CLI's
+  build signature, `air <version> (commit: …` — the one shape no other `air` was seen to print (verified
+  against Air 3.2.0 and its documented output). Candidates are the PATH hit, then the official install
+  path; an unrelated or failing PATH hit falls through, the first JetBrains candidate wins, and every later
+  probe and action resolves the same way and runs that verified absolute path. With no JetBrains candidate
+  only a failure *at the install path* stays `probe-failed` (that file is the installer's, so it is a broken
+  Air); a failing `air` elsewhere is unidentifiable — Go's live-reloader exits non-zero on `--version` — so it
+  reads as `absent` and the user still gets the install plan. Another product's `air` is never `outdated`
+  and never receives `update --install`. Nothing caches the location — a long-running host must
+  see installs and removals — so each action pays one extra bounded `--version` spawn.
+
+  **Post-mortem — the rename broke the forward-compatibility assumption.** Air 3.0.0 replaced
+  `~/.local/bin/central` with a shim that forwards only `proxy start` (→ `air gateway start`) and exits 2
+  with a rename notice for everything else, and moved `add`/`remove` under `agents`, `proxy` under
+  `gateway`, and `quota` to `limit`. The adapter still resolved `central`, so `--version` failed, status
+  became `probe-failed`, and the extension stopped loading — JetBrains AI vanished for every auto-updated
+  user. Forward compatibility holds only within one CLI surface; a renamed binary or command is a breaking
+  upstream change that this adapter, its fakes, and the copy naming the CLI must follow together.
+
+  **Auth and proxy health are separate, one-directional observations from one status probe.** `air status`
+  exits 0 across these states and emits styled presentation rows. The `Auth` verdict therefore trusts only its single negative marker: `not connected`
   means **signed out**, every other rendering of the row (account, licence, managed-server, or wording we
   have not seen) means **connected**, and a missing row or failed probe means **unknown**. The `Proxy`
   verdict similarly trusts only the exact stopped marker as **stopped**; running, missing, or unrecognised
   presentation collapses to **unknown/not-stopped**. Only those positively observed negative facts may drive
   a recovery demand. This is the only place presentation output is read, and the shared observation never
   returns raw text, port, PID, URL, account, licence, company, server details, or diagnostics. Swapping to
-  JSON later remains internal to this boundary; every other command's output is still never parsed.
+  `air status --json` (shipped with Air, not yet adopted) remains internal to this boundary; every other command's output is still never parsed.
   The probe is expensive by Central's design (a proxy health check plus a network update check, ~1.3s, and one
   CLI analytics event per call), so `JBCENTRAL_STATUS_TTL_MS` bounds how long a caller
   may serve an observation before re-probing; nothing here polls.
 
   **Quota is a structured, numeric-only read.** `readJbcentralQuota()` resolves the same absolute executable
-  and runs only `quota --json` with bounded stdout and a deadline. It parses JSON internally and admits only
+  and runs only `limit --json` with bounded stdout and a deadline. It parses JSON internally and admits only
   finite `tariff_quota.available` / `tariff_quota.maximum` values (numeric strings or numbers) as recurring
-  `remaining` / `total`; all other fields are ignored. The keys are Central's real snake_case output
-  (verified against 2.10.0); a camelCase `tariffQuota` is rejected, not a fallback — fixtures invented that
-  shape once and hid that every real read failed, so test fixtures must mirror captured CLI output.
+  `remaining` / `total`; all other fields are ignored. The keys are the CLI's real snake_case output
+  (verified against Central 2.10.0 `quota --json` and Air 3.2.0 `limit --json`, which kept the
+  shape); a camelCase `tariffQuota` is rejected, not a fallback — fixtures invented that shape once and
+  hid that every real read failed, so test fixtures must mirror captured CLI output.
   Invalid JSON/shape/amount, timeout, oversized output, launch failure, or non-zero exit becomes a closed
   reason. There is no text-output fallback and no cache or
   polling here. Raw output plus account, plan, used, top-up, refill, and diagnostic data are discarded and
   never returned, logged, or persisted.
 
-  **A spawned login is not a started login.** `central login` drives its browser handoff from a terminal UI,
+  **A spawned login is not a started login.** `air login` drives its browser handoff from a terminal UI,
   so with no TTY it exits immediately and no sign-in happens — while the spawn itself succeeds. The launch
   therefore waits a grace period for an early exit and reports `launch-failed` on any non-zero one, so a
   caller can offer the command to run on the host instead of promising a browser that never opened. An
@@ -257,11 +371,11 @@ paste into the folder, and extensions
 
 ## Get right (jbcentral)
 
-- **Detect + invoke Central by absolute path (`resolveJbcentralBin`), never by bare command.** Pass the live
+- **Detect + invoke Central by verified absolute path (`resolveJbcentralBin`), never by bare command.** Pass the live
   `process.env.PATH` to lookup and retain the official `~/.local/bin` fallback, because a long-running
   host must see a just-installed executable without restart. **The fallback names the file each OS's
-  installer actually writes** — `central.exe` on Windows, `central` elsewhere (`install.ps1` installs
-  `$HOME\.local\bin\central.exe`) — while the PATH lookup keeps the bare name, since `Bun.which` tries the
+  installer actually writes** — `air.exe` on Windows, `air` elsewhere (`install.ps1` installs
+  `$HOME\.local\bin\air.exe`) — while the PATH lookup keeps the bare name, since `Bun.which` tries the
   Windows executable extensions itself and refuses extensionless files there. An extensionless fallback on
   Windows can never match a real install, which is precisely the case the fallback exists for: Central
   installed from the in-app guidance while the host is already running with a stale PATH. Its unit test
