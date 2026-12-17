@@ -23,6 +23,10 @@ ThinkRail hosts the in-process pi agent and exposes one web client through its C
 launchers. The architecture and module specs define each package's responsibilities and dependencies.
 The web chat renders streamed Markdown incrementally while preserving parity with a fresh full-text split.
 Dialog widths and text-field chrome use shared UI size presets.
+Clearing Find in Files invalidates the active request so late replies cannot revive it or discard a newer
+search. Git-backed search preserves leading U+FEFF characters in paths and content, treating a leading
+file BOM as encoding metadata only on the first line. Reverting a large deleted hunk reconstructs the
+line sequence without spreading it into function arguments.
 Workspace rows display the Git branch beneath a differing display name; the two-line row fits its density height without extra vertical padding.
 
 The Context tool shows the active chat's live context-window breakdown, its largest contributing
