@@ -418,6 +418,33 @@ test("Projects needs-input follows only the foreground chat placement", () => {
 	expect(record?.sessionId).toBe("s1");
 	expect(record?.workspaceId).toBe("w1");
 	expect(record?.projectId).toBe("p1");
+	const parked = {
+		...state,
+		workspaceSettlingSupported: true,
+		workspaceSettleAttentionSupported: true,
+		workspaces: {
+			p1: [
+				{
+					id: "w1",
+					projectId: "p1",
+					name: "w1",
+					branch: "w1",
+					baseBranch: "main",
+					worktreePath: "/w1",
+					settledOverride: "settled" as const,
+					settledQuestions: {
+						s1: { runId: null, interactionId: "tool:s1" },
+						s3: { runId: null, interactionId: "tool:s3" },
+					},
+				},
+			],
+		},
+	};
+	expect(selectForegroundNeedsInput(parked)).toBeNull();
+	expect(
+		selectForegroundNeedsInput({ ...parked, workspaceSettleAttentionSupported: false })?.sessionId,
+	).toBe("s1");
+	expect(selectForegroundNeedsInput({ ...parked, workspaces: {} })?.sessionId).toBe("s1");
 	expect(foreground({ g1: "file" })).toBeNull();
 	expect(foreground({})?.sessionId).toBe("s1");
 	expect(foreground({ g1: "missing" })?.sessionId).toBe("s1");

@@ -15,7 +15,8 @@ references:
 Manual Settle can park a workspace with already-observed unread results or paused questions. It
 receipts only the completions and questions present at the click; unseen work or active execution,
 compaction and input admission block settlement. Settled open questions stay quiet in collapsed
-project rollups but still prevent bulk removal. Mark as unread restores the active workspace.
+project rollups but still prevent bulk removal. The foreground rail marker also stays quiet when its
+question was confirmed at manual settlement. Mark as unread restores the active workspace.
 Composer sends remain cancellable while settlement hooks run, and queue edits preserve input identity,
 images and order without repeating transformations. Withdrawn review fixes restore their drafts.
 

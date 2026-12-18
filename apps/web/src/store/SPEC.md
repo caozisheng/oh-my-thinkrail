@@ -9,6 +9,9 @@ depends-on: [module-contracts]
 
 ## Responsibility
 
+Foreground Projects attention excludes a manually settled workspace whose questions were all confirmed
+at settlement; this shares the project rollup predicate and preserves legacy-host behavior.
+
 ThinkRail does not collect product telemetry, report errors to remote analytics services, or link website visits to installations. Local diagnostics remain local. Analytics preferences, consent prompts, remote surveys, installation identifiers and acquisition claims are removed.
 
 `externalAccessEnabled` projects the saved host sharing preference through welcome/settings snapshots;

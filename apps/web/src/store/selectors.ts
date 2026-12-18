@@ -743,9 +743,9 @@ export function selectWorkspaceNeedsAttention(
 	);
 }
 
-interface ForegroundNeedsInputState extends ChatAttentionState, SessionStateProjection {}
+interface ForegroundNeedsInputState extends ChatAttentionState, ProjectRollupState {}
 
-/** The sole needs-input record eligible to mark Projects: the currently displayed center chat. */
+/** The sole needs-input record eligible to mark Projects: the displayed, unparked center chat. */
 export function selectForegroundNeedsInput(
 	state: ForegroundNeedsInputState,
 ): SessionStateRecord | null {
@@ -754,7 +754,8 @@ export function selectForegroundNeedsInput(
 	const tab = selectAttentionCenterTab(state, workspaceId);
 	if (tab?.kind !== "chat" || !selectChatAttended(state, workspaceId, tab.sessionId)) return null;
 	const record = state.sessionStateByWorkspace[workspaceId]?.[tab.sessionId];
-	return record && record.state.needsInput !== null ? record : null;
+	if (!record || record.state.needsInput === null) return null;
+	return settledQuietWorkspaceIds(state, record.projectId)?.has(workspaceId) ? null : record;
 }
 
 export function selectWorkspaceNeedsInput(
