@@ -12,6 +12,13 @@ references:
 
 ## Functionality
 
+Manual Settle can park a workspace with already-observed unread results or paused questions. It
+receipts only the completions and questions present at the click; unseen work or active execution,
+compaction and input admission block settlement. Settled open questions stay quiet in collapsed
+project rollups but still prevent bulk removal. Mark as unread restores the active workspace.
+Composer sends remain cancellable while settlement hooks run, and queue edits preserve input identity,
+images and order without repeating transformations. Withdrawn review fixes restore their drafts.
+
 Open PR from the topbar or Plan offers default-off CI monitoring and automatic merging for non-draft
 GitHub PRs. A confirmed created/updated PR hands the request to shipping-a-pr in the existing workspace
 chat; compare and push-only outcomes cannot start it. Issue implementation opens a dialog with the
@@ -116,6 +123,12 @@ MCP user-list reads and mutation snapshots share the current connection key so s
 replace newer state or leave a successful write displaying an earlier read error.
 
 ## Boundaries and design
+
+Coordinated settle-past-attention semantics use additive protocol v164; all existing fork feature
+floors remain unchanged. The paired pi 1.10.0 SDK/core queue patches report consumption before async
+turn preparation; the SDK patch also preserves the fork's 1M default for omitted model windows.
+Staged delivery uses the existing host queue owner and optional lifecycle callbacks. Product
+telemetry and remote error reporting remain absent.
 
 Resources in custom layout presets use additive protocol v163, preserving all earlier fork feature
 floors. The shell owns tool placement and resource tabs; chat renderers consume the existing resource
