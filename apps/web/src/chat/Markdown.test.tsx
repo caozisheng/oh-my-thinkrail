@@ -22,6 +22,69 @@ function expectPrefixParity(text: string, step: number) {
 	expectParity(text);
 }
 
+test("session Markdown renders inline, display and fenced LaTeX without opening raw HTML", () => {
+	const html = expectParity(
+		"Inline $x^2$.\n\n$$\n\\frac{a}{b}\n$$\n\n```math\nE=mc^2\n```\n\n<img src=x onerror=bad()>",
+	);
+	expect(html.match(/class="katex"/g)).toHaveLength(3);
+	expect(html.match(/class="katex-display"/g)).toHaveLength(2);
+	expect(html.match(/<math /g)).toHaveLength(3);
+	expect(html).not.toContain("<img");
+});
+
+test("session math keeps literal code and readable invalid formulas", () => {
+	const html = expectParity(
+		"`$x$` and \\$cash\\$.\n\n```text\n$$not-math$$\n```\n\n$\\frac{a}$\n\nAfter.",
+	);
+	expect(html).toContain("$x$");
+	expect(html).toContain("$cash$");
+	expect(html).toContain("$$not-math$$");
+	expect(html).toContain('class="katex-error"');
+	expect(html).toContain("After.");
+});
+
+test("session LaTeX backslash delimiters render before Markdown consumes escapes", () => {
+	const html = expectParity(String.raw`Inline \(x^2 + \frac{a}{b}\).
+
+\[
+\begin{aligned}
+a&=1\\
+
+b&=2
+\end{aligned}
+\]
+
+After the formula.`);
+	expect(html.match(/class="katex"/g)).toHaveLength(2);
+	expect(html.match(/class="katex-display"/g)).toHaveLength(1);
+	expect(html).toContain('encoding="application/x-tex">x^2 + \\frac{a}{b}');
+	expect(html).toContain("After the formula.");
+});
+
+test("backslash math leaves code and double-escaped examples literal", () => {
+	const html = expectParity(
+		"Code: `\\(x\\)`.\n\n" +
+			String.raw`
+
+\\(escaped\\) and \\[escaped\\].
+
+~~~text
+\[x\]
+~~~`,
+	);
+	expect(html).not.toContain('class="katex"');
+	expect(html).toContain("\\(x\\)");
+	expect(html).toContain("\\[x\\]");
+	expect(html).toContain("\\(escaped\\)");
+});
+
+test("backslash display delimiters on a prose line leave following text outside math", () => {
+	const html = expectParity("\\[x^2\\] after the formula.\n\nNext.");
+	expect(html.match(/class="katex-display"/g)).toHaveLength(1);
+	expect(html).toContain("<p>after the formula.</p>");
+	expect(html).toContain("<p>Next.</p>");
+});
+
 test("generic Markdown links that would resolve against the app origin render as text", () => {
 	const html = renderToStaticMarkup(
 		<Markdown

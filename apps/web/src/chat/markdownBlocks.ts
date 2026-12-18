@@ -1,4 +1,37 @@
-import { Lexer, type Token } from "marked";
+import { Lexer, Marked, type Token } from "marked";
+import remarkMath from "remark-math";
+import remarkParse from "remark-parse";
+import { unified } from "unified";
+import { remarkLatexMath } from "./latexMath";
+
+const mathParser = unified().use(remarkParse).use(remarkMath).use(remarkLatexMath);
+const mathLexer = new Marked({
+	extensions: [
+		{
+			name: "math",
+			level: "block",
+			start: (source) => /^ {0,3}(?:\${2,}|\\\[)/m.exec(source)?.index,
+			tokenizer(source) {
+				const latex = /^ {0,3}\\\[/.test(source);
+				const open = latex
+					? /^ {0,3}(\\\[)/.exec(source)
+					: /^ {0,3}(\${2,})[^$\n]*(?:\n|$)/.exec(source);
+				if (!open?.[1]) return;
+				const close = (
+					latex
+						? /(?:^|[^\\])(?:\\\\)*\\\]/m
+						: new RegExp(`^ {0,3}\\${open[1][0]}{${open[1].length},}[\\t ]*(?:\\n|$)`, "m")
+				).exec(source.slice(open[0].length));
+				const limit = close ? open[0].length + close.index + close[0].length : source.length;
+				const node = mathParser.parse(source.slice(0, limit)).children[0];
+				const end = node?.position?.end.offset;
+				if (node?.type !== "math" || end === undefined) return;
+				const raw = source.slice(0, end);
+				return { type: "math", raw, closed: close !== null };
+			},
+		},
+	],
+});
 
 interface MarkdownBlock {
 	start: number;
@@ -21,7 +54,8 @@ const CONTAINER_PREFIX = /^[\t >]*(?:(?:[-+*]|\d{1,9}[.)])(?:[\t ]+|$))?/;
 const HTML_START = /^[\t >]*<(\?|!\[CDATA\[|!--|![A-Za-z])/;
 const HTML_ENDS: Readonly<Record<string, string>> = { "?": "?>", "![CDATA[": "]]>", "!--": "-->" };
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
-const CLOSING_FENCE = /^ {0,3}(`{3,}|~{3,})[\t ]*$/;
+const MATH_FENCE = /^ {0,3}(\${2,})[^$]*$|^ {0,3}(\\\[)/;
+const CLOSING_FENCE = /^ {0,3}(`{3,}|~{3,}|\${2,}|\\\])[\t ]*$/;
 const HTML_LINE = /^[\t >]*<[A-Za-z/!?]/m;
 const OPENING_TAG = /<([A-Za-z][\w:-]*)[\s>/]/;
 const VOID_TAGS = new Set([
@@ -84,6 +118,7 @@ function isFence(token: Token) {
 
 function closesFence(open: string, line: string) {
 	const close = CLOSING_FENCE.exec(line)?.[1];
+	if (open === "\\[") return close === "\\]";
 	return !!close && close[0] === open[0] && close.length >= open.length;
 }
 
@@ -102,13 +137,16 @@ function hasOpenNestedFence(token: Token) {
 		const content = line.replace(CONTAINER_PREFIX, "").trimStart();
 		if (open) {
 			if (closesFence(open, content)) open = undefined;
-		} else open = FENCE.exec(content)?.[1];
+		} else {
+			const math = MATH_FENCE.exec(content);
+			open = FENCE.exec(content)?.[1] ?? math?.[1] ?? math?.[2];
+		}
 	}
 	return open !== undefined;
 }
 
 function pendingHtmlEnd(pending: string | null, token: Token) {
-	if (token.type === "code") return pending;
+	if (token.type === "code" || token.type === "math") return pending;
 	let end = pending;
 	for (const line of token.raw.split("\n")) {
 		if (end) {
@@ -127,7 +165,8 @@ function endsBlock(token: Token) {
 	return (
 		(token.type === "heading" && ATX_HEADING.test(token.raw)) ||
 		token.type === "hr" ||
-		isClosedFence(token)
+		isClosedFence(token) ||
+		(token.type === "math" && token.closed === true)
 	);
 }
 
@@ -172,8 +211,13 @@ function nextState(state: SplitState, token: Token, joined: boolean, end: string
 		previous: token,
 		html: trackHtml(state.html, token),
 		afterInterruptedList: interrupts || (state.afterInterruptedList && token.raw.trim() === ""),
-		htmlLine: !blank && (state.htmlLine || (!isFence(token) && HTML_LINE.test(token.raw))),
-		openFence: state.openFence || (isFence(token) && !isClosedFence(token)),
+		htmlLine:
+			!blank &&
+			(state.htmlLine || (!isFence(token) && token.type !== "math" && HTML_LINE.test(token.raw))),
+		openFence:
+			state.openFence ||
+			(isFence(token) && !isClosedFence(token)) ||
+			(token.type === "math" && token.closed !== true),
 		nestedFence: hasOpenNestedFence(token) || (state.nestedFence && token.raw.trim() === ""),
 		htmlEnd: pendingHtmlEnd(state.htmlEnd, token),
 		tail: TRAILING_WHITESPACE_LINES.exec(end)?.[0] ?? "",
@@ -224,7 +268,7 @@ function toBlocks(text: string, from: number, tokens: readonly Token[]) {
 }
 
 function isFootnoteDefinition(token: Token) {
-	return token.type !== "code" && FOOTNOTE_DEFINITION.test(token.raw);
+	return token.type !== "code" && token.type !== "math" && FOOTNOTE_DEFINITION.test(token.raw);
 }
 
 function stableCount(blocks: readonly MarkdownBlock[]) {
@@ -235,7 +279,7 @@ function stableCount(blocks: readonly MarkdownBlock[]) {
 }
 
 function lex(source: string) {
-	const lexer = new Lexer({ gfm: true });
+	const lexer = new Lexer({ ...mathLexer.defaults, gfm: true });
 	const tokens = lexer.blockTokens(source, []);
 	const defines = Object.keys(lexer.tokens.links).length > 0 || tokens.some(isFootnoteDefinition);
 	return { tokens, defines };

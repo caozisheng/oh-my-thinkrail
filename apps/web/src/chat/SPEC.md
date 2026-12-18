@@ -10,6 +10,24 @@ tags: [chat]
 
 ## Responsibility
 
+Session Markdown supports `$…$`, `$$…$$`, `\(…\)`, `\[…\]` and fenced `math` through remark-math and KaTeX, with locally
+bundled CSS/fonts, accessible MathML, trusted commands disabled and readable errors. Ordinary code and
+escaped delimiters remain literal; chat still does not render raw HTML. Both Markdown and BlockMarkdown
+use the same defaults; a caller-supplied rehype pipeline owns its ordering (document HTML is sanitized
+before math generation). Display formulas scroll within their block. The incremental block lexer uses
+the actual remark-math grammar for display blocks, including nested containers and blank lines, so
+math source that resembles headings or lists cannot prematurely stabilize a block. Completed prose
+before and after formulas retains the existing incremental reuse. The math tokenizer bounds the parser
+input at the candidate closing fence, avoiding repeated full-suffix parses in math-heavy histories.
+Backslash delimiters are micromark constructs, recognized before CommonMark character escapes; they
+emit the existing math nodes rather than rewriting user text. Code spans/fences and doubled backslashes
+retain CommonMark precedence. Display math can span blank lines and nested containers. Unclosed
+display delimiters own their current block while streaming; unmatched inline delimiters stay literal.
+Text following a display closing delimiter continues as ordinary Markdown content, including when the
+formula spans blank lines; the syntax delegates that continuation to CommonMark's content construct.
+The explicit document plugin pipeline owns its syntax and retains dollar/fenced math; session-only
+backslash syntax is enabled by the shared renderer's default pipeline.
+
 The chat/agent conversation UI: **presentational React primitives** that render pi's **canonical
 message / content-block model**, a **tool-renderer registry** (the extension point), and `ChatView`
 (the app-integration layer). Hand-rolled — pi ships no web UI, and the official
@@ -126,7 +144,7 @@ blocks in order into rows; `ChatTurnView` dispatches on row kind:
   back through them; only the model's context is the summary-plus-kept-tail. Its `summary` opens on click
   (`data-testid="chat-compaction"`). Hydration/reopen starts directly from that same durable form. Both forms
   share the **"Context compacted"** title; only facts unavailable after reload disappear.
-- `markdown` — a non-empty assistant text block (react-markdown + remark-gfm + code highlighting). Safe
+- `markdown` — a non-empty assistant text block (react-markdown + GFM, LaTeX and code highlighting). Safe
   worktree-relative links in assistant prose open the target in ThinkRail through `ChatTurnView`'s existing
   workspace-file callback. A positive `:line` suffix on a file-shaped destination, such as
   `src/example.py:10` or `README.md:10`, opens the same preview and reveals the one-based line in source view.
@@ -2562,7 +2580,7 @@ Unknown custom messages retain their existing behavior.
 
 - **Public surface:** the registry API (`toolRegistry`, plus `ToolRendererBoundary` for any other render site of a registered renderer), the shared workspace-file target canonicalizer
   (`fileTargets`), and the renderers (incl. the presentational
-  `Markdown` — GFM + code highlighting, no store/transport; the rendering is fixed but the **prose skin** is the
+  `Markdown` — GFM + LaTeX + code highlighting, no store/transport; the rendering is fixed but the **prose skin** is the
   caller's via an optional `className` — chat uses the compact bubble skin (`tr-prose-chat`),
   [[module-resource-renderers]]' document preview the document skin (`tr-prose-doc`) — the shell injects this
   component as the renderers' `ResourceHost.markdown`, so chat never imports the package. A skin names exactly one generated
@@ -2623,9 +2641,11 @@ Unknown custom messages retain their existing behavior.
   pass still answers — with a list to render, not a verdict), and dropped by the next `model.list` install
   from *any* consumer. `model.list` answers from *before* the
   detached refresh it triggers, so it is never a basis for concluding a model is gone);
-  `react-markdown` / `remark-gfm` / code highlighting (via `lib/highlightCode`; a streaming fence
+  `react-markdown` / `remark-gfm` / `remark-math` / `rehype-katex` / `katex` and code highlighting (via `lib/highlightCode`; a streaming fence
   shows its last highlight plus the newer text as plain until the worker catches up); `marked` (block lexer
-  for `markdownBlocks` splitting only, never for rendering); `@thinkrail/ext-visualize/web`
+  for `markdownBlocks` splitting only, never for rendering), with `unified` / `remark-parse` / `remark-math`
+  providing display-math token boundaries and `micromark-core-commonmark` parsing content after a
+  backslash display delimiter (micromark and mdast types remain type-only); `@thinkrail/ext-visualize/web`
   (`Markdown` consumes `MermaidView`; `mermaid` stays lazy inside the extension);
   `@thinkrail/extension-api/web`; `react-virtuoso`; `@remixicon/react`; `@thinkrail/ui/*`;
   `components/useNow`; `lib`.

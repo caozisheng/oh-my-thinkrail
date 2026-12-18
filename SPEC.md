@@ -22,6 +22,16 @@ and verifies that the checked head was merged before reporting completion.
 ThinkRail hosts the in-process pi agent and exposes one web client through its CLI and desktop
 launchers. The architecture and module specs define each package's responsibilities and dependencies.
 The web chat renders streamed Markdown incrementally while preserving parity with a fresh full-text split.
+Markdown file previews and rendered document diffs support inline, display and fenced LaTeX through
+locally bundled KaTeX. Formula errors retain readable source, ordinary code stays literal, and display
+formulas keep source-line anchors and remain whole when review cards divide the document. HTML is
+sanitized before formula generation. Session messages also render inline, display and fenced LaTeX
+with local assets; their incremental lexer keeps display formulas intact across streaming updates,
+including LaTeX `\(…\)` inline and `\[…\]` display syntax recognized before Markdown escaping,
+including blank lines and nested containers. Chat raw HTML remains disabled. Notebook Markdown inherits
+the shared renderer's math defaults while retaining its own image/link and raw-HTML policy.
+Review split protection reads code, table and math ranges from the rendering grammar, including
+formulas nested in lists and blockquotes.
 Dialog widths and text-field chrome use shared UI size presets.
 Clearing Find in Files invalidates the active request so late replies cannot revive it or discard a newer
 search. Git-backed search preserves leading U+FEFF characters in paths and content, treating a leading

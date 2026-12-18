@@ -53,6 +53,28 @@ function streamRandomDeltas(input: string, seed: number) {
 }
 
 describe("splitMarkdown", () => {
+	test("a math-heavy reply splits without repeatedly parsing later formulas", {
+		timeout: 2_000,
+	}, () => {
+		for (const formula of ["$$\nx=1\n$$", "\\[\nx=1\n\\]"]) {
+			const text = `${formula}\n\nParagraph.\n\n`.repeat(400);
+			expect(splitMarkdown(text).blocks.length).toBeGreaterThan(400);
+		}
+	});
+	test("a display formula stays together and later prose still splits", () => {
+		const formula = "$$\nx=1\n\n# math content\n\ny=2\n$$";
+		const split = splitMarkdown(`Before.\n\n${formula}\n\nAfter.\n\nMore.\n\nEnd.`);
+		expect(split.blocks.some((block) => block.raw.includes(formula))).toBe(true);
+		expect(split.whole).toBe(false);
+		expect(split.blocks.length).toBeGreaterThan(3);
+	});
+
+	test("HTML and reference-like formula source does not capture later prose", () => {
+		const formula = "$$\n<!--\n\n[^n]: not a Markdown definition\n$$";
+		const split = splitMarkdown(`${formula}\n\nAfter.\n\nMore.\n\nEnd.`);
+		expect(split.whole).toBe(false);
+		expect(split.blocks.length).toBeGreaterThan(3);
+	});
 	for (const [name, fixture] of Object.entries(MARKDOWN_EDGE_FIXTURES)) {
 		test(`incremental split equals fresh split: ${name}`, () => {
 			streamCharByChar(fixture);

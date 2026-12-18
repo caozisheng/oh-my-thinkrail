@@ -1,19 +1,24 @@
+import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import remarkParse from "remark-parse";
+import { unified } from "unified";
+
 export interface SourceLineRange {
 	startLine: number;
 	endLine: number;
 }
 
-interface HastNode {
+interface SourceNode {
 	type: string;
 	tagName?: string;
 	properties?: Record<string, unknown>;
-	position?: { start: { line: number }; end: { line: number } };
-	children?: HastNode[];
+	position?: { start: { line: number }; end: { line: number } } | undefined;
+	children?: SourceNode[];
 }
 
-export function sourceLineRehype(options?: { offset?: number }): (tree: HastNode) => void {
+export function sourceLineRehype(options?: { offset?: number }): (tree: SourceNode) => void {
 	const offset = options?.offset ?? 0;
-	const visit = (node: HastNode): void => {
+	const visit = (node: SourceNode): void => {
 		if (node.type === "element" && node.position && node.properties) {
 			node.properties["data-md-line-start"] = node.position.start.line + offset;
 			node.properties["data-md-line-end"] = node.position.end.line + offset;
@@ -117,35 +122,18 @@ export interface LineSpan {
 	end: number;
 }
 
-const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})(.*)$/;
-const TABLE_DELIMITER = /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
+const documentParser = unified().use(remarkParse).use(remarkGfm).use(remarkMath);
 
 export function indivisibleSpans(stripped: string): LineSpan[] {
-	const lines = stripped.split("\n");
 	const spans: LineSpan[] = [];
-	let i = 0;
-	while (i < lines.length) {
-		const line = lines[i] ?? "";
-		const fence = FENCE_OPEN.exec(line);
-		if (fence?.[1] && !(fence[1][0] === "`" && fence[2]?.includes("`"))) {
-			const marker = fence[1];
-			const close = new RegExp(`^ {0,3}\\${marker[0]}{${marker.length},}[ \t]*$`);
-			let end = i + 1;
-			while (end < lines.length && !close.test(lines[end] ?? "")) end++;
-			spans.push({ start: i + 1, end: Math.min(end + 1, lines.length) });
-			i = end + 1;
-			continue;
+	const visit = (node: SourceNode): void => {
+		if (["code", "table", "math"].includes(node.type) && node.position) {
+			spans.push({ start: node.position.start.line, end: node.position.end.line });
+			return;
 		}
-		const next = lines[i + 1];
-		if (line.includes("|") && next?.includes("|") && TABLE_DELIMITER.test(next)) {
-			let end = i + 2;
-			while (end < lines.length && (lines[end] ?? "").trim() !== "") end++;
-			spans.push({ start: i + 1, end });
-			i = end;
-			continue;
-		}
-		i++;
-	}
+		for (const child of node.children ?? []) visit(child);
+	};
+	visit(documentParser.parse(stripped));
 	return spans;
 }
 

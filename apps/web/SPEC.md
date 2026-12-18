@@ -10,6 +10,11 @@ tags: [ui]
 
 ## Responsibility
 
+The shared session Markdown renderer includes inline, display and fenced LaTeX with local KaTeX assets.
+Session inline/display delimiters include both dollar and LaTeX backslash forms (`\(…\)`, `\[…\]`).
+Streaming block boundaries preserve formulas while keeping completed prose reusable; raw HTML remains
+disabled in session messages. Document hosts retain their explicit sanitizer-before-math pipelines.
+
 ThinkRail does not collect product telemetry, report errors to remote analytics services, or link website visits to installations. Local diagnostics remain local. Analytics preferences, consent prompts, remote surveys, installation identifiers and acquisition claims are removed.
 
 The mobile-first React UI. Ships as static assets and dials an engine host over the wire. Renders `pi`'s

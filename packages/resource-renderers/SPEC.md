@@ -283,7 +283,8 @@ keeps it.
 - **Allowed deps:** `@thinkrail/contracts` (types), `@thinkrail/locales` (the `MessageKey` type and
   `./react` for its UI strings — `useT`, `<T>`, `localeOf`), `@thinkrail/ui` primitives (`./local-keys` for the review surfaces' rebindable keys), React, and the renderer
   engines (`monaco-editor`, `@pierre/diffs`, `@pierre/highlights`, `pdfjs-dist`,
-  `react-markdown`, `rehype-raw`, `rehype-sanitize`, `diff`, `jsondiffpatch`, `react-virtuoso`,
+  `react-markdown`, `unified`, `remark-parse`, `remark-gfm`, `remark-math`, `rehype-katex`, `katex`,
+  `rehype-raw`, `rehype-sanitize`, `diff`, `jsondiffpatch`, `react-virtuoso`,
   `node-htmldiff`).
 - **Forbidden:** the web app (store, transport, panels, chat, shell, lib, themes), extensions, the server, and
   pi packages. `scripts/check-module-boundaries.ts` enforces it; only `apps/web` consumes the package today.
@@ -835,6 +836,18 @@ content's own height.
   the preview frame is at least `MARKDOWN_OUTLINE_NARROW_WIDTH` (720px) wide. `markdownOutlineSide`
   places it left or right, in DOM order matching the visual order. A `compact` frame drops it with the
   rest of the chrome. Rendered diffs and source view have no outline.
+- **Document Markdown supports LaTeX.** Inline `$…$`, display `$$…$$` and fenced `math` render through
+  `remark-math` and KaTeX in file previews and rendered document diffs. Ordinary code and escaped
+  dollars stay literal; malformed formulas retain their source and a readable error without stopping
+  the document. KaTeX runs after HTML sanitization with trusted commands disabled, emitting visual HTML
+  and accessible MathML. Its stylesheet and fonts ship locally with the document module. The sanitizer
+  admits math marker classes on code, not arbitrary styles or MathML supplied by a document. Display
+  formulas retain their positioned outer `pre` for source-line review and navigation, scroll horizontally
+  within that block, and remain indivisible when a review card splits a document. Split protection reads
+  code, table and math ranges from the same CommonMark/GFM/math parser grammar as rendering, including
+  formulas nested in quotes or lists, rather than maintaining a separate delimiter scanner. The web host's
+  shared Markdown also enables math in session messages and notebook cells; notebook image/link and
+  raw-HTML policies retain their existing contract.
 - **Document markdown renders sanitized raw HTML; chat markdown does not.** READMEs place logos and
   banners with `<p align="center"><img src width>`, float images with `<img align="right">`, fold
   sections in `<details>`, and ship theme-aware logos as `<picture><source media srcset>`; shown as
