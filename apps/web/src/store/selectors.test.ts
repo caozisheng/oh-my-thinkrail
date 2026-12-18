@@ -61,6 +61,7 @@ import {
 	selectProjectIsRunning,
 	selectProjectNeedsAttention,
 	selectProjectNeedsInput,
+	selectPromptMayQueue,
 	selectRailPlanSessionId,
 	selectReadyCompletionAck,
 	selectResourcesCardEdge,
@@ -417,6 +418,33 @@ test("Projects needs-input follows only the foreground chat placement", () => {
 	expect(record?.sessionId).toBe("s1");
 	expect(record?.workspaceId).toBe("w1");
 	expect(record?.projectId).toBe("p1");
+	const parked = {
+		...state,
+		workspaceSettlingSupported: true,
+		workspaceSettleAttentionSupported: true,
+		workspaces: {
+			p1: [
+				{
+					id: "w1",
+					projectId: "p1",
+					name: "w1",
+					branch: "w1",
+					baseBranch: "main",
+					worktreePath: "/w1",
+					settledOverride: "settled" as const,
+					settledQuestions: {
+						s1: { runId: null, interactionId: "tool:s1" },
+						s3: { runId: null, interactionId: "tool:s3" },
+					},
+				},
+			],
+		},
+	};
+	expect(selectForegroundNeedsInput(parked)).toBeNull();
+	expect(
+		selectForegroundNeedsInput({ ...parked, workspaceSettleAttentionSupported: false })?.sessionId,
+	).toBe("s1");
+	expect(selectForegroundNeedsInput({ ...parked, workspaces: {} })?.sessionId).toBe("s1");
 	expect(foreground({ g1: "file" })).toBeNull();
 	expect(foreground({})?.sessionId).toBe("s1");
 	expect(foreground({ g1: "missing" })?.sessionId).toBe("s1");
@@ -1622,16 +1650,28 @@ describe("the Artifacts view", () => {
 	});
 });
 
+const idleSessionState = {
+	execution: "idle",
+	runId: null,
+	needsInput: null,
+	completion: null,
+	completionUnread: false,
+	queuedCount: 0,
+	backgroundWork: false,
+} as const;
+
+test("only an uncontested idle prompt can append before the user echo", () => {
+	const mayQueue = (runtime: Partial<typeof EMPTY_RUNTIME>) =>
+		selectPromptMayQueue({ sessions: { s1: { ...EMPTY_RUNTIME, ...runtime } } }, "s1");
+	expect(mayQueue({})).toBe(false);
+	expect(mayQueue({ isStreaming: true })).toBe(true);
+	expect(mayQueue({ queue: { steering: ["first"], followUp: [] } })).toBe(true);
+	expect(mayQueue({ queue: { steering: [], followUp: ["first"] } })).toBe(true);
+	expect(mayQueue({ hostState: { ...idleSessionState, settleBusy: true } })).toBe(true);
+});
+
 test("a manual compaction waits for the agent and for a compaction already running", () => {
-	const idle = {
-		execution: "idle",
-		runId: null,
-		needsInput: null,
-		completion: null,
-		completionUnread: false,
-		queuedCount: 0,
-		backgroundWork: false,
-	} as const;
+	const idle = idleSessionState;
 	const state = (runtime: Partial<typeof EMPTY_RUNTIME>) => ({
 		sessions: { s1: { ...EMPTY_RUNTIME, ...runtime } },
 	});

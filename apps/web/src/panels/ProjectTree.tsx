@@ -94,6 +94,7 @@ import {
 	selectWorkspaceIsRunning,
 	selectWorkspacePartition,
 	selectWorkspaceReadAction,
+	selectWorkspaceSettleBlocked,
 	settledReasonLabel,
 	settledReasonTitle,
 	supportsWorkspaceReadState,
@@ -200,6 +201,8 @@ export function ProjectTree({
 	const supportsCreate = useAppStore(selectSupportsOnboarding);
 	const supportsSettling = useAppStore((s) => s.workspaceSettlingSupported);
 	const foregroundNeedsInput = useAppStore(selectForegroundNeedsInput);
+	const supportsSettleAttention = useAppStore((s) => s.workspaceSettleAttentionSupported);
+	const sessionStateSnapshotInstalled = useAppStore((s) => s.sessionStateSnapshotInstalled);
 	const sessionStateByWorkspace = useAppStore((s) => s.sessionStateByWorkspace);
 	const settleIdleDays = useAppStore((s) => s.settleIdleDays);
 	const settledRemovalDays = useAppStore((s) => s.settledRemovalDays);
@@ -265,6 +268,7 @@ export function ProjectTree({
 	const partitionState = {
 		workspaces,
 		workspaceSettlingSupported: supportsSettling,
+		workspaceSettleAttentionSupported: supportsSettleAttention,
 		sessionStateByWorkspace,
 		activeWorkspaceId,
 		activeWorkspaceLiveLatch,
@@ -293,7 +297,7 @@ export function ProjectTree({
 	}, [autoSettledKey]);
 
 	const removalCandidates = selectSettledRemovalCandidates(
-		{ ...partitionState, settledRemovalDays, protocolVersion },
+		{ ...partitionState, settledRemovalDays, protocolVersion, sessionStateSnapshotInstalled },
 		now,
 	);
 
@@ -326,7 +330,13 @@ export function ProjectTree({
 	const pendingListLoadsRef = useRef(new Set<string>());
 	useEffect(() => {
 		for (const project of projects) {
-			if (!expandedProjectIds[project.id] || workspaces[project.id]) continue;
+			if (workspaces[project.id]) continue;
+			const needsRollupCheck =
+				supportsSettling &&
+				supportsSettleAttention &&
+				(selectProjectNeedsAttention({ sessionStateByWorkspace }, project.id) ||
+					selectProjectIsRunning({ sessionStateByWorkspace }, project.id));
+			if (!expandedProjectIds[project.id] && !needsRollupCheck) continue;
 			if (listFailures[project.id] !== undefined) continue;
 			if (pendingListLoadsRef.current.has(project.id)) continue;
 			pendingListLoadsRef.current.add(project.id);
@@ -334,7 +344,16 @@ export function ProjectTree({
 				.catch(() => {})
 				.finally(() => pendingListLoadsRef.current.delete(project.id));
 		}
-	}, [projects, expandedProjectIds, workspaces, listFailures, loadWorkspaces]);
+	}, [
+		projects,
+		expandedProjectIds,
+		workspaces,
+		supportsSettling,
+		supportsSettleAttention,
+		sessionStateByWorkspace,
+		listFailures,
+		loadWorkspaces,
+	]);
 
 	const selectProject = async (projectId: string) => {
 		useAppStore.getState().selectProject(projectId, { reveal: true });
@@ -453,7 +472,7 @@ export function ProjectTree({
 					isSelected={selectedProjectId === project.id}
 					isExpanded={isExpanded}
 					needsAttention={!isExpanded && foregroundNeedsInput?.projectId === project.id}
-					isRunning={!isExpanded && selectProjectIsRunning(stateProjection, project.id)}
+					isRunning={!isExpanded && selectProjectIsRunning(partitionState, project.id)}
 					workspaceCount={(list ?? []).filter((w) => !isDefaultWorkspace(w)).length}
 					onToggle={() => toggleExpand(project.id)}
 					onSelect={() => void selectProject(project.id)}
@@ -507,8 +526,10 @@ export function ProjectTree({
 									settled={settled}
 									now={now}
 									isActive={activeWorkspaceId === ws.id}
-									needsAttention={foregroundNeedsInput?.workspaceId === ws.id}
-									isRunning={selectWorkspaceIsRunning(stateProjection, ws.id)}
+									needsAttention={settled === null && foregroundNeedsInput?.workspaceId === ws.id}
+									isRunning={settled === null && selectWorkspaceIsRunning(stateProjection, ws.id)}
+									settleBlocked={selectWorkspaceSettleBlocked(partitionState, ws.id)}
+									settleAttentionSupported={supportsSettleAttention}
 									canRename={canRenameWorkspace(protocolVersion, ws)}
 									canSettle={canSettleWorkspace(protocolVersion, ws)}
 									readAction={
@@ -569,11 +590,9 @@ export function ProjectTree({
 				collapsed={projectsCollapsed}
 				count={projects.length}
 				needsAttention={projects.some((project) =>
-					selectProjectNeedsAttention({ sessionStateByWorkspace }, project.id),
+					selectProjectNeedsAttention(partitionState, project.id),
 				)}
-				isRunning={projects.some((project) =>
-					selectProjectIsRunning({ sessionStateByWorkspace }, project.id),
-				)}
+				isRunning={projects.some((project) => selectProjectIsRunning(partitionState, project.id))}
 				onToggle={() => useAppStore.getState().togglePanelSection("projects")}
 				testId="projects-section"
 			>
@@ -1445,6 +1464,8 @@ function WorkspaceRow({
 	isActive,
 	needsAttention,
 	isRunning,
+	settleBlocked,
+	settleAttentionSupported,
 	canRename,
 	canSettle,
 	readAction,
@@ -1466,6 +1487,8 @@ function WorkspaceRow({
 	isActive: boolean;
 	needsAttention: boolean;
 	isRunning: boolean;
+	settleBlocked: boolean;
+	settleAttentionSupported: boolean;
 	canRename: boolean;
 	canSettle: boolean;
 	readAction: WorkspaceReadAction | null;
@@ -1491,7 +1514,6 @@ function WorkspaceRow({
 	const isDefault = isDefaultWorkspace(workspace);
 	const isExternal = isExternalWorkspace(workspace);
 	const isSettled = settled !== null;
-	const settleBlocked = isRunning || needsAttention;
 	const Icon = isActive
 		? isDefault
 			? RiHome2Fill
@@ -1597,7 +1619,13 @@ function WorkspaceRow({
 			icon={Check}
 			label={t("panels.projectTree.settleLabel", { name: displayName })}
 			tooltip={
-				settleBlocked ? t("panels.projectTree.settleBlocked") : t("panels.projectTree.settle")
+				settleBlocked
+					? t(
+							settleAttentionSupported
+								? "panels.projectTree.settleBlocked"
+								: "panels.projectTree.settleBlockedLegacy",
+						)
+					: t("panels.projectTree.settle")
 			}
 			wrapTrigger
 			variant="ghost"

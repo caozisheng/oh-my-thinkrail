@@ -21,6 +21,7 @@ import { getWorkspace } from "../workspaces";
 import { enqueueTodoMutation, settleChangeArtifacts, unattributedChanges } from "./artifacts";
 import { dropItemBaseline, readBaselines, removeSessionBaselines } from "./baselines";
 import {
+	AUTO_CYCLES_TERMINAL,
 	clearAutoCycles,
 	clearReviewPending,
 	commitReviewTransition,
@@ -32,6 +33,7 @@ import {
 	readReviewRecords,
 	removeSessionReviews,
 	restoreReviewRecord,
+	setAutoCycles,
 	type TodoReviewRecord,
 } from "./reviews";
 
@@ -451,8 +453,9 @@ export function recordAgentChangesRequested(params: {
 	id: string;
 	note?: string;
 	autoCycles: number;
-}): { item: StoredItem } {
+}): { item: StoredItem; terminateRound: () => void } {
 	const { root, item } = reviewableItem(params);
+	const requestId = randomUUID();
 	commitReviewTransition(root, params.sessionId, params.id, {
 		record: {
 			state: "changes_requested",
@@ -461,9 +464,14 @@ export function recordAgentChangesRequested(params: {
 			at: new Date().toISOString(),
 		},
 		autoCycles: params.autoCycles,
+		autoCycleRequest: requestId,
 		clearPending: true,
 	});
-	return { item };
+	return {
+		item,
+		terminateRound: () =>
+			setAutoCycles(root, params.sessionId, params.id, AUTO_CYCLES_TERMINAL, requestId),
+	};
 }
 
 export function todoReviewRecord(params: {

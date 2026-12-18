@@ -441,8 +441,11 @@ user-attached worktrees as external; this recovery seam is not a general adoptio
   index refreshes too, which is why the sha, not the event, is the signal), with `seedWorkspaceHead(id)`
   observing HEAD **whenever a worktree watcher starts**: the first observation in a host lifetime seeds,
   while watcher recreation compares against the retained baseline and counts work performed while the
-  watcher was absent. `settleWorkspace(id)` / `unsettleWorkspace(id)` — set `"settled"` / `"active"` with `settledAt`,
-  **throw on `kind: "default"`** (the project folder is never shelved); `setWorkspaceReview(id, review |
+  watcher was absent. `settleWorkspace(id, questions?)` / `unsettleWorkspace(id)` — set `"settled"` / `"active"` with `settledAt`,
+  retaining `settledQuestions` only for the lifetime of that specific manual settlement,
+  **throw on `kind: "default"`** (the project folder is never shelved); `clearWorkspaceSettledOverride(id)` —
+  drops only a `"settled"` override with its `settledAt`, leaving `lastActiveAt` and `"active"` pins untouched
+  (no-op for unknown ids); `setWorkspaceReview(id, review |
   null, branch)` — persists the snapshot and emits `updated` only when it actually changed, so the periodic
   provider refresh is silent while nothing moves, and **only while the record is still on the branch the
   lookup was made for** — a provider answer is a fact about a branch, and an external worktree can be
@@ -579,7 +582,7 @@ user-attached worktrees as external; this recovery seam is not a general adoptio
   `completeInitialTerminalReservation`, `ensureWorkspaceScratchDir`, `ensureGroupWorkspace`, `setWorkspacePublisher`,
   `WorkspaceLifecycleEvent`, `setWorkspaceDiffBase`, `setWorkspaceSkillOverride`,
   `setWorkspaceSubagentsOverride`, `setWorkspaceSubagentMaxConcurrent`, `recordWorkspaceActivity`, `backfillWorkspaceActivity`,
-  `republishWorkspace`, `recordWorkspaceHead`, `seedWorkspaceHead`, `settleWorkspace`, `unsettleWorkspace`, `setWorkspaceReview`,
+  `republishWorkspace`, `recordWorkspaceHead`, `seedWorkspaceHead`, `settleWorkspace`, `unsettleWorkspace`, `clearWorkspaceSettledOverride`, `setWorkspaceReview`,
   `observedWorkspaceActivity`, `managedWorktreeRoots`, `setWorktreeDirectoryResolver`,
   `chatsRoot`, `isUnderChatsRoot`, `isChatsContainer`, `isChatWorkspace`,
   `isChatsContainerId`, `isChatWorkspaceId`, `resetChatIdCache`, `ensureChatsContainer`,

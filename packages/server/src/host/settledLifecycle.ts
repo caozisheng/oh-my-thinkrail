@@ -1,7 +1,7 @@
 import { statSync } from "node:fs";
 import { join } from "node:path";
 import type { SessionStateRecord, Workspace, WorkspaceRemovalCheck } from "@thinkrail/contracts";
-import { isRepositoryWorkspace } from "@thinkrail/contracts";
+import { isRepositoryWorkspace, isSessionActivelyWorking } from "@thinkrail/contracts";
 import { listSessions } from "../agent";
 import { type BranchReviewOutcome, findBranchReviewOutcome } from "../branch-review";
 import { logger } from "../log";
@@ -39,7 +39,7 @@ type ReviewRefreshQueue = {
 const settledReviewRefreshes = new Map<string, ReviewRefreshQueue>();
 
 export function stampSessionActivity(record: SessionStateRecord): void {
-	if (record.state.execution !== "running") return;
+	if (!isSessionActivelyWorking(record.state)) return;
 	recordWorkspaceActivity(record.workspaceId);
 }
 
