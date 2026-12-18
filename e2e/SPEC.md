@@ -22,6 +22,14 @@ explicit, authenticated, on-demand runs.
 
 ## Execution model
 
+Markdown math coverage opens a disposable document containing inline, display and fenced LaTeX, literal
+code and malformed math. It verifies accessible formula output, locally loaded KaTeX fonts, contained
+horizontal overflow and the source-view toggle without a provider call.
+The session case seeds a persisted assistant reply, checks the same formula grammar before opening any
+document, verifies local fonts and formula overflow, and reloads the conversation to cover hydration.
+It includes LaTeX backslash inline/display delimiters, aligned rows and a blank line inside the display
+formula, so Markdown escaping and block boundaries are exercised without a provider call.
+
 Connection-sharing coverage decodes each displayed LAN and Tailscale QR SVG through an independent
 decoder and checks the exact host-reported URL. It also checks keyboard dismissal and focus return,
 phone-width popover placement, removal on discovery failure, and absence while sharing is off.

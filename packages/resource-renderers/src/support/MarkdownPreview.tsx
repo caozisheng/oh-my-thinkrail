@@ -1,3 +1,4 @@
+import "katex/dist/katex.min.css";
 import {
 	type ReactNode,
 	type RefCallback,
@@ -8,6 +9,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import remarkMath from "remark-math";
 import {
 	type ResourceHost,
 	type ResourceMarkdown,
@@ -59,8 +61,11 @@ const DOCUMENT_PROSE = [
 	"[&_td]:border [&_td]:border-border-default [&_td]:px-8 [&_td]:py-4 [&_td]:align-top",
 	"[&_tbody_tr:nth-child(2n)]:bg-sunken",
 	"[&_pre]:my-12",
+	"[&_pre:has(>.katex-display)]:overflow-x-auto [&_pre:has(>.katex-display)]:whitespace-normal",
 	"[&_img]:my-12 [&_img]:max-w-full [&_img]:rounded-sm",
 ].join(" ");
+
+const DOCUMENT_REMARK_PLUGINS = [remarkMath, remarkGithubAlerts, remarkHeadingIds];
 
 export function MarkdownDocument({
 	content,
@@ -86,7 +91,7 @@ export function MarkdownDocument({
 		<Markdown
 			text={stripped}
 			className={DOCUMENT_PROSE}
-			remarkPlugins={[remarkGithubAlerts, remarkHeadingIds]}
+			remarkPlugins={DOCUMENT_REMARK_PLUGINS}
 			rehypePlugins={documentRehypePlugins(
 				stampLines ? frontmatterOffset(content, stripped) : undefined,
 			)}
@@ -246,7 +251,7 @@ export default function MarkdownPreview({
 	const rawOffset = frontmatterOffset(text, stripped);
 	const mdProps = (stampOffset: number) => ({
 		className: DOCUMENT_PROSE,
-		remarkPlugins: [remarkGithubAlerts, remarkHeadingIds],
+		remarkPlugins: DOCUMENT_REMARK_PLUGINS,
 		rehypePlugins: documentRehypePlugins(stampOffset),
 		components: { ...alertComponents, ...components },
 	});

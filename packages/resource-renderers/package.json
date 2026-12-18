@@ -19,6 +19,7 @@
 		"@thinkrail/ui": "workspace:*",
 		"diff": "catalog:",
 		"jsondiffpatch": "0.7.6",
+		"katex": "catalog:",
 		"monaco-editor": "0.57.0",
 		"node-htmldiff": "0.9.4",
 		"pdfjs-dist": "6.4.299",
@@ -26,14 +27,19 @@
 		"react-dom": "catalog:",
 		"react-markdown": "catalog:",
 		"react-virtuoso": "catalog:",
+		"rehype-katex": "catalog:",
 		"rehype-raw": "7.0.0",
-		"rehype-sanitize": "6.0.0"
+		"rehype-sanitize": "6.0.0",
+		"remark-gfm": "catalog:",
+		"remark-math": "catalog:",
+		"remark-parse": "catalog:",
+		"unified": "catalog:"
 	},
 	"devDependencies": {
 		"@types/bun": "catalog:",
+		"@types/hast": "3.0.4",
 		"@types/react": "catalog:",
 		"@types/react-dom": "catalog:",
-		"remark-gfm": "catalog:",
 		"typescript": "catalog:"
 	}
 }

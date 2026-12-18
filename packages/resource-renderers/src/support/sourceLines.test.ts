@@ -81,6 +81,27 @@ test("frontmatterOffset reports the lines stripFrontmatter removed", () => {
 	expect(frontmatterOffset("# Doc\nbody", "# Doc\nbody")).toBe(0);
 });
 
+test("display math stays whole when a review card is inserted inside it", () => {
+	const doc = "before\n\n$$\na+b\n\nc+d\n$$\n\nafter";
+	expect(indivisibleSpans(doc)).toEqual([{ start: 3, end: 7 }]);
+	expect(snapSplitLine(indivisibleSpans(doc), 5)).toBe(7);
+});
+
+test("math fences close only on a matching or longer run of dollars", () => {
+	expect(indivisibleSpans("$$$\na\n$$\nb\n$$$$")).toEqual([{ start: 1, end: 5 }]);
+	expect(indivisibleSpans("  $$\na\n\nb")).toEqual([{ start: 1, end: 4 }]);
+	expect(indivisibleSpans("$$\na\n$$\t\nafter")).toEqual([{ start: 1, end: 3 }]);
+	expect(indivisibleSpans("$$x$$\n\ntext")).toEqual([]);
+	expect(indivisibleSpans("```text\n$$\n```\n\nend")).toEqual([{ start: 1, end: 3 }]);
+});
+
+test("math inside quotes and lists stays whole across review insertions", () => {
+	for (const doc of ["> $$\n> x^2\n> $$\n\nAfter", "- $$\n  x^2\n  $$\n\nAfter"]) {
+		expect(indivisibleSpans(doc)).toEqual([{ start: 1, end: 3 }]);
+		expect(snapSplitLine(indivisibleSpans(doc), 2)).toBe(3);
+	}
+});
+
 test("sourceBlockAt picks the outermost block that starts closest at or before the line", () => {
 	const block = (id: string, start: number) => ({ id, dataset: { mdLineStart: String(start) } });
 	const blocks = [

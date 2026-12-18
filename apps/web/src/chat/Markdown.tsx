@@ -1,16 +1,20 @@
+import "katex/dist/katex.min.css";
 import { MermaidView } from "@thinkrail/ext-visualize/web";
 import { cn } from "@thinkrail/ui/utils";
 import { type ComponentProps, memo, type ReactNode, useEffect, useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
+import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
 import { useHighlightedCode } from "@/lib/highlightCode";
 import { CONTENT_WIDTH_BREAKOUT } from "./contentWidth";
 import { hasUriScheme } from "./fileTargets";
 import { HighlightedHtml } from "./HighlightedHtml";
+import { remarkLatexMath } from "./latexMath";
 import { createMarkdownSplitter } from "./markdownBlocks";
 
 const CHAT_PROSE =
-	"tr-prose-chat max-w-none break-words [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_a]:text-primary [&_a]:underline [&_li]:my-2 [&_ol]:my-8 [&_ol]:list-decimal [&_ol]:pl-16 [&_p]:my-8 [&_table]:border-collapse [&_td]:border [&_td]:border-border-muted [&_td]:px-8 [&_td]:py-4 [&_th]:border [&_th]:border-border-muted [&_th]:px-8 [&_th]:py-4 [&_th]:text-left [&_ul]:my-8 [&_ul]:list-disc [&_ul]:pl-16";
+	"tr-prose-chat max-w-none break-words [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_a]:text-primary [&_a]:underline [&_li]:my-2 [&_ol]:my-8 [&_ol]:list-decimal [&_ol]:pl-16 [&_p]:my-8 [&_table]:border-collapse [&_td]:border [&_td]:border-border-muted [&_td]:px-8 [&_td]:py-4 [&_th]:border [&_th]:border-border-muted [&_th]:px-8 [&_th]:py-4 [&_th]:text-left [&_ul]:my-8 [&_ul]:list-disc [&_ul]:pl-16 [&_.katex-display]:overflow-x-auto [&_.katex-display>.katex]:w-max [&_.katex-display>.katex]:min-w-full";
 
 type ReactMarkdownProps = ComponentProps<typeof ReactMarkdown>;
 
@@ -32,6 +36,7 @@ interface MarkdownBlockProps extends Omit<MarkdownProps, "text" | "className" | 
 export const Markdown = memo(function Markdown({
 	text,
 	className = CHAT_PROSE,
+	rehypePlugins = DEFAULT_REHYPE_PLUGINS,
 	remarkPlugins,
 	components,
 	wideBlocks = false,
@@ -40,7 +45,8 @@ export const Markdown = memo(function Markdown({
 	return (
 		<div className={className}>
 			<ReactMarkdown
-				remarkPlugins={withDefaultPlugins(remarkPlugins)}
+				rehypePlugins={rehypePlugins}
+				remarkPlugins={withDefaultPlugins(remarkPlugins, rehypePlugins)}
 				components={withDefaultComponents(components, wideBlocks)}
 				{...rest}
 			>
@@ -53,6 +59,7 @@ export const Markdown = memo(function Markdown({
 export const BlockMarkdown = memo(function BlockMarkdown({
 	text,
 	className = CHAT_PROSE,
+	rehypePlugins = DEFAULT_REHYPE_PLUGINS,
 	remarkPlugins,
 	components,
 	wideBlocks = false,
@@ -60,7 +67,10 @@ export const BlockMarkdown = memo(function BlockMarkdown({
 }: MarkdownProps) {
 	const [split] = useState(createMarkdownSplitter);
 	const { blocks } = useMemo(() => split(text), [split, text]);
-	const plugins = useMemo(() => withDefaultPlugins(remarkPlugins), [remarkPlugins]);
+	const plugins = useMemo(
+		() => withDefaultPlugins(remarkPlugins, rehypePlugins),
+		[remarkPlugins, rehypePlugins],
+	);
 	const merged = useMemo(
 		() => withDefaultComponents(components, wideBlocks),
 		[components, wideBlocks],
@@ -73,6 +83,7 @@ export const BlockMarkdown = memo(function BlockMarkdown({
 					raw={block.raw}
 					separated={block.start > 0}
 					remarkPlugins={plugins}
+					rehypePlugins={rehypePlugins}
 					components={merged}
 					{...rest}
 				/>
@@ -184,7 +195,14 @@ function HighlightBlock({ code, lang }: { code: string; lang: string }) {
 	);
 }
 
-const DEFAULT_REMARK_PLUGINS: ReactMarkdownProps["remarkPlugins"] = [remarkGfm];
+const DEFAULT_REMARK_PLUGINS: NonNullable<ReactMarkdownProps["remarkPlugins"]> = [
+	remarkGfm,
+	remarkMath,
+	remarkLatexMath,
+];
+const DEFAULT_REHYPE_PLUGINS: ReactMarkdownProps["rehypePlugins"] = [
+	[rehypeKatex, { trust: false, errorColor: "var(--feedback-error)" }],
+];
 const DEFAULT_COMPONENTS: ReactMarkdownProps["components"] = {
 	code: CodeBlock,
 	a: Anchor,
@@ -196,8 +214,13 @@ const WIDE_COMPONENTS: ReactMarkdownProps["components"] = {
 	table: WideTable,
 };
 
-function withDefaultPlugins(plugins: ReactMarkdownProps["remarkPlugins"]) {
-	return plugins ? [remarkGfm, ...plugins] : DEFAULT_REMARK_PLUGINS;
+function withDefaultPlugins(
+	plugins: ReactMarkdownProps["remarkPlugins"],
+	rehypePlugins: ReactMarkdownProps["rehypePlugins"],
+) {
+	const defaults =
+		rehypePlugins === DEFAULT_REHYPE_PLUGINS ? DEFAULT_REMARK_PLUGINS : [remarkGfm, remarkMath];
+	return plugins ? [...defaults, ...plugins] : defaults;
 }
 
 function withDefaultComponents(components: ReactMarkdownProps["components"], wideBlocks: boolean) {
