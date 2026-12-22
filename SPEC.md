@@ -12,6 +12,10 @@ references:
 
 ## Functionality
 
+Russian projectless-chat actions, continuation messages and model search use the bundled locale.
+Welcome setup badges and branch-card captions wrap within their columns; welcome cards can grow
+vertically so longer translations remain readable without covering icons or remote status.
+
 Manual Settle can park a workspace with already-observed unread results or paused questions. It
 receipts only the completions and questions present at the click; unseen work or active execution,
 compaction and input admission block settlement. Settled open questions stay quiet in collapsed
