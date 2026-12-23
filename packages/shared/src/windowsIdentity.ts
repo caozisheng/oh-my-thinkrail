@@ -32,8 +32,8 @@ export function windowsFileIdentity(release: {
 	const fileVersionParts = windowsVersionParts(release.version);
 	return {
 		productName,
-		companyName: "JetBrains s.r.o.",
-		copyright: "Copyright © 2026 JetBrains s.r.o.",
+		companyName: "JetMinds UK Hub Limited",
+		copyright: "Copyright © 2026 JetMinds UK Hub Limited",
 		fileVersion: /^\d+\.\d+\.\d+\.[0-9a-f]{8}$/.test(release.version)
 			? release.version
 			: fileVersionParts.join("."),

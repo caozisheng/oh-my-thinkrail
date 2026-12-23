@@ -12,6 +12,15 @@ references:
 
 ## Functionality
 
+Browser regression coverage checks resource-card preview cancellation with a controlled clock, so
+Escape and outside presses are verified before the delayed preview can run even on busy CI hosts.
+
+The in-process engine uses pi 1.11.0. Chat attachments, tool links, artifact attribution and Session
+Insights preserve literal leading `@`, Unicode spaces and file-name fragments while existing-file
+lookup follows pi's fallback rules. Fork builds retain 1M custom-model context defaults and unsigned
+manual Windows Desktop / Linux CLI releases; upstream Apple/Azure signing entrypoints remain
+restricted to the upstream repository, with no telemetry keys or uploads in fork recipes.
+
 Russian projectless-chat actions, continuation messages and model search use the bundled locale.
 Welcome setup badges and branch-card captions wrap within their columns; welcome cards can grow
 vertically so longer translations remain readable without covering icons or remote status.

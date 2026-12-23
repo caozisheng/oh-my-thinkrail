@@ -22,6 +22,11 @@ explicit, authenticated, on-demand runs.
 
 ## Execution model
 
+Resources-card cancellation coverage pauses the browser clock before queuing a row preview, sends
+Escape through the row tooltip and card layers or the outside pointerdown, then advances beyond the
+double-click window. This proves the pending timer was cancelled without making CI input delivery
+race a wall-clock deadline.
+
 Markdown math coverage opens a disposable document containing inline, display and fenced LaTeX, literal
 code and malformed math. It verifies accessible formula output, locally loaded KaTeX fonts, contained
 horizontal overflow and the source-view toggle without a provider call.
