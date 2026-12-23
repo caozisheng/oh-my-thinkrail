@@ -150,4 +150,5 @@ The Windows CI desktop job exercises both expanded-app and stable first-install 
 Locators resolve the documented app/installer paths and channel-specific setup names, not the first
 matching artifact from an ambiguous directory. Windows setup suffixes retain the stable/canary distinction.
 A macOS run is not evidence of Windows/Linux native execution or download-time Gatekeeper acceptance.
-Signing/notarization verification belongs to [[module-ci-release]]'s private service handoff.
+The native release jobs in [[module-ci-release]] verify signing and notarization before staging the
+installer, CLI and versioned update archive.
