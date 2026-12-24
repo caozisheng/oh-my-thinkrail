@@ -11,13 +11,11 @@
 		"test": "bun test",
 		"typecheck": "tsc --noEmit"
 	},
-	"dependencies": {
-		"@thinkrail/extension-api": "workspace:*"
-	},
 	"devDependencies": {
 		"@earendil-works/pi-coding-agent": "catalog:",
 		"@types/bun": "catalog:",
-		"typescript": "catalog:"
+		"typescript": "catalog:",
+		"@thinkrail/extension-sdk": "workspace:*"
 	},
 	"pi": {
 		"skills": [

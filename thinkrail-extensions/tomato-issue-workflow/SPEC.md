@@ -12,7 +12,8 @@ tags: [extensions, skills, issues]
 
 Own the built-in, self-contained Tomato Issue workflow skill. This is a
 skills-only extension: `server/index.ts` exports the descriptor, with no tool factories or web half.
-Its `skillPackages` points to this package's `pi.skills` root. The existing registry catalog displays
+Its owner-relative `skillPackages` resolves this package's manifest and `pi.skills` root in both the
+workspace and an independently installed package. The existing registry catalog displays
 it in Settings → Extensions & skills; the existing owner-scoped loader and build staging supply its
 skills in development, CLI and desktop. Disabling it removes its skills at the next safe reload,
 without removing the general workflow family or the host's Issue tools.
@@ -26,7 +27,7 @@ package and are referenced by name rather than copied here.
 ## Boundary and delivery
 
 The public code surface is the default server descriptor, exposed through `./server`; `./package.json`
-exposes the `pi.skills` declaration. The server half depends only on `@thinkrail/extension-api/server`.
+exposes the `pi.skills` declaration. The server half imports only types from `@thinkrail/extension-sdk/server`.
 No host internals, browser imports, provider clients, filesystem watchers or settings stores.
 
 Markdown changes confined to this package's `skills/` tree skip application CI jobs under

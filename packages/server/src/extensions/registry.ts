@@ -4,20 +4,33 @@ import outputs from "@thinkrail/ext-outputs/server";
 import sessionInsights from "@thinkrail/ext-session-insights/server";
 import tomatoIssueWorkflow from "@thinkrail/ext-tomato-issue-workflow/server";
 import visualize from "@thinkrail/ext-visualize/server";
-import webAccess from "@thinkrail/ext-web-access/server";
+import webAccess, { webAccessForRanges } from "@thinkrail/ext-web-access/server";
 import type { ServerExtension } from "@thinkrail/extension-api/server";
 import { type InstalledServerExtension, installedExtensions } from "./installed";
 
 export interface ServerExtensionEntry {
 	readonly specifier: string;
 	readonly extension: ServerExtension;
-	readonly installed?: { readonly skillRoots: readonly string[] };
+	readonly installed?: Pick<InstalledServerExtension, "skillRoots" | "protectedTools">;
 }
+
+const webAccessWithSettings: ServerExtension = {
+	...webAccess,
+	extensions: [],
+	childExtensions: [],
+	settings: { allowRanges: { type: "cidr-list", default: [] } },
+	sessionExtensions: (services) => [
+		(pi) => webAccessForRanges(services.cidrListSetting("allowRanges"))(pi),
+	],
+	childSessionExtensions: (settings) => [
+		(pi) => webAccessForRanges(settings.cidrListSetting("allowRanges"))(pi),
+	],
+};
 
 export const builtinServerExtensions: readonly ServerExtensionEntry[] = [
 	{ specifier: "@thinkrail/ext-visualize/server", extension: visualize },
 	{ specifier: "@thinkrail/ext-ask-user-question/server", extension: askUserQuestion },
-	{ specifier: "@thinkrail/ext-web-access/server", extension: webAccess },
+	{ specifier: "@thinkrail/ext-web-access/server", extension: webAccessWithSettings },
 	{ specifier: "@thinkrail/ext-next-steps/server", extension: nextSteps },
 	{ specifier: "@thinkrail/ext-outputs/server", extension: outputs },
 	{ specifier: "@thinkrail/ext-session-insights/server", extension: sessionInsights },
@@ -27,7 +40,7 @@ export const builtinServerExtensions: readonly ServerExtensionEntry[] = [
 	},
 ];
 
-const WEB_ONLY_BUILTIN_EXTENSION_NAMES: readonly string[] = ["hint-mode"];
+export const WEB_ONLY_BUILTIN_EXTENSION_NAMES: readonly string[] = ["hint-mode"];
 
 export function builtinExtensionNames(): string[] {
 	return [
@@ -48,7 +61,7 @@ function entryOf(server: InstalledServerExtension): ServerExtensionEntry {
 		entry = {
 			specifier: server.entry,
 			extension: server.extension,
-			installed: { skillRoots: server.skillRoots },
+			installed: server,
 		};
 		installedEntries.set(server, entry);
 	}

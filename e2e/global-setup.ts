@@ -45,6 +45,10 @@ import {
 import { seedFixtureRepo } from "./fixtures/repo";
 import { seedExternalCwdSessions } from "./fixtures/sessions";
 import { seedSpeechFixture } from "./fixtures/speech";
+import {
+	declareStandaloneExtensions,
+	waitForStandaloneExtensions,
+} from "./fixtures/standaloneExtensions";
 import { seedTemplateFixtures } from "./fixtures/templates";
 import { E2eWire } from "./fixtures/wire";
 
@@ -137,6 +141,7 @@ export default async function globalSetup(config?: FullConfig): Promise<void> {
 		writeFileSync(E2E_PICK_DIR_POINTER, E2E_FIXTURE_REPO);
 		writeFileSync(E2E_INSTALLED_FONTS, "[]");
 		seedSpeechFixture();
+		declareStandaloneExtensions();
 	} catch (error) {
 		if (!centralMode) throw error;
 		assertE2eTree();
@@ -149,6 +154,7 @@ export default async function globalSetup(config?: FullConfig): Promise<void> {
 		return E2eWire.connect(Number(new URL(baseURL).port))
 			.then(async (wire) => {
 				try {
+					await waitForStandaloneExtensions(wire);
 					await seedE2eDefaultModel(wire);
 					await wire.request("settings.update", { config: { onboardingDismissed: true } });
 				} finally {

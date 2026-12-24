@@ -24,7 +24,8 @@ shared shadcn primitives live in [[module-ui]] (`@thinkrail/ui/*`), not this mod
   - classifies failed dynamic `import()`s via the pure, unit-tested **`isChunkLoadError`** (stale Vite
     chunk / 504 / Safari "module script failed") and steers those to a page **reload** (re-fetches the
     chunk) rather than an in-place retry;
-  - logs the crash locally in `componentDidCatch`; it has no store, transport or remote-reporting seam.
+  - logs the crash locally in `componentDidCatch`; `reportBoundaryError` shares that local diagnostic
+    path with extension command, intent and overlay isolation. Neither path uses transport or remote reporting.
 - **`CustomIcon.tsx`** — renders an SVG from `public/custom-icons/` as a themeable `currentColor` glyph
   via a CSS `mask-image` span (`.custom-icon*` classes in `index.css`), so a custom glyph sizes with
   `size-*` and colours with `text-*` exactly like a Remix icon. Names are a typed union

@@ -15,6 +15,7 @@ import {
 	useState,
 } from "react";
 import { flushSync } from "react-dom";
+import { supportsShellContributions, useWebExtensions } from "@/extensions";
 import { LOCAL_KEY_DEFAULTS } from "@/keybindings";
 import {
 	escapeStep,
@@ -35,6 +36,7 @@ import { ChatSettings } from "./ChatSettings";
 import { ConnectionSettings } from "./ConnectionSettings";
 import { EnvironmentSettings } from "./EnvironmentSettings";
 import { ExtensionsSettings } from "./ExtensionsSettings";
+import { catalogSettingCopy, localizedInstalledEntry, webHalfInfo } from "./extensionsModel";
 import { GithubSettings } from "./GithubSettings";
 import { LanguageSettings } from "./LanguageSettings";
 import { MatrixSettings } from "./MatrixSettings";
@@ -157,6 +159,7 @@ function SettingsFrame({
 	const catalogContext = useSettingsCatalogContext();
 	const { protocolVersion } = catalogContext;
 	const extensionCatalog = useAppStore((s) => s.extensionCatalog);
+	const web = webHalfInfo(useWebExtensions());
 	useProviderStatus();
 	const resultKeys = useLocalKeys("settings", LOCAL_KEY_DEFAULTS.settings);
 	const groups = settingsNavGroups(protocolVersion, updateSettings !== undefined);
@@ -175,8 +178,14 @@ function SettingsFrame({
 				settingsSearchEntries(t, groups, catalogContext, [
 					...(searchEntries ?? []),
 					...installedExtensionSearchEntries(
-						selectInstalledExtensions(extensionCatalog),
+						selectInstalledExtensions(extensionCatalog).map((entry) =>
+							localizedInstalledEntry(t, entry, web.get(entry.name)),
+						),
 						supportsExtensionSettings(protocolVersion),
+						// The catalog already indexes known settings under the same id in either distribution.
+						(entry, key) =>
+							supportsShellContributions(entry.web?.api) &&
+							!!catalogSettingCopy(entry.name, key)?.settingId,
 					),
 				]),
 				sectionLabels,

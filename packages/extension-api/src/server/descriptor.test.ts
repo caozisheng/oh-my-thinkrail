@@ -88,14 +88,6 @@ describe("defineServerExtension", () => {
 			dataDir: "/data/extensions/queried",
 			log: { info: () => {}, warn: () => {} },
 			signal: new AbortController().signal,
-			sessionsRoot: () => "/agent/sessions",
-			sessionScope: () => ({ projects: [], locate: () => null }),
-			childTranscriptDirs: async () => [],
-			sessionStatus: () => ({ live: false, completion: null }),
-			messageAnchor: async () => null,
-			contextWindow: async () => null,
-			turnReceipts: async () => [],
-			turnTree: async () => null,
 			ensureArtifactsDir: async () => null,
 		};
 		expect(extension.queries?.(host)).toEqual({ "rows.list": list });

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import type { ExtensionSessionServices } from "@thinkrail/extension-api/server";
+import type { ExtensionSessionServices } from "@thinkrail/extension-sdk/server";
 import extension from "./index";
 
 type ExecResult = { content: Array<{ type: string; text: string }>; details: unknown };
@@ -22,7 +22,6 @@ const session: ExtensionSessionServices = {
 	expectToolResponse: () => {},
 	awaitToolResponse: async () => ({ kind: "deferred" }),
 	setting: () => false,
-	cidrListSetting: () => [],
 	workspaceFiles: {
 		check: async (path, cwd) => {
 			checked.push({ path, cwd });

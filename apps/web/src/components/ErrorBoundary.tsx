@@ -28,6 +28,10 @@ type Props = {
 
 type State = { error: Error | null };
 
+export function reportBoundaryError(error: unknown, scope: string, info?: ErrorInfo): void {
+	console.error(`[ErrorBoundary: ${scope}]`, error, info);
+}
+
 export class ErrorBoundary extends Component<Props, State> {
 	override state: State = { error: null };
 
@@ -36,7 +40,7 @@ export class ErrorBoundary extends Component<Props, State> {
 	}
 
 	override componentDidCatch(error: Error, info: ErrorInfo): void {
-		console.error(`[ErrorBoundary${this.props.label ? `: ${this.props.label}` : ""}]`, error, info);
+		reportBoundaryError(error, this.props.label ?? "region", info);
 	}
 
 	override componentDidUpdate(prev: Props): void {

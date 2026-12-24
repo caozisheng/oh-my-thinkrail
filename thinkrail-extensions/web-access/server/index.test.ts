@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionFactory } from "@earendil-works/pi-coding-agent";
-import type { ExtensionSessionServices } from "@thinkrail/extension-api/server";
-import extension from "./index";
+import extension, { webAccessForRanges } from "./index";
+
 import piWebAccess from "./piWebAccess.js";
 
 const agentDir = mkdtempSync(join(tmpdir(), "web-access-agent-"));
@@ -87,19 +87,7 @@ async function startSession(allowRanges: readonly string[] = [], factory?: Exten
 
 const text = (result: ToolResult) => result.content.map((block) => block.text ?? "").join("\n");
 const responseId = (result: ToolResult) => /responseId "([^"]+)"/.exec(text(result))?.[1] ?? "";
-const settingsServices = (ranges: string[]): ExtensionSessionServices => ({
-	expectToolResponse: () => {},
-	awaitToolResponse: async () => ({ kind: "deferred" }),
-	setting: () => false,
-	cidrListSetting: () => [...ranges],
-	workspaceFiles: {
-		check: async () => {},
-		checkArtifacts: async (paths) => paths.map((path) => ({ path })),
-		ensureArtifactsDir: async () => {},
-		scratchDir: "",
-		artifactsDir: "",
-	},
-});
+
 const article = (marker: string) =>
 	`<!doctype html><html><head><title>${marker}</title></head><body><article><h1>${marker}</h1>${`<p>${marker} is the body of a long enough article for readable extraction to keep it whole, sentence after sentence.</p>`.repeat(8)}</article></body></html>`;
 
@@ -139,12 +127,9 @@ try {
 		expect(extension.name).toBe("web-access");
 		expect(extension.title).toBe("Web access");
 		expect(extension.description).toBeTruthy();
-		expect(extension.extensions).toEqual([]);
-		expect(extension.sessionExtensions).toBeFunction();
-		expect(extension.childExtensions).toEqual([]);
-		expect(extension.childSessionExtensions).toBeFunction();
-		expect(extension.settings?.allowRanges).toEqual({ type: "cidr-list", default: [] });
-		expect(extension.skillPackages).toEqual(["@thinkrail/ext-web-access"]);
+		expect(extension.extensions).toHaveLength(1);
+		expect(extension.childExtensions).toEqual(extension.extensions);
+		expect(extension.skillPackages).toEqual([".."]);
 	});
 
 	test("the wrapped factory loads the package and registers its tools", async () => {
@@ -243,13 +228,8 @@ try {
 			await denied.shutdown();
 
 			const ranges = ["127.0.0.1/32"];
-			const [parentFactory] = extension.sessionExtensions?.(settingsServices(ranges)) ?? [];
-			const [childFactory] =
-				extension.childSessionExtensions?.({
-					setting: () => false,
-					cidrListSetting: () => ranges,
-				}) ?? [];
-			if (!parentFactory || !childFactory) throw new Error("web-access factories are missing");
+			const parentFactory = webAccessForRanges(ranges);
+			const childFactory = webAccessForRanges(ranges);
 			for (const factory of [parentFactory, childFactory]) {
 				const allowed = await startSession([], factory);
 				const allowedResult = await allowed.call("fetch_content", {

@@ -9,9 +9,14 @@ import {
 	reserveInstalledOwner,
 	setInstalledToolRenderers,
 } from "../chat/toolRegistry";
+import { nullProto } from "../lib";
 import { getTransport } from "../transport";
+import { supportsShellContributions } from "./compatibility";
+import { isComponentType, shellContributions } from "./contributions";
+import { adoptHostUtilities, dropHostUtilities } from "./hostUtilities";
 
 export interface InstalledWebExtension {
+	api?: string | undefined;
 	name: string;
 	url: string;
 	styles?: string | undefined;
@@ -30,7 +35,10 @@ export type WebExtensionLoadResult =
 export const PRE_RENDER_WAIT_MS = 1000;
 
 export interface Stylesheet {
+	/** Settles when the sheet has loaded, or was removed before it could. */
 	ready: Promise<void>;
+	/** Puts the sheet's native utilities into the app's cascade; only for an extension that is being registered. */
+	adopt(): void;
 	remove(): void;
 }
 
@@ -46,12 +54,22 @@ function linkStylesheet(url: string): Stylesheet {
 	link.rel = "stylesheet";
 	link.href = url;
 	link.dataset.thinkrailExtension = url;
+	let settle = () => {};
 	const ready = new Promise<void>((resolve, reject) => {
+		settle = resolve;
 		link.onload = () => resolve();
 		link.onerror = () => reject(new Error("extension stylesheet failed to load"));
 	});
 	document.head.append(link);
-	return { ready, remove: () => link.remove() };
+	return {
+		ready,
+		adopt: () => adoptHostUtilities(link),
+		remove() {
+			link.remove();
+			dropHostUtilities(link);
+			settle();
+		},
+	};
 }
 
 export const browserLoaderEnvironment: LoaderEnvironment = {
@@ -61,9 +79,21 @@ export const browserLoaderEnvironment: LoaderEnvironment = {
 	report: (error, reason) => console.warn("extension load failed", reason, error),
 };
 
+export type RegisteredExtension = WebExtension & { readonly generation?: number };
+
+interface Slot {
+	extension: RegisteredExtension;
+	serverTools: readonly string[] | undefined;
+}
+
 interface LoaderState {
+	reserved: Set<string>;
+	slots: Map<string, Slot | undefined>;
+	installed: readonly RegisteredExtension[];
 	environment: LoaderEnvironment;
 	stylesheets: Map<string, Stylesheet>;
+	/** Linked by a load that has not registered yet. */
+	pendingStylesheets: Map<string, Stylesheet>;
 	generations: Map<string, number>;
 	inflight: Map<string, Promise<WebExtensionLoadResult>>;
 	results: ReadonlyMap<string, WebExtensionLoadResult>;
@@ -73,7 +103,11 @@ interface LoaderState {
 
 const state: LoaderState = import.meta.hot?.data.webExtensionLoader ?? {
 	environment: browserLoaderEnvironment,
+	reserved: new Set(),
+	slots: new Map(),
+	installed: [],
 	stylesheets: new Map(),
+	pendingStylesheets: new Map(),
 	generations: new Map(),
 	inflight: new Map(),
 	results: new Map(),
@@ -81,6 +115,25 @@ const state: LoaderState = import.meta.hot?.data.webExtensionLoader ?? {
 	synced: new Map(),
 };
 if (import.meta.hot) import.meta.hot.data.webExtensionLoader = state;
+
+export function reserveBundledNames(names: readonly string[]): void {
+	state.reserved = new Set(names);
+}
+
+export function installedWebExtensions(): readonly RegisteredExtension[] {
+	return state.installed;
+}
+
+function publishInstalled(): void {
+	const next = [...state.slots.values()].flatMap((slot) => (slot ? [slot.extension] : []));
+	if (
+		next.length === state.installed.length &&
+		next.every((item, i) => item === state.installed[i])
+	)
+		return;
+	state.installed = next;
+	for (const listener of state.listeners) listener();
+}
 
 export function setLoaderEnvironment(environment: LoaderEnvironment): void {
 	state.environment = environment;
@@ -122,22 +175,6 @@ function isObject(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null;
 }
 
-const REACT_COMPONENT_OBJECTS = new Set([
-	Symbol.for("react.memo"),
-	Symbol.for("react.forward_ref"),
-	Symbol.for("react.lazy"),
-]);
-
-function isComponentType(value: unknown): boolean {
-	if (typeof value === "function") return true;
-	const kind = isObject(value) ? value.$$typeof : undefined;
-	return typeof kind === "symbol" && REACT_COMPONENT_OBJECTS.has(kind);
-}
-
-type InstalledWebHalf = WebExtension & {
-	toolRenderers: NonNullable<WebExtension["toolRenderers"]>;
-};
-
 const isFunction = (value: unknown) => typeof value === "function";
 const isBoolean = (value: unknown) => typeof value === "boolean";
 const oneOf =
@@ -169,28 +206,45 @@ function registrationOptionsOf(value: unknown): ToolRegistrationOptions | null {
 	return options;
 }
 
-function webExtensionOf(module: unknown): InstalledWebHalf | null {
+function webExtensionOf(module: unknown, descriptor: InstalledWebExtension): WebExtension | null {
 	const candidate = isObject(module) ? module.default : undefined;
 	if (!isObject(candidate) || typeof candidate.name !== "string") return null;
-	if (!isObject(candidate.toolRenderers)) return null;
-	const toolRenderers: InstalledWebHalf["toolRenderers"] = {};
+	const { name, api } = descriptor;
+	const shell = supportsShellContributions(api);
+	if (shell && candidate.name !== name) return null;
+	const extension: WebExtension | null = shell ? shellContributions(name, candidate) : { name };
+	if (!extension) return null;
+	if (shell && candidate.toolRenderers === undefined) return extension;
+	if (!isObject(candidate.toolRenderers) || (shell && Array.isArray(candidate.toolRenderers)))
+		return null;
+	const toolRenderers = nullProto<NonNullable<WebExtension["toolRenderers"]>>();
 	for (const [tool, entry] of Object.entries(candidate.toolRenderers)) {
 		if (!isObject(entry) || !isComponentType(entry.renderer)) return null;
 		const options = registrationOptionsOf(entry.options);
 		if (!options) return null;
-		toolRenderers[tool] = { renderer: entry.renderer as ToolRenderer, options };
+		if (!descriptor.shadowed?.includes(tool))
+			toolRenderers[tool] = { renderer: entry.renderer as ToolRenderer, options };
 	}
-	return { name: candidate.name, toolRenderers };
+	return { ...extension, toolRenderers };
+}
+
+/** A load that was superseded, unloaded or failed leaves nothing on the page, even if its bundle never settles. */
+function dropPendingStylesheet(name: string): void {
+	state.pendingStylesheets.get(name)?.remove();
+	state.pendingStylesheets.delete(name);
 }
 
 async function fetchExtension(
 	descriptor: InstalledWebExtension,
 	environment: LoaderEnvironment,
-): Promise<{ extension: InstalledWebHalf; stylesheet: Stylesheet | undefined }> {
+): Promise<{ extension: WebExtension; stylesheet: Stylesheet | undefined }> {
+	if (state.reserved.has(descriptor.name))
+		throw new LoadError("export", new Error("extension name is reserved"));
 	const base = environment.baseUrl();
 	const stylesheet = descriptor.styles
 		? environment.linkStylesheet(new URL(descriptor.styles, base).href)
 		: undefined;
+	if (stylesheet) state.pendingStylesheets.set(descriptor.name, stylesheet);
 	const imported = environment
 		.importModule(new URL(descriptor.url, base).href)
 		.catch((error: unknown) => Promise.reject(new LoadError("import", error)));
@@ -199,7 +253,12 @@ async function fetchExtension(
 	);
 	try {
 		const [module] = await Promise.all([imported, styled]);
-		const extension = webExtensionOf(module);
+		let extension: WebExtension | null;
+		try {
+			extension = webExtensionOf(module, descriptor);
+		} catch (error) {
+			throw new LoadError("export", error);
+		}
 		if (!extension)
 			throw new LoadError("export", new Error("default export is not a WebExtension"));
 		return { extension, stylesheet };
@@ -227,25 +286,34 @@ async function runLoad(
 			stylesheet?.remove();
 			return superseded(name);
 		}
+		try {
+			stylesheet?.adopt();
+		} catch (error) {
+			throw new LoadError("styles", error);
+		}
+		state.pendingStylesheets.delete(name);
 		state.stylesheets.get(name)?.remove();
 		if (stylesheet) state.stylesheets.set(name, stylesheet);
 		else state.stylesheets.delete(name);
-		const toolRenderers = Object.fromEntries(
-			Object.entries(extension.toolRenderers).filter(
-				([tool]) => !descriptor.shadowed?.includes(tool),
-			),
-		);
+		const toolRenderers = extension.toolRenderers ?? {};
+		state.slots.set(name, {
+			extension: { ...extension, generation },
+			serverTools: descriptor.serverTools,
+		});
 		setInstalledToolRenderers(name, toolRenderers, descriptor.serverTools);
 		result = { name, status: "loaded", tools: Object.keys(toolRenderers) };
 	} catch (error) {
 		if (!current()) return superseded(name);
 		const failure = error instanceof LoadError ? error : new LoadError("import", error);
 		environment.report(failure.cause, failure.reason);
+		dropPendingStylesheet(name);
 		state.stylesheets.get(name)?.remove();
 		state.stylesheets.delete(name);
+		state.slots.set(name, undefined);
 		setInstalledToolRenderers(name, {});
 		result = { name, status: "failed", reason: failure.reason, message: failure.message };
 	}
+	publishInstalled();
 	setResult(name, result);
 	return result;
 }
@@ -254,7 +322,9 @@ function loadOne(descriptor: InstalledWebExtension): Promise<WebExtensionLoadRes
 	const { name } = descriptor;
 	const generation = (state.generations.get(name) ?? 0) + 1;
 	state.generations.set(name, generation);
+	if (!state.slots.has(name)) state.slots.set(name, undefined);
 	reserveInstalledOwner(name);
+	dropPendingStylesheet(name);
 	setResult(name, { name, status: "loading" });
 	const load = runLoad(descriptor, generation);
 	state.inflight.set(name, load);
@@ -274,9 +344,13 @@ export function unloadWebExtension(name: string): boolean {
 	const known = state.results.has(name);
 	state.generations.set(name, (state.generations.get(name) ?? 0) + 1);
 	state.inflight.delete(name);
+	dropPendingStylesheet(name);
 	state.stylesheets.get(name)?.remove();
 	state.stylesheets.delete(name);
+	state.slots.delete(name);
+	state.synced.delete(name);
 	const removed = removeInstalledToolRenderers(name);
+	publishInstalled();
 	setResult(name, undefined);
 	return known || removed;
 }
@@ -284,6 +358,7 @@ export function unloadWebExtension(name: string): boolean {
 function descriptorKey(descriptor: InstalledWebExtension): string {
 	return JSON.stringify([
 		descriptor.url,
+		descriptor.api,
 		descriptor.styles ?? "",
 		descriptor.shadowed ?? [],
 		descriptor.serverTools ?? [],
@@ -298,8 +373,24 @@ export function syncWebExtensions(
 	);
 	for (const name of [...state.synced.keys()]) {
 		if (wanted.has(name)) continue;
-		state.synced.delete(name);
 		unloadWebExtension(name);
+	}
+	// Both registries reserve precedence before imports settle. Move only the suffix
+	// that is no longer in host order, without reloading its bundles or styles.
+	const ordered = [...wanted.keys()];
+	const held = [...state.slots.keys()].filter((name) => wanted.has(name));
+	const mismatch = held.findIndex((name, i) => name !== ordered[i]);
+	if (mismatch !== -1) {
+		for (const name of ordered.slice(mismatch)) {
+			const slot = state.slots.get(name);
+			state.slots.delete(name);
+			state.slots.set(name, slot);
+			removeInstalledToolRenderers(name);
+			if (slot)
+				setInstalledToolRenderers(name, slot.extension.toolRenderers ?? {}, slot.serverTools);
+			else reserveInstalledOwner(name);
+		}
+		publishInstalled();
 	}
 	const changed = descriptors.filter(
 		(descriptor) => state.synced.get(descriptor.name) !== descriptorKey(descriptor),
