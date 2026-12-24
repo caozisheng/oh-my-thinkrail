@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import type { ExtensionSessionServices, ToolResponse } from "@thinkrail/extension-api/server";
+import type { ExtensionSessionServices, ToolResponse } from "@thinkrail/extension-sdk/server";
 import {
 	ASK_ACK_TEXT,
 	ASK_STOPPED_ERROR,
@@ -52,7 +52,6 @@ function compose(
 			if (key !== "richPreviews") throw new Error(`unexpected setting ${key}`);
 			return richPreviews();
 		},
-		cidrListSetting: () => [],
 		workspaceFiles: {
 			check,
 			checkArtifacts: async (paths) => paths.map((path) => ({ path })),

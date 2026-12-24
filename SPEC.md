@@ -12,6 +12,13 @@ references:
 
 ## Functionality
 
+Bundled extensions use public SDK 1.1 for shell contributions, tool presentation, history and queries.
+The host composes the Web access CIDR-list adapter through the extension's exported factory so parent and child sessions retain
+the saved trusted-network settings. Mermaid presentation lives in shared resource renderers; chat
+retains its local KaTeX math support. A single Escape closes the Resources card and its row preview.
+Upstream CLI installation uses install.thinkrail.ai; fork desktop feeds remain explicitly stamped
+from this repository and fork CLI releases still require manual replacement.
+
 Browser regression coverage checks resource-card preview cancellation with a controlled clock, so
 Escape and outside presses are verified before the delayed preview can run even on busy CI hosts.
 

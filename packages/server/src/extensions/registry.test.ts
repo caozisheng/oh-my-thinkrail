@@ -36,8 +36,17 @@ describe("server extension registry", () => {
 		expect(new Set(specifiers).size).toBe(specifiers.length);
 		for (const entry of builtinServerExtensions) {
 			const resolved = createRequire(import.meta.url).resolve(entry.specifier);
-			const loaded = (await import(resolved)) as { default: unknown };
-			expect(loaded.default).toBe(entry.extension);
+			const loaded = (await import(resolved)) as { default: ServerExtensionEntry["extension"] };
+			if (entry.extension.name === "web-access") {
+				expect(entry.extension.settings).toEqual({
+					allowRanges: { type: "cidr-list", default: [] },
+				});
+				expect(entry.extension.skillPackages).toEqual(loaded.default.skillPackages);
+				expect(entry.extension.sessionExtensions).toBeFunction();
+				expect(entry.extension.childSessionExtensions).toBeFunction();
+			} else {
+				expect(loaded.default).toBe(entry.extension);
+			}
 		}
 		expect(builtinServerExtensions.map((entry) => entry.extension.name)).toEqual([
 			"visualize",

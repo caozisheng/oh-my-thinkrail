@@ -26,7 +26,7 @@ package and are referenced by name rather than copied here.
 ## Boundary and delivery
 
 The public code surface is the default server descriptor, exposed through `./server`; `./package.json`
-exposes the `pi.skills` declaration. The server half depends only on `@thinkrail/extension-api/server`.
+exposes the `pi.skills` declaration. The server half depends only on `@thinkrail/extension-sdk/server (types only)`.
 No host internals, browser imports, provider clients, filesystem watchers or settings stores.
 
 Markdown changes confined to this package's `skills/` tree skip application CI jobs under

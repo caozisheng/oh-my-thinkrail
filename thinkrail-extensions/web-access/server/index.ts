@@ -1,24 +1,24 @@
-import { defineServerExtension } from "@thinkrail/extension-api/server";
-import piWebAccess from "./piWebAccess.js";
+/// <reference path="./upstream.d.ts" />
+import type { ServerExtension } from "@thinkrail/extension-sdk/server";
+import scopedPiWebAccess from "./piWebAccess.js";
 
-export default defineServerExtension({
+const piWebAccess: ServerExtension["extensions"][number] = async (pi) => {
+	const { default: factory } = await import("pi-web-access/dist/index.js");
+	await factory(pi);
+};
+
+export function webAccessForRanges(
+	ranges: readonly string[],
+): ServerExtension["extensions"][number] {
+	return (pi) => scopedPiWebAccess(pi, ranges);
+}
+
+export default {
 	name: "web-access",
 	title: "Web access",
 	description:
 		"Lets the agent search the web, fetch pages, GitHub repositories, PDFs and videos, and research open-source libraries with its librarian skill.",
-	extensions: [],
-	childExtensions: [],
-	settings: {
-		allowRanges: {
-			type: "cidr-list",
-			default: [],
-		},
-	},
-	sessionExtensions: (services) => [
-		(pi) => piWebAccess(pi, services.cidrListSetting("allowRanges")),
-	],
-	childSessionExtensions: (settings) => [
-		(pi) => piWebAccess(pi, settings.cidrListSetting("allowRanges")),
-	],
-	skillPackages: ["@thinkrail/ext-web-access"],
-});
+	extensions: [piWebAccess],
+	childExtensions: [piWebAccess],
+	skillPackages: [".."],
+} satisfies ServerExtension;

@@ -40,13 +40,14 @@ import {
 } from "./ExtensionListRow";
 import {
 	addLabel,
-	builtinSettingCopy,
+	catalogSettingCopy,
 	type ExtensionAdd,
 	type ExtensionAttention,
 	type ExtensionFix,
 	type ExtensionItem,
 	extensionSourceKind,
 	itemSettings,
+	settingCopy,
 } from "./extensionsModel";
 import { KIND_LABEL, resourceChips } from "./PiPackagesSettings";
 import { installedExtensionSettingId } from "./settingsSearch";
@@ -374,7 +375,7 @@ function ExtensionCidrListSettingRow({
 	const changed =
 		value.length !== setting.default.length ||
 		value.some((range, index) => range !== setting.default[index]);
-	const copy = builtinSettingCopy(entry.name, setting.key);
+	const copy = catalogSettingCopy(entry.name, setting.key);
 	if (!copy) return null;
 	return (
 		<SettingsRow
@@ -533,6 +534,16 @@ export function ExtensionDetails({
 				</SettingsGroup>
 			) : null}
 			<AddsGroup item={item} />
+			{item.badge !== "package" && item.entry.history ? (
+				<SettingsGroup
+					testId="extension-details-reads"
+					title={t("settings.extensions.details.reads")}
+				>
+					<p className="px-8 tr-text-ui text-text-default">
+						{t("settings.extensions.details.history")}
+					</p>
+				</SettingsGroup>
+			) : null}
 			{declared.length > 0 ? (
 				<SettingsGroup
 					testId="extension-details-settings"
@@ -552,8 +563,7 @@ export function ExtensionDetails({
 								/>
 							);
 						}
-						const copy =
-							item.badge === "builtin" ? builtinSettingCopy(item.name, setting.key) : undefined;
+						const copy = settingCopy(item, setting.key);
 						const label = copy ? t(copy.title) : (setting.title ?? setting.key);
 						const description = copy ? t(copy.description) : setting.description;
 						const stored = values[setting.key];

@@ -161,6 +161,42 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
+  e2e-unbundled:
+    name: E2E built-in extensions as installed packages
+    timeout-minutes: 30
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
+      - name: Start Playwright Chromium and WebKit download
+        run: .github/scripts/install-playwright.sh start webkit
+      - name: Install WebKit system libraries
+        uses: ./.github/actions/apt-packages
+        timeout-minutes: 10
+        with:
+          set: webkit
+      # The ordinary build is the reference the installed extensions' styles are compared with.
+      - run: bun run build:web
+      - name: Install Playwright Chromium and WebKit
+        timeout-minutes: 8
+        run: .github/scripts/install-playwright.sh wait webkit
+      - run: bun run e2e:unbundled
+      - name: Upload Playwright report
+        if: ${{ failure() || hashFiles('playwright-report/FLAKY.txt') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-unbundled
+          path: playwright-report/
+          retention-days: 7
+
   binary-shard:
     name: Binary smoke & e2e shard ${{ matrix.shard }}/4
     timeout-minutes: 30
@@ -327,6 +363,7 @@ jobs:
         test,
         pi-packages,
         e2e-shard,
+        e2e-unbundled,
         binary-shard,
         binary-windows,
         desktop-shard,
@@ -341,7 +378,7 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
         run: |
           $jobs = $env:NEEDS | ConvertFrom-Json
-          $conditional = @('pi-packages', 'e2e-shard', 'binary-shard', 'desktop-shard')
+          $conditional = @('pi-packages', 'e2e-shard', 'e2e-unbundled', 'binary-shard', 'desktop-shard')
           if ($jobs.changes.outputs.skill_docs_only -eq 'true') {
             $conditional += @('lint', 'test', 'binary-windows', 'desktop-windows')
           }

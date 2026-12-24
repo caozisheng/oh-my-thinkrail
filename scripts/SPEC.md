@@ -37,6 +37,12 @@ depends on providers' live endpoints.
 
 `check:boundaries` runs the checker's focused tests before scanning the real workspace. It enforces both manifest edges and static source imports, including type-only, dynamic, re-export, CommonJS, import-type, package-subpath, and relative cross-module forms. Generated/build directories, including Hutch's projected `.hutch` SDK trees and transient `.cottontail-tmp` loaders, are excluded. The current product rings and launcher edges are exhaustive: contracts, `pi-delegation`, and `pi-background-commands` → none; `pi-subagents` and `pi-dag` → `pi-delegation`; shared → contracts; server → contracts/shared plus its existing bundled extension and delegation packages; web → contracts, locales, and the browser SDK/extension entries below; CLI → server/shared; desktop → server/shared/contracts/locales; server, UI, and extension web halves may also use locales, which itself has no workspace edges; artifact-tests → CLI/server/shared. Product packages may not import artifact-tests. A future composition root must add an explicit rule rather than silently inheriting access to every workspace package.
 
+Bundled extensions use SDK 1.1. Host registry composition adds the fork-only Web access CIDR
+setting and child-session hook through its exported factory; the SDK omits those host-only members.
+Standalone staging supports server-only skill extensions as well as web halves and invokes the
+packed SDK JavaScript launcher under Node rather than a platform-specific npm shell shim. Public parity
+compares boolean settings; dedicated fork tests own CIDR settings and per-session execution scope.
+
 The extension boundary follows [[module-thinkrail-extensions]] and is registered from discovered manifests, not a fixed extension-name list:
 
 - Discover workspace roots under `apps/*`, `extension-examples/*`, `packages/*`, `pi-extensions/*`, and `thinkrail-extensions/*`. Every discovered pi extension has no host workspace dependencies. Every ThinkRail extension is scanned, including extensions other than the pilot.

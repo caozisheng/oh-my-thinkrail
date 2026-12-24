@@ -20,6 +20,7 @@
 		"diff": "catalog:",
 		"jsondiffpatch": "0.7.6",
 		"katex": "catalog:",
+		"mermaid": "catalog:",
 		"monaco-editor": "0.57.0",
 		"node-htmldiff": "0.9.4",
 		"pdfjs-dist": "6.4.299",
@@ -40,6 +41,7 @@
 		"@types/hast": "3.0.4",
 		"@types/react": "catalog:",
 		"@types/react-dom": "catalog:",
+		"linkedom": "catalog:",
 		"typescript": "catalog:"
 	}
 }

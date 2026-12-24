@@ -9,7 +9,7 @@ import {
 	symlinkSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, normalize } from "node:path";
+import { join } from "node:path";
 import { buildExtension, ExtensionUsageError } from ".";
 import { ASSETS, type Fixture, fixture, WEB_PACKAGE } from "./testing";
 
@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 function setup(thinkrail: Record<string, unknown>, files: Record<string, string>) {
-	current = fixture({ ...WEB_PACKAGE, thinkrail: { api: "1.0", ...thinkrail } }, files);
+	current = fixture({ ...WEB_PACKAGE, thinkrail: { api: "1.1", ...thinkrail } }, files);
 	return current;
 }
 
@@ -50,7 +50,7 @@ describe("the build never writes over its own inputs", () => {
 	it("refuses a web output that is the --entry", async () => {
 		const { root } = setup({ web: "./web/index.js" }, { "web/index.js": ENTRY });
 		expect(await refused(root, { entry: "web/index.js" })).toBe(
-			`"web" (${normalize("web/index.js")}) would overwrite --entry (${normalize("web/index.js")}): the build's outputs must be files of their own, such as ./dist/web.js and ./dist/web.css.`,
+			'"web" (web/index.js) would overwrite --entry (web/index.js): the build\'s outputs must be files of their own, such as ./dist/web.js and ./dist/web.css.',
 		);
 		expect(read(root, "web/index.js")).toBe(ENTRY);
 	});
@@ -62,7 +62,7 @@ describe("the build never writes over its own inputs", () => {
 			{ "web/index.js": 'export { app as default } from "./app.js";\n', "web/app.js": app },
 		);
 		expect(await refused(root, { entry: "web/index.js" })).toContain(
-			`"web" (${normalize("web/app.js")}) would overwrite a module the web entry imports (${normalize("web/app.js")})`,
+			'"web" (web/app.js) would overwrite a module the web entry imports (web/app.js)',
 		);
 		expect(read(root, "web/app.js")).toBe(app);
 		expect(readdirSync(join(root, "web")).sort()).toEqual(["app.js", "index.js"]);
@@ -78,7 +78,7 @@ describe("the build never writes over its own inputs", () => {
 			},
 		);
 		expect(await refused(root, { entry: "web/index.js" })).toContain(
-			`"web" (${normalize("web/app.js")}) would overwrite a module the web entry imports (${normalize("web/app.js")})`,
+			'"web" (web/app.js) would overwrite a module the web entry imports (web/app.js)',
 		);
 		expect(read(root, "web/app.js")).toBe(app);
 	});
@@ -94,7 +94,7 @@ describe("the build never writes over its own inputs", () => {
 			},
 		);
 		expect(await refused(root, { css: "styles/own.css" })).toContain(
-			`"styles" (${normalize("styles/shared.css")}) would overwrite a stylesheet the build reads`,
+			'"styles" (styles/shared.css) would overwrite a stylesheet the build reads',
 		);
 		expect(read(root, "styles/shared.css")).toBe(shared);
 		expect(existsSync(join(root, "dist/web.js"))).toBe(false);
@@ -105,7 +105,7 @@ describe("the build never writes over its own inputs", () => {
 		mkdirSync(join(root, "dist"));
 		symlinkSync(join(root, "web/index.tsx"), join(root, "dist/web.js"));
 		expect(await refused(root)).toContain(
-			`"web" (${normalize("dist/web.js")}) would overwrite the web entry (${normalize("web/index.tsx")})`,
+			'"web" (dist/web.js) would overwrite the web entry (web/index.tsx)',
 		);
 		expect(read(root, "web/index.tsx")).toBe(ENTRY);
 	});
@@ -116,7 +116,7 @@ describe("the build never writes over its own inputs", () => {
 			{ "web/index.tsx": ENTRY, "dist/web.js": "/* mine */\n" },
 		);
 		expect(await refused(root, { css: "dist/web.js" })).toContain(
-			`"web" (${normalize("dist/web.js")}) would overwrite --css (${normalize("dist/web.js")})`,
+			'"web" (dist/web.js) would overwrite --css (dist/web.js)',
 		);
 		expect(read(root, "dist/web.js")).toBe("/* mine */\n");
 	});
@@ -127,7 +127,7 @@ describe("the build never writes over its own inputs", () => {
 			{ "web/index.tsx": ENTRY, "styles/own.css": ".a{}\n" },
 		);
 		expect(await refused(root, { css: "./styles/own.css" })).toContain(
-			`"styles" (${normalize("styles/own.css")}) would overwrite --css (${normalize("styles/own.css")})`,
+			'"styles" (styles/own.css) would overwrite --css (styles/own.css)',
 		);
 		expect(read(root, "styles/own.css")).toBe(".a{}\n");
 	});
@@ -138,7 +138,7 @@ describe("the build never writes over its own inputs", () => {
 			{ "web/index.tsx": ENTRY, "dist/web.js": SERVER },
 		);
 		expect(await refused(root)).toContain(
-			`"web" (${normalize("dist/web.js")}) would overwrite the "server" file (${normalize("dist/web.js")})`,
+			'"web" (dist/web.js) would overwrite the "server" file (dist/web.js)',
 		);
 		expect(read(root, "dist/web.js")).toBe(SERVER);
 	});
@@ -147,9 +147,7 @@ describe("the build never writes over its own inputs", () => {
 		const { root } = setup({ web: "./dist/web.js" }, { "web/index.tsx": ENTRY });
 		mkdirSync(join(root, "dist"));
 		symlinkSync(join(root, "package.json"), join(root, "dist/web.js"));
-		expect(await refused(root)).toContain(
-			`"web" (${normalize("dist/web.js")}) would overwrite package.json`,
-		);
+		expect(await refused(root)).toContain('"web" (dist/web.js) would overwrite package.json');
 		expect(JSON.parse(read(root, "package.json")).name).toBe(WEB_PACKAGE.name);
 	});
 
@@ -160,7 +158,7 @@ describe("the build never writes over its own inputs", () => {
 		);
 		symlinkSync(join(root, "dist/web.js"), join(root, "dist/web.css"));
 		expect(await refused(root)).toContain(
-			`"web" (${normalize("dist/web.js")}) would overwrite "styles" (${normalize("dist/web.css")})`,
+			'"web" (dist/web.js) would overwrite "styles" (dist/web.css)',
 		);
 		expect(read(root, "dist/web.js")).toBe("/* previous */\n");
 	});
@@ -168,14 +166,14 @@ describe("the build never writes over its own inputs", () => {
 	it("refuses an output nested in an input", async () => {
 		const { root } = setup({ web: "./web/index.tsx/web.js" }, { "web/index.tsx": ENTRY });
 		expect(await refused(root)).toContain(
-			`"web" (${normalize("web/index.tsx/web.js")}) and the web entry (${normalize("web/index.tsx")}) overlap, one inside the other`,
+			'"web" (web/index.tsx/web.js) and the web entry (web/index.tsx) overlap, one inside the other',
 		);
 	});
 
 	it("refuses an output that is a directory", async () => {
 		const folder = setup({ web: "./dist/web.js" }, { "web/index.tsx": ENTRY, "dist/web.js/a": "" });
 		expect(await refused(folder.root)).toBe(
-			`"web" (${normalize("dist/web.js")}) is a directory: point it at a file the build owns.`,
+			'"web" (dist/web.js) is a directory: point it at a file the build owns.',
 		);
 		expect(existsSync(join(folder.root, "dist/web.js/a"))).toBe(true);
 	});
@@ -194,7 +192,7 @@ describe("the build never writes over its own inputs", () => {
 		const insensitive = existsSync(join(root, "PACKAGE.JSON"));
 		if (insensitive) {
 			expect(await refused(root, { entry: "web/index.js" })).toContain(
-				`"web" (${normalize("WEB/Index.js")}) would overwrite --entry (${normalize("web/index.js")})`,
+				'"web" (WEB/Index.js) would overwrite --entry (web/index.js)',
 			);
 		} else {
 			await buildExtension({ root, entry: "web/index.js", assetsDir: ASSETS });
