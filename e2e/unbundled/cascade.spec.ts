@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { openAppFresh } from "../fixtures/app";
 import { readBundledCss } from "../fixtures/nativeStyles";
-import { baselineExtensionSources } from "../fixtures/standaloneExtensions";
+import { baselineWebExtensionSources } from "../fixtures/standaloneExtensions";
 
 // The computed-style comparison sees only the state on screen. This one needs no state: for the classes
 // of each extension and of the shared components it can restyle, the app's cascade must hold the same rules in the same order as when they are
@@ -10,7 +10,7 @@ import { baselineExtensionSources } from "../fixtures/standaloneExtensions";
 test("every class an extension uses has the ordinary app's rules, in the ordinary app's order", async ({
 	page,
 }) => {
-	const sources = baselineExtensionSources();
+	const sources = baselineWebExtensionSources();
 	await openAppFresh(page);
 	await expect(page.locator("link[data-thinkrail-extension]")).toHaveCount(sources.length);
 	await page.waitForLoadState("networkidle");

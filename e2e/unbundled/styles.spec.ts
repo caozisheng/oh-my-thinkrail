@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { openAppFresh } from "../fixtures/app";
 import { E2E_DATA_DIR } from "../fixtures/paths";
-import { baselineExtensionSources } from "../fixtures/standaloneExtensions";
+import { baselineWebExtensionSources } from "../fixtures/standaloneExtensions";
 
 const LINKS = "link[data-thinkrail-extension]";
 
@@ -41,7 +41,7 @@ async function joinedUtilities(page: Page, links: number, bare: number): Promise
 test("extensions' utilities join the app's cascade in place, whatever the order, and leave with them", async ({
 	page,
 }) => {
-	const sources = baselineExtensionSources();
+	const sources = baselineWebExtensionSources();
 	await openAppFresh(page);
 	const all = await joinedUtilities(page, sources.length, 0);
 

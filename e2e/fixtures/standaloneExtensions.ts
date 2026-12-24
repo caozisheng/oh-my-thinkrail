@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { E2E_DATA_DIR } from "./paths";
 import type { E2eWire } from "./wire";
@@ -23,6 +23,15 @@ const LOAD_TIMEOUT_MS = 60_000;
 export function baselineExtensionSources(): string[] {
 	const dir = process.env[STANDALONE_EXTENSIONS_ENV];
 	return dir ? NAMES.map((name) => join(dir, name)) : [];
+}
+
+export function baselineWebExtensionSources(): string[] {
+	return baselineExtensionSources().filter((source) => {
+		const manifest = JSON.parse(readFileSync(join(source, "package.json"), "utf8")) as {
+			thinkrail: { web?: string };
+		};
+		return manifest.thinkrail.web !== undefined;
+	});
 }
 
 export function declareStandaloneExtensions(): void {

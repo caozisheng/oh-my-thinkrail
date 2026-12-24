@@ -270,7 +270,10 @@ async function hintMode() {
 
 async function shell() {
 	const extensions = currentWebExtensions();
-	assert.deepEqual(extensions.map(({ name }) => name).sort(), names);
+	assert.deepEqual(
+		extensions.map(({ name }) => name).sort(),
+		names.filter((name) => name !== "tomato-issue-workflow"),
+	);
 	assert.deepEqual(enabledWebExtensions(names), []);
 	assert.deepEqual(extensionPanels(enabledWebExtensions(names)), []);
 	for (const [tool, owner] of Object.entries(tools))

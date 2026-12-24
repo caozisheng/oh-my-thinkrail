@@ -390,11 +390,13 @@ large delta.
 ## Installed extensions without the built-in ones
 
 `bun run e2e:unbundled [playwright args]` proves that a shipped extension works the same as a package. It
-stages the seven real extensions as packages outside the repository
+stages all eight real extensions, including Tomato's server-only skills, as packages outside the repository
 (`scripts/check-extension-packages.ts --stage`), builds the app with none of them in its code or its
 Tailwind scan (`build:unbundled`), boots the ordinary host with its composition lists and reserved names
 emptied (`fixtures/unbundledHost.mjs`), installs the packages through `extensions.json`, and runs the
-extensions' own specs unchanged. `resetState` restores that set between tests.
+extensions' own specs unchanged. `resetState` restores that set between tests. Stylesheet and
+cascade assertions select only staged manifests that declare a web half; server-only packages still
+participate in catalog and load readiness.
 
 - **Looks.** Every `shot()` in these specs also compares the computed styles of every element on the page,
   and its `::before` / `::after`, with the same DOM under the ordinary build's stylesheet
