@@ -43,8 +43,8 @@ Settings → Extensions shows switches and validated CIDR editors in the extensi
 (copy from locale keys; disabled while the extension is off; capability-gated by protocol). Values live
 in `AppConfig.extensionSettings`; changes reload open chats after their current turn ends.
 Ask-user-question's `richPreviews` was the first consumer. **Queries and panels**
-exist too, with session insights ([[module-ext-session-insights]]) as their first consumer; they are
-built-in only (§ Installed extensions). Settings beyond the supported boolean and CIDR-list types, a
+exist too, with session insights ([[module-ext-session-insights]]) as their first consumer; public
+API 1.1 makes them available to installed extensions (§ Installed extensions). Settings beyond the supported boolean and CIDR-list types, a
 per-workspace on/off override and store contributions are explicit deferrals, not gaps. The on/off switch covers everything an
 extension contributes — its factories, its tools in live sessions, the skills of its `skillPackages`,
 its queries (refused while off) and its panels (a placeholder while off) — the way removing a package in
@@ -52,7 +52,7 @@ pi drops its extensions and skills together.
 
 ## Shape — two entrypoints, no root barrel
 
-- `./server` — default export `{ name, title?, description?, extensions, sessionExtensions?, childSessionExtensions?, interactiveTools?, artifactTools?, settings?, childExtensions?, skillPackages?, supersedesPackages?, apiVersion?, history?, queries? } satisfies ServerExtension`,
+- `./server` — default export `{ name, title?, description?, extensions, sessionExtensions?, interactiveTools?, artifactTools?, settings?, childExtensions?, skillPackages?, supersedesPackages?, apiVersion?, history?, queries? } satisfies ServerExtension`,
   the type imported with `import type` from `@thinkrail/extension-sdk/server`, so no SDK runs on the host
   (`title` / `description` are Settings display copy; `supersedesPackages` names vanilla pi packages the
   extension replaces, whose user-installed extensions the host leaves out of its sessions while the
@@ -97,7 +97,8 @@ pi drops its extensions and skills together.
   extension's global `commands` as the rebindable chord that opens it, and a `badge` names a cheap query
   whose count the shell shows on those entry points ([[module-extension-api]]). A panel receives `PanelProps { host, params }` and
   reaches the host only through that `PanelHost`, never the store or transport. Heavy renderers stay lazy
-  in native builds. The host consumes descriptors, not named exports; shared Markdown diagrams live in
+  in native builds. The host consumes descriptors, with the documented Web access factory used only for fork setting
+  composition; shared Markdown diagrams live in
   [[module-resource-renderers]] independently of the Visualize registration.
 
 Future capabilities are added to these objects when a real consumer needs them, the way settings, queries

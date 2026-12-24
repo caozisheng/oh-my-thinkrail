@@ -14,6 +14,7 @@ references:
 
 Bundled extensions use public SDK 1.1 for shell contributions, tool presentation, history and queries.
 Standalone package regression covers Tomato's server-only skills alongside the seven web halves.
+The SDK-only questionnaire renderer retains the fork's v112 Discuss capability floor.
 The host composes the Web access CIDR-list adapter through the extension's exported factory so parent and child sessions retain
 the saved trusted-network settings. Mermaid presentation lives in shared resource renderers; chat
 retains its local KaTeX math support. A single Escape closes the Resources card and its row preview.
