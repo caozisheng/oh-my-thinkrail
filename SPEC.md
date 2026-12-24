@@ -18,6 +18,10 @@ The SDK-only questionnaire renderer retains the fork's v112 Discuss capability f
 The host composes the Web access CIDR-list adapter through the extension's exported factory so parent and child sessions retain
 the saved trusted-network settings. Mermaid presentation lives in shared resource renderers; chat
 retains its local KaTeX math support. A single Escape closes the Resources card and its row preview.
+Web access reads CIDR settings when pi loads each parent or child factory: an active turn keeps its
+snapshot, settlement reload adopts saved ranges, and an idle refresh revokes removed ranges.
+Tomato's skill discovery verifies that the descriptor resolves its owning package's manifest,
+independently of whether distribution uses a package name or an owner-relative specifier.
 Upstream CLI installation uses install.thinkrail.ai; fork desktop feeds remain explicitly stamped
 from this repository and fork CLI releases still require manual replacement.
 

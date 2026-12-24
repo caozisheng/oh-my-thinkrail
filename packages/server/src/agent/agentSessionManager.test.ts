@@ -2356,7 +2356,8 @@ test("saved CIDR ranges reach an existing chat after settlement and are revoked 
 		}
 		expect((await probe("cidr-inflight", true)).isError).toBe(true);
 		await waitForReload(1);
-		expect((await probe("cidr-allowed")).isError).toBeFalsy();
+		const allowed = await probe("cidr-allowed");
+		expect(allowed.isError, JSON.stringify(allowed)).toBeFalsy();
 		ranges = [];
 		refreshExtensionTools();
 		await waitForReload(2);

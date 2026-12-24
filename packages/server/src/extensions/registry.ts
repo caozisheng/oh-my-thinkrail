@@ -19,9 +19,11 @@ const webAccessWithSettings: ServerExtension = {
 	extensions: [],
 	childExtensions: [],
 	settings: { allowRanges: { type: "cidr-list", default: [] } },
-	sessionExtensions: (services) => [webAccessForRanges(services.cidrListSetting("allowRanges"))],
+	sessionExtensions: (services) => [
+		(pi) => webAccessForRanges(services.cidrListSetting("allowRanges"))(pi),
+	],
 	childSessionExtensions: (settings) => [
-		webAccessForRanges(settings.cidrListSetting("allowRanges")),
+		(pi) => webAccessForRanges(settings.cidrListSetting("allowRanges"))(pi),
 	],
 };
 

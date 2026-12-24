@@ -11,6 +11,8 @@ tags: [extensions, public-surface-checked]
 The registry augments Web access's SDK-compatible default descriptor with the fork-only CIDR
 setting and parent/child factories from its exported `webAccessForRanges`; extension code imports
 SDK types only. The installable descriptor uses ordinary upstream defaults.
+The wrapper reads the setting inside the pi factory, since a loader reuses its factory list across
+reloads. Reading it while constructing that list would freeze the first setting snapshot.
 
 ## Responsibility
 
