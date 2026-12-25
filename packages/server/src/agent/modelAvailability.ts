@@ -10,12 +10,6 @@ const LISTING_TIMEOUT_MS = 5_000;
 const LISTING_TTL_MS = 60_000;
 const DATE_SUFFIX = /^-(?:\d{8}|\d{4}-\d{2}-\d{2})$/;
 
-const HIDDEN_PROVIDER_IDS: ReadonlySet<string> = new Set(["google-ai-ultra"]);
-
-export function isHiddenProvider(providerId: string): boolean {
-	return HIDDEN_PROVIDER_IDS.has(providerId);
-}
-
 export type ModelAvailabilityRuntime = Pick<
 	ModelRuntime,
 	"getAvailableSnapshot" | "getModels" | "isUsingOAuth"
@@ -42,10 +36,7 @@ export function setModelListingPublisher(publisher: (() => void) | null): void {
 }
 
 export function accountAvailableModels(runtime: ModelAvailabilityRuntime): readonly Model<Api>[] {
-	const all = runtime.getAvailableSnapshot();
-	const snapshot = all.some((model) => isHiddenProvider(model.provider))
-		? all.filter((model) => !isHiddenProvider(model.provider))
-		: all;
+	const snapshot = runtime.getAvailableSnapshot();
 	const chatgpt = chatgptAllowlist(runtime);
 	const listings = listingStates.get(runtime)?.listings;
 	if (!chatgpt && !listings?.size) return snapshot;

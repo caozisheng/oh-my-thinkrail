@@ -86,12 +86,25 @@ describe("startLogin", () => {
 		expect(frames).toEqual([]);
 	});
 
-	test("refuses a provider the host hides, before pi's login runs", async () => {
-		const h = install(async () => {});
-		expect(() => startLogin("google-ai-ultra")).toThrow("Unknown provider: google-ai-ultra");
+	test("starts Google AI Ultra OAuth sign-in through the runtime bridge", async () => {
+		const h = install(async (_id, i) => {
+			i.notify({ type: "auth_url", url: "https://accounts.google.com/o/oauth2/v2/auth?x=1" });
+		});
+		const { loginId } = startLogin("google-ai-ultra");
 		await tick();
-		expect(h.loginCalls()).toEqual([]);
-		expect(h.frames).toEqual([]);
+		expect(h.loginCalls()).toEqual([["google-ai-ultra", "oauth"]]);
+		expect(h.frames).toEqual([
+			{
+				loginId,
+				providerId: "google-ai-ultra",
+				frame: { kind: "authUrl", url: "https://accounts.google.com/o/oauth2/v2/auth?x=1" },
+			},
+			{
+				loginId,
+				providerId: "google-ai-ultra",
+				frame: { kind: "success" },
+			},
+		]);
 	});
 
 	test.each(["configure", "activate"])(

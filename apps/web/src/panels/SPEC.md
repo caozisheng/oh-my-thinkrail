@@ -675,7 +675,10 @@ the shared **`useProviderAuth`** hook, which `ProvidersSettings` uses too: the s
 without a push — `startLogin` / `logout`, and the store-driven
 `LoginDialog` node. For an `anthropic` login started as `oauth` (`LoginState.method`), the node carries the sign-in
 `chat/ExtraUsageNotice` while the report's `warnings.anthropicExtraUsage` is not `false`
-(`warnsExtraUsageOnSignIn`; an older host's report has no `warnings`, so the notice shows). Exactly one surface mounts that node: Settings → Providers while Settings is open, otherwise the
+(`warnsExtraUsageOnSignIn`; an older host's report has no `warnings`, so the notice shows). For a
+`google-ai-ultra` login (`showsGoogleUnpaidTermsOnSignIn`), the same `notice` slot carries
+`GoogleUnpaidTermsNotice` with the link to Google's Unpaid Services terms, because `LoginDialog` keeps
+loopback sign-in progress focused on waiting for the browser rather than rendering transient `info` frames. Exactly one surface mounts that node: Settings → Providers while Settings is open, otherwise the
 connect surface (`ownsLoginDialog`), so a login never renders two stacked dialogs. **Post-connect handoff:**
 when a provider that was not configured when the surface opened becomes configured — an OAuth / API-key
 login or a Central connect alike; the surface's first report is that baseline, even one whose re-read is still

@@ -174,7 +174,7 @@ recovery; they are not the default execution path when the direct capability is 
     model, so the chat restores it once that provider returns. The same guard covers a session the host
     creates or attaches **without** a model (no model is offered at all, or the transcript records none):
     `createAgentSession` then picks one from pi's own unfiltered snapshot, and when that pick is a model
-    of the runtime that is not in `settledAvailableModels` (a hidden provider's, or one the account is not
+    of the runtime that is not in `settledAvailableModels` (one the account is not
     served) the chat reports
     `model: null`, omits `contextUsage` from `getSessionStats` (keeping recorded token and cost totals),
     reports `model: null` and `contextWindow: null` in `getContextBreakdown`, and `admitRun` rejects runs
@@ -211,25 +211,10 @@ recovery; they are not the default execution path when the direct capability is 
     `provider.changed` so the picker re-reads; an unknown wire or a never-read listing filters nothing,
     and a failed re-read keeps the last listing. Failures log only a closed count, never provider ids or
     the provider's error text. Direct API keys and other subscriptions keep pi's catalog: no listing was verified to
-    agree with pi's aliases there.
-    It also owns the **hidden providers** (`isHiddenProvider`, today only `google-ai-ultra`): a provider pi
-    ships that ThinkRail does not offer. Its models never pass the snapshot read, it is left out of the
-    generation's `provider.status` allowlist (and `statusProviderIds` filters it out even if a user
-    extension registers that id), `delegation` enforces it at subagent model selection (`availableModels`
-    through `settledAvailableModels`) and child admission (`isModelAllowed`), `piRuntime` guards every
-    shared `ModelRuntime`'s `resolveModel`, `getAuth`, `checkAuth`, `hasConfiguredAuth`, and network
-    catalog `refresh` (excluding hidden provider ids while keeping local availability passes intact) so
-    neither a virtual-model router, a network catalog refresh, nor any direct or delegated request can
-    resolve credentials, probe catalogs, or stream through a
-    hidden provider, and `auth` refuses a sign-in
-    for it, so a sign-in the pi CLI stored for it reaches no picker, default, delegated run or chat run,
-    and a chat saved on one of its models opens as "saved
-    model unavailable". Pi's own catalog and availability pass still see that credential (the host does not
-    patch pi's runtime to drop the provider), while the shared runtime's auth and routing guards block any
-    use of it. Pi 1.9.0's Google AI Ultra plan signs in with pi's own Google OAuth client, which pi's
-    source describes as approved by Google for pi only ("forks and other apps must register their own
-    client"); offering it from a JetBrains app is a product and compliance decision, taken as "hide" for
-    now (removal gate in [[pi-compatibility]]).
+    agree with pi's aliases there. This fork does not hide pi's built-in `google-ai-ultra` OAuth
+    subscription provider: its models pass `settledAvailableModels`, `provider.status` and `startLogin`
+    expose it as an ordinary OAuth provider, delegation admits its models, and `oneshot` prefers
+    `gemini-3.5-flash-lite` for cheap one-shot requests.
   - `modelDefaults` — `piDefaultModelRef()` reads pi's global `defaultProvider`/`defaultModel`, undefined when
     either is unset or the file is unreadable. `preferredDefaultModel(available)`: pi's `defaultModelPerProvider` in pi's order,
     then any available model whose id is one of those defaults, else the first available model. Pi does

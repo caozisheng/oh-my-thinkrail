@@ -53,15 +53,32 @@ test("user extension providers join the status allowlist, Central wins on overla
 	).toEqual(["anthropic", "vertex-ext", "custom-gw-1a2b3c"]);
 });
 
-test("hidden providers never appear in status ids, even when registered by a user extension", () => {
+test("Google AI Ultra stays in status ids and reports as an OAuth-only subscription provider", () => {
 	expect(
 		statusProviderIds(
 			new Set(["anthropic", "google-ai-ultra"]),
 			new Set(),
 			["anthropic", "google-ai-ultra"],
-			new Set(["vertex-ext", "google-ai-ultra"]),
+			new Set(["vertex-ext"]),
 		),
-	).toEqual(["anthropic", "vertex-ext"]);
+	).toEqual(["anthropic", "google-ai-ultra", "vertex-ext"]);
+
+	const report = buildProviderReport(
+		sources({
+			modelProviderIds: new Set(["google-ai-ultra"]),
+			oauthProviders: [{ id: "google-ai-ultra", name: "Google AI Ultra plan" }],
+			displayName: (id) => (id === "google-ai-ultra" ? "Google AI Ultra plan" : id),
+			apiKeyLogin: () => false,
+		}),
+	);
+	expect(report.providers).toEqual([
+		{
+			id: "google-ai-ultra",
+			name: "Google AI Ultra plan",
+			configured: false,
+			canOAuth: true,
+		},
+	]);
 });
 
 describe("buildProviderReport", () => {

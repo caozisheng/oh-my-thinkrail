@@ -26,6 +26,7 @@ const CHEAP_MODELS: ReadonlyArray<readonly [provider: string, idPrefix: string]>
 	["openai", "gpt-4.1-mini"],
 	["google", "gemini-2.5-flash"],
 	["google", "gemini-flash"],
+	["google-ai-ultra", "gemini-3.5-flash-lite"],
 	["xai", "grok-build"],
 ];
 
