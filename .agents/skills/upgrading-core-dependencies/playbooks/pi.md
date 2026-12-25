@@ -106,9 +106,8 @@ These fail loudly when pi moves. Follow pi's change; never re-baseline blindly.
   throwing while streaming) against the host's reload gate and ordered shutdown.
 - **New upstream defaults with cost** (idle cache warming in 1.5.1). Ask the user; see `../SKILL.md`.
 - **New providers and sign-ins.** `ModelRuntime.create` can add a provider the host then lists by itself
-  (1.9.0's `google-ai-ultra`, with an OAuth client licensed to pi). Diff `model-runtime.js` and
-  `client-identity.js`, and ask the user before one reaches the provider list. Hiding one goes through
-  `isHiddenProvider`.
+  (for example, 1.9.0's `google-ai-ultra`). Diff `model-runtime.js` and `client-identity.js`, verify
+  provider glyphs and login notices, and confirm whether any new provider should be exposed.
 - **Pi's own choices behind the host's filters.** Wherever the host narrows what pi offers (models,
   providers), check the paths where pi decides alone, such as `createAgentSession` picking an initial
   model from its unfiltered snapshot.

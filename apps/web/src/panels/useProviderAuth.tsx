@@ -1,11 +1,14 @@
+import { RiInformationLine as Info } from "@remixicon/react";
 import type { ProviderStatusReport } from "@thinkrail/contracts";
-import { t as translate } from "@thinkrail/locales/react";
+import { t as translate, useT } from "@thinkrail/locales/react";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { LoginDialog, type LoginState } from "@/auth";
-import { ExtraUsageNotice } from "@/chat/ExtraUsageNotice";
+import { ExtraUsageNotice, NoticeLink } from "@/chat/ExtraUsageNotice";
 import { selectLoginBusy, toast, useAppStore } from "@/store";
 import { errorText, getTransport } from "@/transport";
 import { reloadProviderStatus, useProviderStatus } from "./useProviderStatus";
+
+export const GOOGLE_UNPAID_TERMS_URL = "https://ai.google.dev/gemini-api/terms#unpaid-services";
 
 let pendingStart: { abandoned: boolean } | null = null;
 
@@ -52,6 +55,33 @@ export function warnsExtraUsageOnSignIn(
 		login.providerId === "anthropic" &&
 		login.method === "oauth" &&
 		report?.warnings?.anthropicExtraUsage !== false
+	);
+}
+
+export function showsGoogleUnpaidTermsOnSignIn(
+	login: Pick<LoginState, "providerId" | "method">,
+): boolean {
+	return login.providerId === "google-ai-ultra" && login.method !== "api_key";
+}
+
+export function GoogleUnpaidTermsNotice() {
+	const t = useT();
+	return (
+		<div
+			role="note"
+			data-testid="google-unpaid-terms-notice"
+			className="flex items-start gap-8 rounded-sm border border-feedback-info-muted bg-feedback-info-subtle px-12 py-8 text-left"
+		>
+			<Info className="mt-2 size-14 shrink-0 text-feedback-info" aria-hidden />
+			<div className="flex min-w-0 flex-1 flex-col gap-4 tr-text-ui text-text-default">
+				<p>{t("auth.login.googleUnpaidTermsBody")}</p>
+				<div className="flex flex-wrap items-center gap-x-16 gap-y-4">
+					<NoticeLink href={GOOGLE_UNPAID_TERMS_URL}>
+						{t("auth.login.googleUnpaidTermsLink")}
+					</NoticeLink>
+				</div>
+			</div>
+		</div>
 	);
 }
 
@@ -105,6 +135,12 @@ export function useProviderAuth({ ownsLoginDialog }: { ownsLoginDialog: boolean 
 		"";
 
 	const warnExtraUsage = activeLogin ? warnsExtraUsageOnSignIn(activeLogin, report) : false;
+	const showGoogleTerms = activeLogin ? showsGoogleUnpaidTermsOnSignIn(activeLogin) : false;
+	const notice = warnExtraUsage ? (
+		<ExtraUsageNotice context="signIn" />
+	) : showGoogleTerms ? (
+		<GoogleUnpaidTermsNotice />
+	) : undefined;
 
 	const loginDialog =
 		activeLogin && ownsLoginDialog ? (
@@ -112,7 +148,7 @@ export function useProviderAuth({ ownsLoginDialog }: { ownsLoginDialog: boolean 
 				key={activeLogin.loginId}
 				state={activeLogin}
 				providerName={loginProviderName}
-				{...(warnExtraUsage ? { notice: <ExtraUsageNotice context="signIn" /> } : {})}
+				{...(notice ? { notice } : {})}
 				onReply={(value) => {
 					getTransport()
 						.request("provider.loginReply", { loginId: activeLogin.loginId, value })

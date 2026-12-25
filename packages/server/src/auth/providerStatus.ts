@@ -10,7 +10,6 @@ import { jbcentralInstall } from "@thinkrail/shared/jbcentral";
 import {
 	describeProviderAuth,
 	globalProviderWarnings,
-	isHiddenProvider,
 	type ProviderAuthFacts,
 	settledAvailableModels,
 	usePiRuntime,
@@ -88,9 +87,7 @@ export function statusProviderIds(
 ): string[] {
 	const added = current.filter((id) => isCustomEndpointId(id) && !opaque.has(id));
 	const extensionAdded = [...extension].filter((id) => !opaque.has(id));
-	return [...new Set([...allowlist, ...extensionAdded, ...added])].filter(
-		(id) => !isHiddenProvider(id),
-	);
+	return [...new Set([...allowlist, ...extensionAdded, ...added])];
 }
 
 export async function getProviderStatus(): Promise<ProviderStatusReport> {

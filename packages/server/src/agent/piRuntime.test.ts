@@ -816,7 +816,7 @@ test("network catalog refresh excludes hidden providers even with a stored sign-
 		);
 		await refreshCatalogs(runtime, { force: true });
 		expect(paths.some((path) => path.includes("anthropic"))).toBe(true);
-		expect(paths.some((path) => path.includes("google-ai-ultra"))).toBe(false);
+		expect(paths.some((path) => path.includes("google-ai-ultra"))).toBe(true);
 		expect(runtime.getModel("added-later", "fresh-model")).toBeDefined();
 		expect(
 			runtime

@@ -78,7 +78,7 @@ test("Sign in with ChatGPT offers only the models the ChatGPT backend serves", a
 	);
 });
 
-test("pi's Google AI Ultra plan is hidden: its models are never offered, even with a stored sign-in", async () => {
+test("pi's Google AI Ultra plan is offered with a stored sign-in and included in provider status", async () => {
 	const runtime = await runtimeWith({
 		"google-ai-ultra": async () => ({
 			type: "oauth",
@@ -86,20 +86,20 @@ test("pi's Google AI Ultra plan is hidden: its models are never offered, even wi
 			refresh: "refresh",
 			expires: Date.now() + 3_600_000,
 		}),
-		anthropic: async () => ({ type: "api_key", key: "sk-test" }),
 	});
 	expect(runtime.getProvider("google-ai-ultra")?.auth.oauth).toBeDefined();
-	expect(
-		runtime.getAvailableSnapshot().filter((model) => model.provider === "google-ai-ultra").length,
-	).toBeGreaterThan(0);
-	expect(modelIds(runtime, "google-ai-ultra")).toEqual([]);
-	expect(modelIds(runtime, "anthropic").length).toBeGreaterThan(0);
+	const catalogIds = runtime.getModels("google-ai-ultra").map((model) => model.id);
+	expect(catalogIds.length).toBeGreaterThan(0);
+	expect(modelIds(runtime, "google-ai-ultra")).toEqual(catalogIds);
+	expect(preferredDefaultModel(settledAvailableModels(runtime))).toMatchObject({
+		provider: "google-ai-ultra",
+		id: PI_DEFAULT_MODEL_PER_PROVIDER["google-ai-ultra"],
+	});
 	configurePiRuntime(runtime);
 	try {
 		const generation = await getPiRuntimeGeneration();
-		expect(generation.providerStatusIds.has("google-ai-ultra")).toBe(false);
-		expect(generation.providerStatusNames.has("google-ai-ultra")).toBe(false);
-		expect(generation.providerStatusIds.has("anthropic")).toBe(true);
+		expect(generation.providerStatusIds.has("google-ai-ultra")).toBe(true);
+		expect(generation.providerStatusNames.get("google-ai-ultra")).toBe("Google AI Ultra plan");
 	} finally {
 		configurePiRuntime(null);
 	}

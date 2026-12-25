@@ -6,6 +6,7 @@ import { PROVIDER_GLYPH_SLUGS, readGlyphPaths, renderGlyphsModule } from "./prov
 
 describe("provider glyph pipeline", () => {
 	test("every mapped slug resolves to a path-only 24×24 monochrome icon in the vendored set", () => {
+		expect(PROVIDER_GLYPH_SLUGS["google-ai-ultra"]).toBe("gemini");
 		for (const slug of new Set(Object.values(PROVIDER_GLYPH_SLUGS))) {
 			const paths = readGlyphPaths(slug);
 			expect(paths.length).toBeGreaterThan(0);

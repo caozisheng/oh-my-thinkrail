@@ -39,6 +39,11 @@ test("pickModel(cheap) prefers a known small model (allowlist) over a cheaper un
 		withProvider("cheapo", "cheapo-1", 1),
 	]);
 	expect((await pickModel("cheap"))?.id).toBe("claude-haiku-faux");
+	stubAvailable([
+		withProvider("google-ai-ultra", "gemini-helium", 0),
+		withProvider("google-ai-ultra", "gemini-3.5-flash-lite", 0),
+	]);
+	expect((await pickModel("cheap"))?.id).toBe("gemini-3.5-flash-lite");
 });
 
 test("pickModel(cheap) falls back to the cheapest by token cost when nothing is allowlisted", async () => {

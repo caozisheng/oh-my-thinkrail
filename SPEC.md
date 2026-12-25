@@ -12,6 +12,14 @@ references:
 
 ## Functionality
 
+Settings → Providers → Subscriptions and the onboarding Connect flow expose `pi`'s built-in Google AI
+Ultra plan (`google-ai-ultra`) as an OAuth-only subscription provider with no API-key option, and
+Settings search indexes `google` and `gemini` under Subscriptions. Signing in uses `pi`'s OAuth flow
+and shows Google's Unpaid Services terms notice in the Connect dialog; stored `pi` sign-ins surface
+`Google AI Ultra plan` under Signed in and offer its Gemini models with the Gemini vendor glyph across
+model picking, defaults (`gemini-helium`), cheap one-shot selection (`gemini-3.5-flash-lite`), and
+subagent delegation.
+
 Bundled extensions use public SDK 1.1 for shell contributions, tool presentation, history and queries.
 Standalone package regression covers Tomato's server-only skills alongside the seven web halves.
 The SDK-only questionnaire renderer retains the fork's v112 Discuss capability floor.
@@ -151,6 +159,14 @@ replace newer state or leave a successful write displaying an earlier read error
 
 ## Boundaries and design
 
+Exposing `google-ai-ultra` removes the upstream hidden-provider filter and `ModelRuntime` guards from
+`packages/server` without adding wire fields, protocol versions, or a second credential store.
+`providerStatus` and `providerLogin` pass through `pi`'s `ModelRuntime` directly, and `pi` remains the
+sole owner of Google AI Ultra OAuth sign-in, token refresh, and model metadata; account-scoped ChatGPT
+and proxy-listing filters plus the `unavailableModel: "unoffered"` session guard remain in place. The
+Connect dialog's Unpaid Services terms notice uses `LoginDialog`'s existing `notice` slot from
+`panels/useProviderAuth` and shared locale catalogs, keeping `auth` provider-agnostic.
+
 Coordinated settle-past-attention semantics use additive protocol v164; all existing fork feature
 floors remain unchanged. The paired pi 1.10.0 SDK/core queue patches report consumption before async
 turn preparation; the SDK patch also preserves the fork's 1M default for omitted model windows.
@@ -261,3 +277,12 @@ continue through their existing checksum-verified path; native feed enablement r
 core-supported validation and Windows update qualification.
 The shared native-asset test verifies every generated ICO raster against the SVG source and allows
 up to 60 seconds for the repeated high-resolution rasterization under parallel test load.
+
+Google AI Ultra coverage verifies provider status listing, OAuth sign-in initiation, credential
+resolution, virtual-model routing, catalog refresh inclusion, delegation child admission, cheap
+one-shot model preference (`gemini-3.5-flash-lite`), Gemini glyph mapping, and localized Connect
+dialog notice rendering. The `unavailableModel: "unoffered"` session guard and restored-questionnaire
+behavior remain covered through a proxy-filtered OpenAI runtime (`refreshModelListings`). Browser
+coverage verifies that `Google AI Ultra plan` appears under Settings → Providers → Subscriptions
+without an API-key button and opens the Connect dialog with Google's authorization URL and Unpaid
+Services terms notice.

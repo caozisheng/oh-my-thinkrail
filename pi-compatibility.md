@@ -39,8 +39,8 @@ changed; the three patches still apply with the same logic.
   such a switched-off package loads again (accepted gap, [[submodule-server-agent-packages]]). The custom endpoint editor distinguishes chat entries
   from image and classifier models even when IDs coincide.
 - **Providers.** `defaultModelPerProvider` moves only `google-ai-ultra` to `gemini-helium`.
-  `ModelRuntime.create` still installs pi's restricted client without an opt-out; keep hiding the
-  provider. `findInitialModel` now handles restoration and can refresh recommendations (five-second
+  This fork exposes pi's built-in `google-ai-ultra` OAuth subscription provider directly rather than
+  hiding it. `findInitialModel` now handles restoration and can refresh recommendations (five-second
   deadline). Keep static host preferences including Radius `deepseek-v4.1-flash`; pi can use its
   account recommendation for its own fallback. Neither resolver is public. `getBranchSelection` and
   `isVirtualModel` remain private and unchanged. Scoped catalog refresh now preserves other providers'
@@ -77,8 +77,8 @@ changed; the three patches still apply with the same logic.
   256-token window. Compaction still clips tool output at 2,000 characters without restoring skills.
   Windows shell discovery is cached but Git Bash still uses env/eval and both kill paths still use
   `taskkill /T`; retain the descendant gap. Windows execution requires CI.
-- **Catalogue.** 1,693 → 1,752 chat pairs across 43 chat providers (+116/−57), 1,689 → 1,747 after
-  hiding Google AI Ultra. Highlights: Claude Opus/Sonnet 5.6, Gemini Helium and wider GPT-6.3 Astra
+- **Catalogue.** 1,693 → 1,752 chat pairs across 43 chat providers (+116/−57), all exposed in this
+  fork including `google-ai-ultra`. Highlights: Claude Opus/Sonnet 5.6, Gemini Helium and wider GPT-6.3 Astra
   availability; OpenAI and Azure lose GPT-5 base/mini/nano/pro and o3/o3-pro. Anthropic and OpenAI
   defaults stay `claude-opus-5-5` and `gpt-6.2-sol`. Check default and restored-chat selections.
 
@@ -466,24 +466,6 @@ restart and toggle-reload regressions on upgrades.
   Remove the ChatGPT rule when the installed `providers/openai.js` filters OAuth chat models itself, and
   the listing rule when pi narrows a rerouted provider's catalog to what its endpoint serves; run
   `modelAvailability.test.ts` and `runtimeGenerations.test.ts`.
-- **Hidden Google AI Ultra provider** — [[submodule-server-agent]], `isHiddenProvider` in
-  `modelAvailability.ts`. Pi 1.9.0's `ModelRuntime.create` always adds `google-ai-ultra`, signing in with
-  `PI_GOOGLE_AI_ULTRA_CLIENT`, a Google OAuth client that pi's source calls "approved by Google for pi
-  only. Forks and other apps must register their own client"; pi-ai keeps the provider out of
-  `builtinProviders()` for that reason, and `ModelRuntime.create` has no option to leave it out. The host
-  therefore hides it (a product decision, not a defect workaround): its models never pass
-  `settledAvailableModels`, `provider.status` omits it (including via `statusProviderIds` if a user
-  extension registers that id), delegation enforces it at subagent model selection (`availableModels`) and
-  child admission (`isModelAllowed`), `piRuntime` guards every shared `ModelRuntime`'s `resolveModel`,
-  `getAuth`, `checkAuth`, `hasConfiguredAuth`, and network catalog `refresh` (excluding hidden provider
-  ids while keeping local availability passes intact) before credential resolution, catalog probing, or
-  streaming (covering
-  virtual-model routing and delegated children), and `startLogin` refuses it.
-  **Removal gate:** ThinkRail registers its own Google client and adds the provider with it (pi-ai's
-  `googleAiUltraProvider(client)`), or upstream confirms that pi's client covers applications embedding
-  the SDK. On upgrades re-check that `model-runtime.js` still registers it under that id, and whether a
-  create option to exclude it or to pass a client appeared; run `modelAvailability.test.ts` (it asserts
-  pi itself lists the models with a stored sign-in) and the `startLogin` case in `providerLogin.test.ts`.
 - **Restored model selection** — [[submodule-server-agent]], `piBranchSelection` in
   `agentSessionManager.ts`. A reopened chat is checked against its saved model before pi restores it,
   and that must be pi's virtual-aware `getBranchSelection` (a registered virtual `model_change` holds

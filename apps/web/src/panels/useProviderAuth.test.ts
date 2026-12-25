@@ -1,8 +1,17 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import type { ProviderStatusReport } from "@thinkrail/contracts";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { useAppStore } from "@/store";
 import * as wireTransport from "../transport/wireTransport";
-import { cancelUnownedLogin, startReservedLogin, warnsExtraUsageOnSignIn } from "./useProviderAuth";
+import {
+	cancelUnownedLogin,
+	GOOGLE_UNPAID_TERMS_URL,
+	GoogleUnpaidTermsNotice,
+	showsGoogleUnpaidTermsOnSignIn,
+	startReservedLogin,
+	warnsExtraUsageOnSignIn,
+} from "./useProviderAuth";
 
 const requests: [string, unknown][] = [];
 let resolveStart: (value: { loginId: string }) => void = () => {};
@@ -89,4 +98,21 @@ test("the Connect dialog warns only for an Anthropic OAuth sign-in while pi's se
 	expect(
 		warnsExtraUsageOnSignIn({ providerId: "openai-codex", method: "oauth" }, report(true)),
 	).toBe(false);
+});
+
+test("the Connect dialog shows Google's Unpaid Services notice for Google AI Ultra sign-in", () => {
+	expect(showsGoogleUnpaidTermsOnSignIn({ providerId: "google-ai-ultra", method: "oauth" })).toBe(
+		true,
+	);
+	expect(showsGoogleUnpaidTermsOnSignIn({ providerId: "google-ai-ultra" })).toBe(true);
+	expect(showsGoogleUnpaidTermsOnSignIn({ providerId: "google-ai-ultra", method: "api_key" })).toBe(
+		false,
+	);
+	expect(showsGoogleUnpaidTermsOnSignIn({ providerId: "google", method: "api_key" })).toBe(false);
+	expect(showsGoogleUnpaidTermsOnSignIn({ providerId: "anthropic", method: "oauth" })).toBe(false);
+
+	const html = renderToStaticMarkup(createElement(GoogleUnpaidTermsNotice));
+	expect(html).toContain('data-testid="google-unpaid-terms-notice"');
+	expect(html).toContain(`href="${GOOGLE_UNPAID_TERMS_URL}"`);
+	expect(html).toContain("Unpaid Services terms");
 });

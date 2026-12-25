@@ -140,6 +140,35 @@ test("clicking Sign in (Settings) opens the in-app login dialog, and Cancel dism
 	await expect(dialog).toHaveCount(0);
 });
 
+test("Settings → Providers lists Google AI Ultra under Subscriptions and opens its sign-in dialog", async ({
+	page,
+}) => {
+	await openAppFresh(page);
+	await page.getByTestId("open-settings").click();
+	await expect(page.getByTestId("settings-providers")).toBeVisible();
+
+	const subscriptions = page.getByTestId("providers-subscriptions");
+	const row = subscriptions.locator(
+		'[data-testid="provider-signin-row"][data-provider="google-ai-ultra"]',
+	);
+	await expect(row).toBeVisible();
+	await expect(row).toContainText("Google AI Ultra plan");
+	await expect(row.getByTestId("provider-apikey")).toHaveCount(0);
+
+	await row.getByTestId("provider-signin").click();
+	const dialog = page.getByTestId("login-dialog");
+	await expect(dialog).toBeVisible();
+	await expect(dialog).toHaveAttribute("data-provider", "google-ai-ultra");
+	await expect(dialog.getByTestId("google-unpaid-terms-notice")).toBeVisible();
+	await expect(dialog.getByTestId("login-open-url")).toHaveAttribute(
+		"href",
+		/^https:\/\/accounts\.google\.com\/o\/oauth2\/v2\/auth\?/,
+	);
+
+	await page.getByTestId("login-cancel").click();
+	await expect(dialog).toHaveCount(0);
+});
+
 test("Settings → Providers offers JetBrains AI with host-authoritative Central guidance", async ({
 	page,
 }) => {

@@ -32,10 +32,8 @@ import {
 	createSession,
 	deleteSession,
 	disposeAllSessions,
-	getSessionMessages,
 	getSessionStats,
 	liveParentContext,
-	promptSession,
 	recordSessionUsage,
 	removeSession,
 	removeWorkspaceSessions,
@@ -1391,7 +1389,7 @@ test("the wire mirrors never drift: completion tag and DelegationRunDetails shap
 	expect(typeof pinMirror).toBe("function");
 });
 
-test("hidden provider models are refused across Agent selection, pinned definitions and delegation admission", async () => {
+test("Google AI Ultra models are admitted by delegation when signed in", async () => {
 	const credentials = new InMemoryCredentialStore();
 	await credentials.modify("google-ai-ultra", async () => ({
 		type: "oauth",
@@ -1399,81 +1397,48 @@ test("hidden provider models are refused across Agent selection, pinned definiti
 		refresh: "refresh",
 		expires: Date.now() + 3_600_000,
 	}));
-	const hiddenRuntime = await ModelRuntime.create({
+	const ultraRuntime = await ModelRuntime.create({
 		credentials,
 		modelsPath: null,
 		allowModelNetwork: false,
 	});
-	hiddenRuntime.registerProvider("faux", {
+	ultraRuntime.registerProvider("faux", {
 		api: faux.api,
 		baseUrl: "http://faux.local",
 		apiKey: "test",
 		streamSimple: faux.streamSimple,
 		models: [{ ...faux.getModel(), api: faux.api }],
 	});
-	const hiddenModel = hiddenRuntime.getModels("google-ai-ultra")[0];
-	if (!hiddenModel) throw new Error("pi lists no Google AI Ultra model");
-	const hiddenRef = `${hiddenModel.provider}/${hiddenModel.id}`;
+	const ultraModel = ultraRuntime.getModels("google-ai-ultra")[0];
+	if (!ultraModel) throw new Error("pi lists no Google AI Ultra model");
 
-	const dir = tmpDir("trdel-hidden-provider-");
-	const agentDir = process.env.PI_CODING_AGENT_DIR;
-	if (!agentDir) throw new Error("agent dir not isolated");
-	const personalAgent = join(agentDir, "agents", "ultra-pinned.md");
-	mkdirSync(dirname(personalAgent), { recursive: true });
-	writeFileSync(
-		personalAgent,
-		`---\nname: ultra-pinned\ndescription: Pinned to hidden provider\nmodel: ${hiddenRef}\n---\nTest.\n`,
-	);
-
-	configurePiRuntime(hiddenRuntime);
+	const dir = tmpDir("trdel-ultra-provider-");
+	configurePiRuntime(ultraRuntime);
 	let sessionId: string | undefined;
 	try {
 		const created = await createSession({
 			cwd: dir,
-			workspaceId: "ws-hidden-provider",
+			workspaceId: "ws-ultra-provider",
 			model: { ...faux.getModel(), thinkingLevels: ["off"] },
 		});
 		sessionId = created.sessionId;
-		await expect(
-			delegationServiceFor("ws-hidden-provider").createChild({
-				parent: sessionId,
-				visibility: "hidden",
-				info: { createdBy: "tool:Agent", roleName: "scout", roleSource: "builtin" },
-				session: {
-					systemPrompt: "Test.",
-					model: { provider: hiddenModel.provider, id: hiddenModel.id },
-				},
-			}),
-		).rejects.toThrow(`Unknown model ${hiddenRef}`);
-
-		faux.setResponses([
-			fauxAssistantMessage([
-				fauxToolCall("Agent", {
-					subagent_type: "scout",
-					task: "Use hidden invocation model.",
-					model: hiddenRef,
-				}),
-				fauxToolCall("Agent", {
-					subagent_type: "ultra-pinned",
-					task: "Use hidden pinned model.",
-				}),
-			]),
-			fauxAssistantMessage("ALL_REFUSED"),
-		]);
-		await promptSession(sessionId, "Delegate to the hidden provider.");
-		const { messages } = await getSessionMessages(sessionId, "ws-hidden-provider", dir);
-		const results = messages.filter((m) => m.role === "toolResult");
-		expect(results).toHaveLength(2);
-		for (const result of results) {
-			expect(result.isError).toBe(true);
-			const text = JSON.stringify(result.content);
-			expect(text).toContain(hiddenRef);
-			expect(text).not.toContain(`Available models: ${hiddenRef}`);
-			expect(text).toContain("faux/faux");
+		const child = await delegationServiceFor("ws-ultra-provider").createChild({
+			parent: sessionId,
+			visibility: "hidden",
+			info: { createdBy: "tool:Agent", roleName: "scout", roleSource: "builtin" },
+			session: {
+				systemPrompt: "Test.",
+				model: { provider: ultraModel.provider, id: ultraModel.id },
+			},
+		});
+		try {
+			expect(child.record.parentSessionId).toBe(sessionId);
+			expect(child.record.sessionId.length).toBeGreaterThan(0);
+		} finally {
+			await child.dispose();
 		}
 	} finally {
 		if (sessionId) await removeSession(sessionId);
-		rmSync(personalAgent, { force: true });
 		configurePiRuntime(baseRuntime);
 	}
 });

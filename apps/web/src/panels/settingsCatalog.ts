@@ -174,7 +174,7 @@ export const SETTING = {
 		section: SettingsSection.Providers,
 		label: "settings.providers.subscriptionsGroup",
 		description: "settings.providers.subscriptionsDescription",
-		keywords: ["sign in", "claude", "chatgpt", "copilot", "codex"],
+		keywords: ["sign in", "claude", "chatgpt", "copilot", "codex", "google", "gemini"],
 	},
 	customServers: {
 		id: "custom-servers",
