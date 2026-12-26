@@ -13,12 +13,17 @@ references:
 ## Functionality
 
 Settings → Providers → Subscriptions and the onboarding Connect flow expose `pi`'s built-in Google AI
-Ultra plan (`google-ai-ultra`) as an OAuth-only subscription provider with no API-key option, and
-Settings search indexes `google` and `gemini` under Subscriptions. Signing in uses `pi`'s OAuth flow
-and shows Google's Unpaid Services terms notice in the Connect dialog; stored `pi` sign-ins surface
-`Google AI Ultra plan` under Signed in and offer its Gemini models with the Gemini vendor glyph across
-model picking, defaults (`gemini-helium`), cheap one-shot selection (`gemini-3.5-flash-lite`), and
-subagent delegation.
+Ultra plan (`google-ai-ultra`) alongside the `google` API key action when both are unconfigured,
+matching the other subscription rows and omitting a duplicate standalone `Google` entry from Available
+only while paired. When `google` is already configured, `Google AI Ultra plan` offers Sign in only;
+when `google-ai-ultra` is already configured, `Google` stays available as a standalone API-key row.
+In the Connect provider picker, search matches either the subscription row (`google-ai-ultra`) or its
+paired companion (`google`), and Settings search indexes `google` and `gemini` under Subscriptions.
+Signing in uses `pi`'s OAuth flow and shows Google's Unpaid Services terms notice in the Connect
+dialog, while the paired API key action opens `google`'s masked API-key login without that notice;
+stored `pi` sign-ins surface `Google AI Ultra plan` under Signed in and offer its Gemini models with
+the Gemini vendor glyph across model picking, defaults (`gemini-helium`), cheap one-shot selection
+(`gemini-3.5-flash-lite`), and subagent delegation.
 
 Bundled extensions use public SDK 1.1 for shell contributions, tool presentation, history and queries.
 Standalone package regression covers Tomato's server-only skills alongside the seven web halves.
@@ -163,9 +168,15 @@ Exposing `google-ai-ultra` removes the upstream hidden-provider filter and `Mode
 `packages/server` without adding wire fields, protocol versions, or a second credential store.
 `providerStatus` and `providerLogin` pass through `pi`'s `ModelRuntime` directly, and `pi` remains the
 sole owner of Google AI Ultra OAuth sign-in, token refresh, and model metadata; account-scoped ChatGPT
-and proxy-listing filters plus the `unavailableModel: "unoffered"` session guard remain in place. The
-Connect dialog's Unpaid Services terms notice uses `LoginDialog`'s existing `notice` slot from
-`panels/useProviderAuth` and shared locale catalogs, keeping `auth` provider-agnostic.
+and proxy-listing filters plus the `unavailableModel: "unoffered"` session guard remain in place.
+Pairing `google`'s API key action beside `google-ai-ultra`'s Sign in lives solely in web presentation
+(`panels/ProviderRow`, shared by `ProvidersSettings` and `ConnectProviderOptions`), so wire provider
+capabilities stay truthful (`google-ai-ultra` remains OAuth-only and `google` remains API-key-only) and
+each provider configures or signs out independently. Paired rows keep `google-ai-ultra` on the primary
+focus slot and `google`'s API key on the side slot, combine busy state across both provider IDs during
+an active login, and leave native behavior untouched if `google-ai-ultra` ever reports `canApiKey`
+directly. The Connect dialog's Unpaid Services terms notice uses `LoginDialog`'s existing `notice` slot
+from `panels/useProviderAuth` and shared locale catalogs, keeping `auth` provider-agnostic.
 
 Coordinated settle-past-attention semantics use additive protocol v164; all existing fork feature
 floors remain unchanged. The paired pi 1.10.0 SDK/core queue patches report consumption before async
@@ -280,9 +291,12 @@ up to 60 seconds for the repeated high-resolution rasterization under parallel t
 
 Google AI Ultra coverage verifies provider status listing, OAuth sign-in initiation, credential
 resolution, virtual-model routing, catalog refresh inclusion, delegation child admission, cheap
-one-shot model preference (`gemini-3.5-flash-lite`), Gemini glyph mapping, and localized Connect
-dialog notice rendering. The `unavailableModel: "unoffered"` session guard and restored-questionnaire
-behavior remain covered through a proxy-filtered OpenAI runtime (`refreshModelListings`). Browser
-coverage verifies that `Google AI Ultra plan` appears under Settings → Providers → Subscriptions
-without an API-key button and opens the Connect dialog with Google's authorization URL and Unpaid
-Services terms notice.
+one-shot model preference (`gemini-3.5-flash-lite`), Gemini glyph mapping, localized Connect
+dialog notice rendering, and companion API-key row pairing across all configured/unconfigured states,
+query matching, and primary/side focus slot assignment. The `unavailableModel: "unoffered"` session
+guard and restored-questionnaire behavior remain covered through a proxy-filtered OpenAI runtime
+(`refreshModelListings`). Browser coverage verifies that `Google AI Ultra plan` appears under
+Settings → Providers → Subscriptions with both Sign in (`google-ai-ultra`) and API key (`google`),
+omits the duplicate standalone `google` row from Available while paired, opens the OAuth Connect
+dialog with Google's authorization URL and Unpaid Services terms notice, and opens the `google`
+API-key dialog with a masked key prompt and no Unpaid Services notice.

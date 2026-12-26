@@ -653,7 +653,7 @@ detection found something (below) — above the search, then **one
 searchable list** of every other unconfigured provider in a scroll area 240px tall, capped by the viewport
 down to a 160px floor so a short window loses list height before the page scrolls (~40 providers never grow
 the overlay, and filtering never resizes it): subscription (OAuth-capable) providers, then key-only ones, each row the Settings `ProviderRow` with the same
-buttons as Settings: Sign in where the provider supports it and API key where it accepts one, so the copy's
+buttons as Settings: Sign in where the provider supports it and API key where it accepts one (or where `pairProviderRows` pairs an unconfigured API-key-only companion such as `google` onto an unconfigured OAuth-only row such as `google-ai-ultra`, deduplicating the standalone companion row while both are unconfigured and matching either provider in search via `matchesProviderQuery`), so the copy's
 "or add an API key" holds for every provider. JetBrains AI is not a pi provider but the `air` CLI that configures several, so it keeps the real
 `JetBrainsAiCard` (its Central state machine is never duplicated) — placed like any other option: in **Detected**
 whenever the host's status is not `absent` (Connect, sign-in, start-proxy or update, by state), otherwise a plain
@@ -1377,7 +1377,7 @@ a project picker, the prompt hero, and the reused
   primary/button markup on Sign in / API key, so `ConnectProviderOptions` keeps the plain row; then the "N
   more configured outside the app" note. A failed status read with nothing loaded shows the error with a
   **Retry** (`providers-retry`). Every unconfigured provider is one row offering **Sign in** when `canOAuth` and **API key** when
-  `canApiKey` — **both routes start `provider.loginStart`**
+  `canApiKey`, with `ProviderRow`'s pure `pairProviderRows` helper additionally attaching an unconfigured API-key-only companion (`google`) onto its unconfigured OAuth-only subscription row (`google-ai-ultra`) so both **Sign in** (`google-ai-ultra`) and **API key** (`google`) appear side by side in Subscriptions without repeating `google` under Available (once either provider is configured, the remaining unconfigured provider renders independently with only its own method; wire `provider.status` flags are never mutated) — **both routes start `provider.loginStart`**
   (`type` `"oauth"` / `"api_key"`, issue #97) into the same store-driven `auth/LoginDialog` (open the
   URL / paste a code / answer the provider's own key prompts, `provider.loginReply` — no inline key
   field); a provider with neither flag is named only in the closing note; **`CustomEndpointsSettings`**

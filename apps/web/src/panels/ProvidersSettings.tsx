@@ -24,7 +24,7 @@ import {
 import { useAppStore } from "@/store";
 import { CustomEndpointsSettings, useCustomEndpoints } from "./CustomEndpointsSettings";
 import { JetBrainsAiSettings, type JetBrainsQuotaSettings } from "./JetBrainsAiCard";
-import { ProviderRow } from "./ProviderRow";
+import { ProviderRow, pairProviderRows } from "./ProviderRow";
 import { saveSettings } from "./saveSettings";
 import { useConfigReset } from "./settingDefaults";
 import { SETTING, settingProps } from "./settingsCatalog";
@@ -91,9 +91,14 @@ export function ProvidersSettings() {
 	const providers = (report?.providers ?? []).filter((p) => !shownElsewhere.has(p.id));
 	const configured = providers.filter((p) => p.configured);
 	const unconfigured = providers.filter((p) => !p.configured);
-	const subscriptionRows = unconfigured.filter((p) => p.canOAuth);
-	const apiKeyRows = unconfigured.filter((p) => p.canApiKey && !p.canOAuth);
-	const noInApp = unconfigured.filter((p) => !p.canOAuth && !p.canApiKey);
+	const paired = pairProviderRows(unconfigured);
+	const subscriptionRows = paired.filter((r) => r.provider.canOAuth);
+	const apiKeyRows = paired
+		.filter((r) => r.provider.canApiKey && !r.provider.canOAuth)
+		.map((r) => r.provider);
+	const noInApp = paired
+		.filter((r) => !r.provider.canOAuth && !r.provider.canApiKey)
+		.map((r) => r.provider);
 
 	const refresh = () => {
 		void load();
@@ -193,16 +198,17 @@ export function ProvidersSettings() {
 					<SettingsList
 						focusList="providers:subscriptions"
 						label={t("settings.providers.subscriptionsGroup")}
-						rowIds={subscriptionRows.map((p) => p.id)}
+						rowIds={subscriptionRows.map((r) => r.provider.id)}
 						settingId={SETTING.subscriptions.id}
 					>
-						{subscriptionRows.map((p) => (
+						{subscriptionRows.map(({ provider, apiKeyProvider }) => (
 							<ListedProviderRow
-								key={p.id}
-								provider={p}
-								busy={rowBusy(p.id)}
-								onSignIn={() => void startLogin(p.id, "oauth")}
-								onApiKey={() => void startLogin(p.id, "api_key")}
+								key={provider.id}
+								provider={provider}
+								{...(apiKeyProvider ? { apiKeyProvider } : {})}
+								busy={rowBusy(provider.id) || (apiKeyProvider ? rowBusy(apiKeyProvider.id) : false)}
+								onSignIn={() => void startLogin(provider.id, "oauth")}
+								onApiKey={() => void startLogin((apiKeyProvider ?? provider).id, "api_key")}
 							/>
 						))}
 					</SettingsList>
@@ -281,6 +287,7 @@ export function ProvidersSettings() {
 
 function ListedProviderRow(props: {
 	provider: ProviderStatus;
+	apiKeyProvider?: ProviderStatus;
 	busy: boolean;
 	onSignIn: () => void;
 	onApiKey: () => void;

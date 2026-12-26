@@ -140,7 +140,7 @@ test("clicking Sign in (Settings) opens the in-app login dialog, and Cancel dism
 	await expect(dialog).toHaveCount(0);
 });
 
-test("Settings → Providers lists Google AI Ultra under Subscriptions and opens its sign-in dialog", async ({
+test("Settings → Providers lists Google AI Ultra under Subscriptions with sign-in and Google API key", async ({
 	page,
 }) => {
 	await openAppFresh(page);
@@ -153,7 +153,17 @@ test("Settings → Providers lists Google AI Ultra under Subscriptions and opens
 	);
 	await expect(row).toBeVisible();
 	await expect(row).toContainText("Google AI Ultra plan");
-	await expect(row.getByTestId("provider-apikey")).toHaveCount(0);
+	const apiKeyBtn = row.getByTestId("provider-apikey");
+	await expect(apiKeyBtn).toBeVisible();
+	await expect(apiKeyBtn).toHaveAttribute("data-provider", "google");
+
+	const showMore = page.getByTestId("providers-show-more");
+	if (await showMore.isVisible()) await showMore.click();
+	await expect(
+		page
+			.getByTestId("providers-available")
+			.locator('[data-testid="provider-signin-row"][data-provider="google"]'),
+	).toHaveCount(0);
 
 	await row.getByTestId("provider-signin").click();
 	const dialog = page.getByTestId("login-dialog");
@@ -164,6 +174,15 @@ test("Settings → Providers lists Google AI Ultra under Subscriptions and opens
 		"href",
 		/^https:\/\/accounts\.google\.com\/o\/oauth2\/v2\/auth\?/,
 	);
+
+	await page.getByTestId("login-cancel").click();
+	await expect(dialog).toHaveCount(0);
+
+	await apiKeyBtn.click();
+	await expect(dialog).toBeVisible();
+	await expect(dialog).toHaveAttribute("data-provider", "google");
+	await expect(dialog.getByTestId("google-unpaid-terms-notice")).toHaveCount(0);
+	await expect(dialog.getByTestId("login-input")).toHaveAttribute("type", "password");
 
 	await page.getByTestId("login-cancel").click();
 	await expect(dialog).toHaveCount(0);
