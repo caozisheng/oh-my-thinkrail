@@ -13,7 +13,7 @@ import { type ComponentProps, useEffect, useEffectEvent, useRef, useState } from
 import { toast } from "@/store";
 import { getTransport } from "@/transport";
 import { JetBrainsAiCard } from "./JetBrainsAiCard";
-import { ProviderRow } from "./ProviderRow";
+import { matchesProviderQuery, ProviderRow, pairProviderRows } from "./ProviderRow";
 import type { ProviderAuth } from "./useProviderAuth";
 
 const JETBRAINS_AI_SEARCH = "jetbrains ai central jetbrains air cli";
@@ -128,11 +128,10 @@ export function ConnectProviderOptions({
 	});
 	const featured = new Set(found.map((choice) => choice.provider));
 	const query = search.trim().toLowerCase();
-	const others = unconfigured
-		.filter((p) =>
-			query ? p.name.toLowerCase().includes(query) || p.id.includes(query) : !featured.has(p),
-		)
-		.sort((a, b) => (b.canOAuth ? 1 : 0) - (a.canOAuth ? 1 : 0));
+	const candidates = unconfigured.filter((p) => Boolean(query) || !featured.has(p));
+	const others = pairProviderRows(candidates)
+		.filter((entry) => matchesProviderQuery(entry, query))
+		.sort((a, b) => (b.provider.canOAuth ? 1 : 0) - (a.provider.canOAuth ? 1 : 0));
 	const centralInstalled = report.jbcentral.state !== "absent";
 	const detectedCount = found.length + (centralInstalled ? 1 : 0);
 	const showJetBrainsRow = !centralInstalled && (!query || JETBRAINS_AI_SEARCH.includes(query));
@@ -198,13 +197,14 @@ export function ConnectProviderOptions({
 					data-testid="connect-provider-list"
 					className="flex h-240 min-h-160 max-h-[calc(100dvh-360px)] flex-col overflow-y-auto"
 				>
-					{others.map((p) => (
+					{others.map(({ provider, apiKeyProvider }) => (
 						<ProviderRow
-							key={p.id}
-							provider={p}
-							busy={rowBusy(p.id)}
-							onSignIn={() => connect(p, "oauth")}
-							onApiKey={() => connect(p, "api_key")}
+							key={provider.id}
+							provider={provider}
+							{...(apiKeyProvider ? { apiKeyProvider } : {})}
+							busy={rowBusy(provider.id) || (apiKeyProvider ? rowBusy(apiKeyProvider.id) : false)}
+							onSignIn={() => connect(provider, "oauth")}
+							onApiKey={() => connect(apiKeyProvider ?? provider, "api_key")}
 						/>
 					))}
 					{showJetBrainsRow ? (

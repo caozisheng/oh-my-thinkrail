@@ -6,6 +6,48 @@ import type { useSettingsListRow } from "@/settingsKit";
 
 type ListRow = ReturnType<typeof useSettingsListRow>;
 
+const COMPANION_API_KEY_PROVIDERS: Readonly<Record<string, string>> = {
+	"google-ai-ultra": "google",
+};
+
+export interface PairedProviderRow {
+	provider: ProviderStatus;
+	apiKeyProvider?: ProviderStatus;
+}
+
+export function pairProviderRows(rows: readonly ProviderStatus[]): PairedProviderRow[] {
+	const apiKeyOnlyById = new Map<string, ProviderStatus>();
+	for (const row of rows) {
+		if (row.canApiKey && !row.canOAuth) apiKeyOnlyById.set(row.id, row);
+	}
+
+	const pairedApiKeyIds = new Set<string>();
+	const companions = new Map<string, ProviderStatus>();
+	for (const row of rows) {
+		if (!row.canOAuth || row.canApiKey) continue;
+		const companionId = COMPANION_API_KEY_PROVIDERS[row.id];
+		if (!companionId) continue;
+		const companion = apiKeyOnlyById.get(companionId);
+		if (!companion) continue;
+		companions.set(row.id, companion);
+		pairedApiKeyIds.add(companion.id);
+	}
+
+	return rows.flatMap((provider): PairedProviderRow[] => {
+		if (pairedApiKeyIds.has(provider.id)) return [];
+		const apiKeyProvider = companions.get(provider.id);
+		return [apiKeyProvider ? { provider, apiKeyProvider } : { provider }];
+	});
+}
+
+export function matchesProviderQuery(row: PairedProviderRow, query: string): boolean {
+	const needle = query.trim().toLowerCase();
+	if (!needle) return true;
+	const matches = (provider: ProviderStatus) =>
+		provider.name.toLowerCase().includes(needle) || provider.id.toLowerCase().includes(needle);
+	return matches(row.provider) || (row.apiKeyProvider ? matches(row.apiKeyProvider) : false);
+}
+
 export interface ProviderRowActions {
 	primary: ListRow["primaryProps"];
 	side: ListRow["sideProps"];
@@ -13,18 +55,21 @@ export interface ProviderRowActions {
 
 export function ProviderRow({
 	provider,
+	apiKeyProvider,
 	busy,
 	onSignIn,
 	onApiKey,
 	actions,
 }: {
 	provider: ProviderStatus;
+	apiKeyProvider?: ProviderStatus;
 	busy: boolean;
 	onSignIn: () => void;
 	onApiKey: () => void;
 	actions?: ProviderRowActions;
 }) {
 	const t = useT();
+	const apiKeyTarget = apiKeyProvider ?? (provider.canApiKey ? provider : undefined);
 	return (
 		<div
 			data-testid="provider-signin-row"
@@ -48,13 +93,13 @@ export function ProviderRow({
 						{t("settings.providers.signIn")}
 					</Button>
 				)}
-				{provider.canApiKey && (
+				{apiKeyTarget && (
 					<Button
 						variant="outline"
 						size="m"
 						iconLeft={KeyRound}
 						data-testid="provider-apikey"
-						data-provider={provider.id}
+						data-provider={apiKeyTarget.id}
 						{...(provider.canOAuth ? actions?.side : actions?.primary)}
 						disabled={busy}
 						onClick={onApiKey}
