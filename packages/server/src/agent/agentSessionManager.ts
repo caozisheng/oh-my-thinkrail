@@ -152,6 +152,7 @@ import {
 	settlePiCredentialWrites,
 } from "./piRuntime";
 import { catalogProviderAuth } from "./providerAuth";
+import { createSystemProxyFetch } from "./systemProxy";
 import { REQUEST_REVIEW_TOOL_NAME } from "./requestReviewTool";
 import { resourceInterruptionExtension } from "./resourceInterruptions";
 import { declaresServerFallback, disableModelFallback } from "./serverFallback";
@@ -1898,6 +1899,11 @@ async function createParentSessionInternal(
 				],
 				{ ...toolResponseSessionServices(toolResponseWaiters), workspaceFiles },
 			),
+			streamFn: async (model, context, options) =>
+				generation.runtime.streamSimple(model, context, {
+					...options,
+					fetch: options?.fetch ?? (await createSystemProxyFetch()),
+				}),
 		});
 		session = result.session;
 		const chosenByPi = agentOptions.model ? undefined : session.model;

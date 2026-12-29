@@ -96,6 +96,14 @@ recovery; they are not the default execution path when the direct capability is 
     `provider.status` + in-app login — lives in the sibling `auth` module (which consumes the shared
     `usePiRuntime` callback), **not** here.
 
+    **Windows system proxy for model streams.** Chat session stream dispatch supplies a fetch wrapper
+    backed by Undici's `EnvHttpProxyAgent`, configured from the user's Internet Settings registry
+    (`ProxyEnable`, `ProxyServer`, `ProxyOverride`). Explicit `HTTP_PROXY` / `HTTPS_PROXY` and
+    `NO_PROXY` environment values take precedence; a caller-supplied request fetch takes precedence over
+    the system proxy. The registry lookup is Windows-only and never changes process-global fetch or
+    network state. Disabled/unreadable settings preserve direct requests. Model requests are covered;
+    provider OAuth/login and catalog refresh are separate surfaces and are not implied to use this fetch.
+
     Candidate preparation takes only the reviewed opaque Central path set, builds a fresh runtime, applies the
     composition root's invariant generation initializer (the source-mode e2e host uses it for its gated fake
     providers), records that pre-opaque provider-id allowlist for `provider.status` together with each id's
