@@ -1,22 +1,40 @@
 import { expect, test } from "bun:test";
 import {
-	getSystemProxyUrl,
 	createSystemProxyFetch,
+	getSystemProxyUrl,
 	readWindowsSystemProxySettings,
 	resolveSystemProxySettings,
 } from "./systemProxy";
 
-test("proxy fetch retains the provided fetch API and leaves it unchanged without a system proxy", async () => {
+test("proxy fetch applies the Windows system proxy to model requests", async () => {
+	let proxyOptions: { httpProxy?: string; httpsProxy?: string; noProxy?: string } | undefined;
+	let receivedDispatcher: unknown;
 	const baseFetch = Object.assign(
-		async () => new Response("ok"),
+		async (_input: RequestInfo | URL, init?: RequestInit) => {
+			receivedDispatcher = (init as RequestInit & { dispatcher?: unknown }).dispatcher;
+			return new Response("ok");
+		},
 		{ preconnect: async () => {} },
 	);
-	const proxyFetch = await createSystemProxyFetch(baseFetch, async () => class {
-		constructor(_options: { httpProxy?: string; httpsProxy?: string; noProxy?: string }) {}
-		async close() {}
+	const proxyFetch = await createSystemProxyFetch(
+		baseFetch,
+		async () =>
+			class {
+				constructor(options: { httpProxy?: string; httpsProxy?: string; noProxy?: string }) {
+					proxyOptions = options;
+				}
+				async close() {}
+			},
+		{ enabled: true, server: "127.0.0.1:7897", bypass: "localhost;*.internal.test" },
+		{},
+	);
+	await proxyFetch("https://generativelanguage.googleapis.com");
+	expect(proxyOptions).toEqual({
+		httpProxy: "http://127.0.0.1:7897",
+		httpsProxy: "http://127.0.0.1:7897",
+		noProxy: "localhost,*.internal.test",
 	});
-	expect(proxyFetch).toBeFunction();
-	expect((await proxyFetch("https://example.test")).status).toBe(200);
+	expect(receivedDispatcher).toBeDefined();
 });
 
 test("system proxy settings are used when explicit proxy environment is absent", () => {
@@ -75,7 +93,9 @@ test("proxy URL lookup resolves by request protocol and respects no-proxy entrie
 		httpsProxy: "http://127.0.0.1:7898",
 		noProxy: "localhost,.internal.test",
 	};
-	expect(getSystemProxyUrl("https://generativelanguage.googleapis.com", settings)).toBe("http://127.0.0.1:7898");
+	expect(getSystemProxyUrl("https://generativelanguage.googleapis.com", settings)).toBe(
+		"http://127.0.0.1:7898",
+	);
 	expect(getSystemProxyUrl("http://api.example.com", settings)).toBe("http://127.0.0.1:7897");
 	expect(getSystemProxyUrl("http://localhost:3000", settings)).toBeUndefined();
 	expect(getSystemProxyUrl("https://api.internal.test", settings)).toBeUndefined();

@@ -152,7 +152,6 @@ import {
 	settlePiCredentialWrites,
 } from "./piRuntime";
 import { catalogProviderAuth } from "./providerAuth";
-import { createSystemProxyFetch } from "./systemProxy";
 import { REQUEST_REVIEW_TOOL_NAME } from "./requestReviewTool";
 import { resourceInterruptionExtension } from "./resourceInterruptions";
 import { declaresServerFallback, disableModelFallback } from "./serverFallback";
@@ -160,6 +159,7 @@ import { projectSessionEvent } from "./sessionEventProjection";
 import { repairDanglingToolCalls } from "./sessionRepair";
 import { deriveSessionState, diskStateEntries } from "./sessionState";
 import type { SkillAdmissionContext } from "./skillAdmission";
+import { createSystemProxyFetch } from "./systemProxy";
 import {
 	assessRespondability,
 	buildToolResponseMessage,

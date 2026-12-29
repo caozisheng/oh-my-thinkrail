@@ -36,7 +36,8 @@ export function resolveSystemProxySettings(
 	const systemProxy = system?.enabled ? proxyUrl(system.server) : undefined;
 	const httpProxy = proxyUrl(environment.HTTP_PROXY ?? environment.http_proxy) ?? systemProxy;
 	const httpsProxy = proxyUrl(environment.HTTPS_PROXY ?? environment.https_proxy) ?? systemProxy;
-	const noProxy = environment.NO_PROXY ?? environment.no_proxy ?? system?.bypass?.replaceAll(";", ",");
+	const noProxy =
+		environment.NO_PROXY ?? environment.no_proxy ?? system?.bypass?.replaceAll(";", ",");
 	return {
 		...(httpProxy && { httpProxy }),
 		...(httpsProxy && { httpsProxy }),
@@ -44,7 +45,10 @@ export function resolveSystemProxySettings(
 	};
 }
 
-export function getSystemProxyUrl(target: string | URL, settings: ResolvedProxySettings): string | undefined {
+export function getSystemProxyUrl(
+	target: string | URL,
+	settings: ResolvedProxySettings,
+): string | undefined {
 	let url: URL;
 	try {
 		url = target instanceof URL ? target : new URL(target);
@@ -68,14 +72,23 @@ export function getSystemProxyUrl(target: string | URL, settings: ResolvedProxyS
 		return host === domain || host.endsWith(`.${domain}`);
 	});
 	if (bypass) return undefined;
-	return url.protocol === "https:" ? settings.httpsProxy : url.protocol === "http:" ? settings.httpProxy : undefined;
+	return url.protocol === "https:"
+		? settings.httpsProxy
+		: url.protocol === "http:"
+			? settings.httpProxy
+			: undefined;
 }
 
 async function readRegistryValue(name: string): Promise<string | undefined> {
 	return await new Promise((resolve) => {
 		const child = spawn(
 			"reg.exe",
-			["query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings", "/v", name],
+			[
+				"query",
+				"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings",
+				"/v",
+				name,
+			],
 			{ windowsHide: true, stdio: ["ignore", "pipe", "ignore"] },
 		);
 		let output = "";
@@ -107,16 +120,21 @@ export async function readWindowsSystemProxySettings(
 	};
 }
 
+type ProxyAgentConstructor = new (options: {
+	httpProxy?: string;
+	httpsProxy?: string;
+	noProxy?: string;
+}) => { close(): Promise<void> };
+
 export async function createSystemProxyFetch(
 	baseFetch: FetchFunction = globalThis.fetch,
-	loadProxyAgent: () => Promise<
-		new (options: { httpProxy?: string; httpsProxy?: string; noProxy?: string }) => {
-			close(): Promise<void>;
-		}
-	> = async () => (await import("undici")).EnvHttpProxyAgent,
+	loadProxyAgent: () => Promise<ProxyAgentConstructor> = async () =>
+		(await import("undici")).EnvHttpProxyAgent,
+	systemSettings?: SystemProxySettings,
+	environment: Record<string, string | undefined> = process.env,
 ): Promise<FetchFunction> {
-	const system = await readWindowsSystemProxySettings();
-	const settings = resolveSystemProxySettings(system, process.env);
+	const system = systemSettings ?? (await readWindowsSystemProxySettings());
+	const settings = resolveSystemProxySettings(system, environment);
 	if (!settings.httpProxy && !settings.httpsProxy) return baseFetch;
 	const Agent = await loadProxyAgent();
 	const dispatcher = new Agent(settings);
