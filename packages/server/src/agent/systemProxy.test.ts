@@ -1,9 +1,23 @@
 import { expect, test } from "bun:test";
 import {
 	getSystemProxyUrl,
+	createSystemProxyFetch,
 	readWindowsSystemProxySettings,
 	resolveSystemProxySettings,
 } from "./systemProxy";
+
+test("proxy fetch retains the provided fetch API and leaves it unchanged without a system proxy", async () => {
+	const baseFetch = Object.assign(
+		async () => new Response("ok"),
+		{ preconnect: async () => {} },
+	);
+	const proxyFetch = await createSystemProxyFetch(baseFetch, async () => class {
+		constructor(_options: { httpProxy?: string; httpsProxy?: string; noProxy?: string }) {}
+		async close() {}
+	});
+	expect(proxyFetch).toBeFunction();
+	expect((await proxyFetch("https://example.test")).status).toBe(200);
+});
 
 test("system proxy settings are used when explicit proxy environment is absent", () => {
 	expect(

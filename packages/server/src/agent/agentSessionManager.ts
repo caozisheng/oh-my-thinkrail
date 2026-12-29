@@ -1899,13 +1899,15 @@ async function createParentSessionInternal(
 				],
 				{ ...toolResponseSessionServices(toolResponseWaiters), workspaceFiles },
 			),
-			streamFn: async (model, context, options) =>
-				generation.runtime.streamSimple(model, context, {
-					...options,
-					fetch: options?.fetch ?? (await createSystemProxyFetch()),
-				}),
 		});
 		session = result.session;
+		const systemProxyFetch = createSystemProxyFetch();
+		const originalStreamFunction = session.agent.streamFunction;
+		session.agent.streamFunction = async (model, context, options) =>
+			originalStreamFunction(model, context, {
+				...options,
+				fetch: options?.fetch ?? (await systemProxyFetch),
+			});
 		const chosenByPi = agentOptions.model ? undefined : session.model;
 		const unavailableModel: UnavailableModel | undefined =
 			unavailableSavedModel ??

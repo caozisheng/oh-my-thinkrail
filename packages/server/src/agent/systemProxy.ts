@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { platform } from "node:os";
-import { EnvHttpProxyAgent, fetch as undiciFetch } from "undici";
+
+type FetchFunction = typeof globalThis.fetch;
 
 export interface SystemProxySettings {
 	enabled: boolean;
@@ -89,7 +90,9 @@ async function readRegistryValue(name: string): Promise<string | undefined> {
 	});
 }
 
-export async function readWindowsSystemProxySettings(reader: RegistryValueReader = readRegistryValue): Promise<SystemProxySettings | undefined> {
+export async function readWindowsSystemProxySettings(
+	reader: RegistryValueReader = readRegistryValue,
+): Promise<SystemProxySettings | undefined> {
 	if (platform() !== "win32") return undefined;
 	const [enabled, server, bypass] = await Promise.all([
 		reader("ProxyEnable"),
@@ -97,18 +100,30 @@ export async function readWindowsSystemProxySettings(reader: RegistryValueReader
 		reader("ProxyOverride"),
 	]);
 	if (!server) return undefined;
-	return { enabled: enabled?.trim() === "0x1" || enabled?.trim() === "1", server, bypass };
+	return {
+		enabled: enabled?.trim() === "0x1" || enabled?.trim() === "1",
+		server,
+		...(bypass ? { bypass } : {}),
+	};
 }
 
-export async function createSystemProxyFetch(): Promise<typeof globalThis.fetch> {
+export async function createSystemProxyFetch(
+	baseFetch: FetchFunction = globalThis.fetch,
+	loadProxyAgent: () => Promise<
+		new (options: { httpProxy?: string; httpsProxy?: string; noProxy?: string }) => {
+			close(): Promise<void>;
+		}
+	> = async () => (await import("undici")).EnvHttpProxyAgent,
+): Promise<FetchFunction> {
 	const system = await readWindowsSystemProxySettings();
 	const settings = resolveSystemProxySettings(system, process.env);
-	if (!settings.httpProxy && !settings.httpsProxy) return globalThis.fetch;
-	const dispatcher = new EnvHttpProxyAgent({
-		httpProxy: settings.httpProxy,
-		httpsProxy: settings.httpsProxy,
-		noProxy: settings.noProxy,
-	});
-	return ((input: RequestInfo | URL, init?: RequestInit) =>
-		undiciFetch(input, { ...init, dispatcher })) as typeof globalThis.fetch;
+	if (!settings.httpProxy && !settings.httpsProxy) return baseFetch;
+	const Agent = await loadProxyAgent();
+	const dispatcher = new Agent(settings);
+	const proxyFetch: FetchFunction = Object.assign(
+		(input: RequestInfo | URL, init?: RequestInit) =>
+			baseFetch(input, { ...init, dispatcher } as RequestInit),
+		{ preconnect: baseFetch.preconnect?.bind(baseFetch) },
+	);
+	return proxyFetch;
 }
