@@ -78,7 +78,7 @@ test("Windows registry settings are read from the user proxy keys", async () => 
 	const settings = await readWindowsSystemProxySettings(async (name) => {
 		queried.push(name);
 		return values[name];
-	});
+	}, "win32");
 	expect(settings).toEqual({
 		enabled: true,
 		server: "127.0.0.1:7897",

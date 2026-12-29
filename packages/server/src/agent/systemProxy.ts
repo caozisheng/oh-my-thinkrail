@@ -105,8 +105,9 @@ async function readRegistryValue(name: string): Promise<string | undefined> {
 
 export async function readWindowsSystemProxySettings(
 	reader: RegistryValueReader = readRegistryValue,
+	os: NodeJS.Platform = platform(),
 ): Promise<SystemProxySettings | undefined> {
-	if (platform() !== "win32") return undefined;
+	if (os !== "win32") return undefined;
 	const [enabled, server, bypass] = await Promise.all([
 		reader("ProxyEnable"),
 		reader("ProxyServer"),
