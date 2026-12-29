@@ -12,6 +12,11 @@ references:
 
 ## Functionality
 
+Recalled multi-line prompts retain native Up/Down caret movement between lines. History recall
+steps older only from the first line and newer only from the last; Up on the oldest prompt keeps
+the caret in place. The composer owns this local interaction through its existing recall ref and
+parent-owned draft, without adding host state or wire fields.
+
 Settings → Providers → Subscriptions and the onboarding Connect flow expose `pi`'s built-in Google AI
 Ultra plan (`google-ai-ultra`) alongside the `google` API key action when both are unconfigured,
 matching the other subscription rows and omitting a duplicate standalone `Google` entry from Available
