@@ -13,6 +13,7 @@ export interface ResolvedProxySettings {
 	httpProxy?: string;
 	httpsProxy?: string;
 	noProxy?: string;
+	windowsBypass?: string;
 }
 
 export type RegistryValueReader = (name: string) => Promise<string | undefined>;
@@ -33,15 +34,39 @@ export function resolveSystemProxySettings(
 	system: SystemProxySettings | undefined,
 	environment: Record<string, string | undefined>,
 ): ResolvedProxySettings {
-	const systemProxy = system?.enabled ? proxyUrl(system.server) : undefined;
-	const httpProxy = proxyUrl(environment.HTTP_PROXY ?? environment.http_proxy) ?? systemProxy;
-	const httpsProxy = proxyUrl(environment.HTTPS_PROXY ?? environment.https_proxy) ?? systemProxy;
-	const noProxy =
-		environment.NO_PROXY ?? environment.no_proxy ?? system?.bypass?.replaceAll(";", ",");
+	const server = system?.enabled ? system.server : undefined;
+	const servers = new Map(
+		server?.includes("=")
+			? server.split(";").map((entry) => {
+					const separator = entry.indexOf("=");
+					return [
+						entry.slice(0, separator).trim().toLowerCase(),
+						entry.slice(separator + 1).trim(),
+					];
+				})
+			: [],
+	);
+	const httpEnvironment = environment.HTTP_PROXY ?? environment.http_proxy;
+	const httpsEnvironment = environment.HTTPS_PROXY ?? environment.https_proxy;
+	const allEnvironment = environment.ALL_PROXY ?? environment.all_proxy;
+	const httpProxy = proxyUrl(
+		httpEnvironment ?? allEnvironment ?? servers.get("http") ?? (servers.size ? undefined : server),
+	);
+	const httpsProxy = proxyUrl(
+		httpsEnvironment ??
+			allEnvironment ??
+			servers.get("https") ??
+			(servers.size ? undefined : server),
+	);
+	const noProxy = environment.NO_PROXY ?? environment.no_proxy;
 	return {
 		...(httpProxy && { httpProxy }),
 		...(httpsProxy && { httpsProxy }),
-		...(noProxy && { noProxy }),
+		...(noProxy !== undefined
+			? { noProxy }
+			: system?.enabled && system.bypass
+				? { windowsBypass: system.bypass }
+				: {}),
 	};
 }
 
@@ -55,22 +80,36 @@ export function getSystemProxyUrl(
 	} catch {
 		return undefined;
 	}
-	const bypass = settings.noProxy?.split(",").some((entry) => {
-		const rule = entry.trim().toLowerCase();
-		if (!rule) return false;
-		if (rule === "*") return true;
-		const host = url.hostname.toLowerCase();
-		if (rule.includes("://")) {
-			try {
-				return new URL(rule).hostname.toLowerCase() === host;
-			} catch {
-				return false;
+	const host = url.hostname.toLowerCase();
+	const bypass =
+		settings.windowsBypass?.split(";").some((entry) => {
+			const rule = entry.trim().toLowerCase();
+			if (!rule) return false;
+			if (rule === "<local>") return !host.includes(".") && !host.includes(":");
+			const pattern = rule
+				.split("*")
+				.map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+				.join(".*");
+			return new RegExp(`^${pattern}$`, "i").test(host);
+		}) ??
+		settings.noProxy?.split(",").some((entry) => {
+			let rule = entry.trim().toLowerCase();
+			if (!rule) return false;
+			if (rule === "*") return true;
+			if (rule.includes("://")) {
+				try {
+					rule = new URL(rule).host;
+				} catch {
+					return false;
+				}
 			}
-		}
-		const normalized = rule.replace(/^\*\./, ".");
-		const domain = normalized.replace(/^\./, "");
-		return host === domain || host.endsWith(`.${domain}`);
-	});
+			const match = rule.match(/^(\[[^\]]+\]|[^:]+)(?::(\d+))?$/);
+			if (!match?.[1]) return false;
+			if (match[2] && match[2] !== (url.port || (url.protocol === "https:" ? "443" : "80")))
+				return false;
+			const domain = match[1].replace(/^\*?\./, "");
+			return host === domain || host.endsWith(`.${domain}`);
+		});
 	if (bypass) return undefined;
 	return url.protocol === "https:"
 		? settings.httpsProxy
@@ -121,28 +160,25 @@ export async function readWindowsSystemProxySettings(
 	};
 }
 
-type ProxyAgentConstructor = new (options: {
-	httpProxy?: string;
-	httpsProxy?: string;
-	noProxy?: string;
-}) => { close(): Promise<void> };
-
 export async function createSystemProxyFetch(
 	baseFetch: FetchFunction = globalThis.fetch,
-	loadProxyAgent: () => Promise<ProxyAgentConstructor> = async () =>
-		(await import("undici")).EnvHttpProxyAgent,
 	systemSettings?: SystemProxySettings,
 	environment: Record<string, string | undefined> = process.env,
+	os: NodeJS.Platform = platform(),
 ): Promise<FetchFunction> {
+	if (os !== "win32") return baseFetch;
 	const system = systemSettings ?? (await readWindowsSystemProxySettings());
 	const settings = resolveSystemProxySettings(system, environment);
 	if (!settings.httpProxy && !settings.httpsProxy) return baseFetch;
-	const Agent = await loadProxyAgent();
-	const dispatcher = new Agent(settings);
-	const proxyFetch: FetchFunction = Object.assign(
-		(input: RequestInfo | URL, init?: RequestInit) =>
-			baseFetch(input, { ...init, dispatcher } as RequestInit),
-		{ preconnect: baseFetch.preconnect?.bind(baseFetch) },
+	return Object.assign(
+		(input: RequestInfo | URL, init?: BunFetchRequestInit) =>
+			baseFetch(input, {
+				...init,
+				proxy:
+					init?.proxy ??
+					getSystemProxyUrl(input instanceof Request ? input.url : input, settings) ??
+					"",
+			}),
+		{ preconnect: baseFetch.preconnect.bind(baseFetch) },
 	);
-	return proxyFetch;
 }

@@ -170,6 +170,17 @@ full-output paths; run `mcp/results.test.ts`, `mcpEngine.test.ts`, web MCP card 
 
 ## Other pi-sensitive host seams
 
+- **Windows system-proxy dispatch blocked** — [[submodule-server-agent]], `systemProxy.ts` and
+  `systemProxyCompatibility.test.ts`. Pi 1.11.0 marks the exact session stream closure in a private
+  WeakMap for summary authentication, so host stream wrapping is removed. Public
+  `registerNativeProvider` deletes extension config and recomposes models.json over the effective
+  provider: extension model headers disappear from runtime auth and model endpoints can change.
+  Keep the Bun-native Windows proxy utility disconnected until a public resolved-provider dispatch
+  seam preserves credentials, models/overrides, the full public interface and method receivers.
+  **Enablement gate:** the composition regression preserves endpoint and model headers after public
+  decoration, and hermetic OAuth/compaction tests retain Pi's stream identity and auth semantics.
+  Run `systemProxy.test.ts` for local forwarding/bypass and platform fixtures.
+
 - **Live settlement window** — [[submodule-server-agent]], `agentSessionManager.ts`. Pi 1.11.0
   `AgentSession._emitAgentSettled` clears `isStreaming` before awaiting extension hooks and notifying
   subscribers. Keep normalized execution running from `agent_start` until that notification to avoid

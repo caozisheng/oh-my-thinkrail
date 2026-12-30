@@ -336,6 +336,10 @@ before placing a CLI binary on your PATH.
 
 ### Command line
 
+Windows system proxy auto-detection for model requests is currently unavailable while the Pi SDK
+provider integration is being corrected. Configure your provider's supported proxy environment
+variables when needed; OAuth sign-in and model catalog requests follow their own network settings.
+
 **macOS / Linux** (also Windows under Git Bash):
 
 ```bash

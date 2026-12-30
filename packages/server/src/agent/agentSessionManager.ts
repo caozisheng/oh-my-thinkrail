@@ -159,7 +159,6 @@ import { projectSessionEvent } from "./sessionEventProjection";
 import { repairDanglingToolCalls } from "./sessionRepair";
 import { deriveSessionState, diskStateEntries } from "./sessionState";
 import type { SkillAdmissionContext } from "./skillAdmission";
-import { createSystemProxyFetch } from "./systemProxy";
 import {
 	assessRespondability,
 	buildToolResponseMessage,
@@ -1901,13 +1900,6 @@ async function createParentSessionInternal(
 			),
 		});
 		session = result.session;
-		const systemProxyFetch = createSystemProxyFetch();
-		const originalStreamFunction = session.agent.streamFunction;
-		session.agent.streamFunction = async (model, context, options) =>
-			originalStreamFunction(model, context, {
-				...options,
-				fetch: options?.fetch ?? (await systemProxyFetch),
-			});
 		const chosenByPi = agentOptions.model ? undefined : session.model;
 		const unavailableModel: UnavailableModel | undefined =
 			unavailableSavedModel ??
