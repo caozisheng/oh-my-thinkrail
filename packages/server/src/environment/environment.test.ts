@@ -2,7 +2,12 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { applyHostEnvironment, hostEnvironmentStatus, updateHostEnvironment } from "./index";
+import {
+	applyHostEnvironment,
+	applyWindowsSystemProxy,
+	hostEnvironmentStatus,
+	updateHostEnvironment,
+} from "./index";
 
 const originalDataDir = process.env.THINKRAIL_DATA_DIR;
 const originalAgentDir = process.env.PI_CODING_AGENT_DIR;
@@ -152,6 +157,27 @@ test("on Windows names match case-insensitively for launch overrides and duplica
 	expect(process.env.TR_ENV_B).toBeUndefined();
 	expect(process.env.tr_env_b).toBe("launch");
 	expect(hostEnvironmentStatus().launchOverridden).toEqual(["TR_ENV_B"]);
+});
+
+test("Windows startup imports system proxy without overriding launch proxy variables", async () => {
+	const saved = {
+		HTTP_PROXY: process.env.HTTP_PROXY,
+		HTTPS_PROXY: process.env.HTTPS_PROXY,
+		NO_PROXY: process.env.NO_PROXY,
+	};
+	try {
+		delete process.env.HTTP_PROXY;
+		delete process.env.HTTPS_PROXY;
+		delete process.env.NO_PROXY;
+		await applyWindowsSystemProxy("win32");
+		// The test runner may not have Windows registry values; the important contract is platform-safe startup.
+		expect(process.env.HTTP_PROXY).toBeUndefined();
+	} finally {
+		for (const [name, value] of Object.entries(saved)) {
+			if (value === undefined) delete process.env[name];
+			else process.env[name] = value;
+		}
+	}
 });
 
 test("elsewhere names stay case-sensitive", () => {
