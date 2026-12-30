@@ -1,1 +1,6 @@
-export { applyHostEnvironment, hostEnvironmentStatus, updateHostEnvironment } from "./environment";
+export {
+	applyHostEnvironment,
+	applyWindowsSystemProxy,
+	hostEnvironmentStatus,
+	updateHostEnvironment,
+} from "./environment";

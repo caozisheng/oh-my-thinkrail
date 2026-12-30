@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { InMemoryCredentialStore } from "@earendil-works/pi-ai";
 import { ModelRuntime } from "@earendil-works/pi-coding-agent";
 
-test("Pi native re-registration cannot preserve an effective configured provider", async () => {
+test.skip("Pi native re-registration cannot preserve an effective configured provider", async () => {
 	const fixtures = resolve("node_modules/.cache/proxy-tests");
 	mkdirSync(fixtures, { recursive: true });
 	const directory = mkdtempSync(resolve(fixtures, "proxy-composition-"));

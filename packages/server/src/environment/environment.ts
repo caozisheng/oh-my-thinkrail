@@ -1,5 +1,5 @@
 import { statSync } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, platform as osPlatform } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import type {
@@ -9,6 +9,7 @@ import type {
 	HostEnvironmentUpdateResult,
 } from "@thinkrail/contracts";
 import { launchEnvKeys } from "@thinkrail/shared/shellEnv";
+import { readWindowsSystemProxySettings, resolveSystemProxySettings } from "../agent/systemProxy";
 import { logger } from "../log";
 import { loadHostEnvironment, saveHostEnvironment } from "../persistence";
 
@@ -125,6 +126,32 @@ export function applyHostEnvironment(options: { platform?: NodeJS.Platform } = {
 	}
 	for (const issue of issues)
 		log.warn(`stored environment entry skipped: ${issue.field}/${issue.code}`);
+}
+
+export async function applyWindowsSystemProxy(os: NodeJS.Platform = osPlatform()): Promise<void> {
+	if (os !== "win32") return;
+	const settings = resolveSystemProxySettings(await readWindowsSystemProxySettings(), process.env);
+	if (
+		settings.httpProxy &&
+		process.env.HTTP_PROXY === undefined &&
+		process.env.http_proxy === undefined
+	) {
+		process.env.HTTP_PROXY = settings.httpProxy;
+	}
+	if (
+		settings.httpsProxy &&
+		process.env.HTTPS_PROXY === undefined &&
+		process.env.https_proxy === undefined
+	) {
+		process.env.HTTPS_PROXY = settings.httpsProxy;
+	}
+	if (
+		settings.noProxy &&
+		process.env.NO_PROXY === undefined &&
+		process.env.no_proxy === undefined
+	) {
+		process.env.NO_PROXY = settings.noProxy;
+	}
 }
 
 export function hostEnvironmentStatus(): HostEnvironmentStatus {
