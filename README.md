@@ -336,6 +336,10 @@ before placing a CLI binary on your PATH.
 
 ### Command line
 
+On Windows, ThinkRail imports the user's HTTP(S) system proxy into the host process at startup;
+explicit proxy environment variables take precedence. OAuth sign-in and model catalog requests follow
+their own network settings.
+
 **macOS / Linux** (also Windows under Git Bash):
 
 ```bash

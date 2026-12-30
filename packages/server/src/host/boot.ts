@@ -1,6 +1,6 @@
 import { findFreePort } from "@thinkrail/shared/freePort";
 import { resolveShellEnv } from "@thinkrail/shared/shellEnv";
-import { applyHostEnvironment } from "../environment";
+import { applyHostEnvironment, applyWindowsSystemProxy } from "../environment";
 import { initLogging, logger } from "../log";
 import { getConfig } from "../settings";
 import { installCrashLog } from "./crashLog";
@@ -68,6 +68,7 @@ export async function bootHost(options: BootHostOptions): Promise<BootedHost> {
 	installCrashLog(options.appVersion);
 	await shellEnv;
 	applyHostEnvironment();
+	await applyWindowsSystemProxy();
 	await initializeHostRuntime();
 
 	const requested = options.port;
