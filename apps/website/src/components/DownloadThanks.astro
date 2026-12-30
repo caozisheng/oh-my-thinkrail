@@ -1,3 +1,7 @@
+---
+import { REPO_URL } from "../repository";
+---
+
 <dialog class="download-thanks" data-download-thanks aria-labelledby="download-thanks-title">
 	<div class="download-thanks-head">
 		<div>
@@ -13,8 +17,9 @@
 			<h3><svg class="i i-fill" aria-hidden="true"><use href="#i-discord" /></svg> Join our Discord</h3>
 			<p>Chat with the community</p>
 		</a>
-		<a class="feature-card" href="https://github.com/JetBrains/thinkrail" target="_blank" rel="noopener noreferrer">
+		<a class="feature-card" href={REPO_URL} target="_blank" rel="noopener noreferrer">
 			<h3><svg class="i i-fill" aria-hidden="true"><use href="#i-github" /></svg> View on GitHub</h3>
 			<p>Star, report issues, contribute</p>
 		</a>
-	</div></dialog>
+	</div>
+</dialog>

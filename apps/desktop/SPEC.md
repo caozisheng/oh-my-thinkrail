@@ -124,8 +124,8 @@ another.
    reproduced there. Electrobun has no webview focus call, so GTK focus lost mid-session is not restored
    ([[electrobun-compatibility]]).
 
-The runtime bundle is built with `--outdir` + `--entry-naming` (Bun refuses external maps with
-`--outfile`). `preBuild` refuses to stage web `.map` files. There is no source-map upload or tracking-id injection.
+The runtime bundle retains `--outdir` + `--entry-naming` as a benign output configuration;
+Bun 1.5.0 also supports external maps with `--outfile`. `preBuild` refuses to stage web `.map` files. There is no source-map upload or tracking-id injection.
 
 Handled native-shell failures that carry an error (keyboard state, update
 listener/lifecycle/journal, native-label and page-zoom writes, leaving the bundle working directory,
@@ -576,7 +576,7 @@ pin must publish a core for every shipped target; 2.0.5 was the first release wi
 Macs build from the same unmodified `electrobun build` path as every other target; both macOS
 architectures target macOS 14 or later and build only on a native runner. The application explicitly
 selects the Bun main process (`build.mainProcess: "bun"`, Electrobun's default since 2.0.4). The packaged
-Bun is `1.4.4`, pinned by `build.bun.version` even though it equals Electrobun 2.0.8's default, so a
+Bun is `1.5.0`, pinned by `build.bun.version` (Electrobun 2.0.8's default is 1.4.4), so a
 framework bump cannot silently move the runtime. Hutch resolves that field like the other toolchain
 versions (`configuredToolchainVersion`), but `ElectrobunConfig` does not type it, so the config passes the
 Bun block as a named value. `buildConfig.test.ts` asserts that it equals the root `packageManager` pin,

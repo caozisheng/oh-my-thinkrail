@@ -235,6 +235,7 @@ these structural guards do not grant trust or enable an RPC by themselves.
   `NativeClipboardContent` / `NativeClipboardFile` / `NativeClipboardBridge`, and `NativeMenuBridge`
   (translated native menu labels), the optional shell-local desktop capabilities); `attachments` (§ Chat
   attachments);
+  `REPO_SLUG` / `REPO_URL` / `REPO_API_URL` from `repository` (the one home of the product's GitHub address);
   `QUIT_CONFIRMATION` + **`createQuitConfirmation`** + `QuitConfirmationDependencies` from `quitConfirmation`;
   **`matchFields`** + `parseMatchTerms` + `foldMatchText` + `MATCH_TIER` and the `Match*` types from
   `match` (the one search matcher: fixed tiers exact > prefix > word start/camel hump/acronym > substring >

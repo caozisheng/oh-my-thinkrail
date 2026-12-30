@@ -88,6 +88,7 @@ describe("Windows desktop release identity", () => {
 			tag: "v1.2.3.abcdef01",
 			sha,
 			channel: "stable",
+			upstreamRepository: "thinkrail/thinkrail",
 			upstreamTag: "v1.2.3",
 			upstreamSha,
 		});

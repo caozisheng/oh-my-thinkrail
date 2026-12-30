@@ -3,7 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { join } from "node:path";
 import { collectWindowsUpdate, verifyWindowsUpdate } from "./windows-updater";
 
-export const upstreamRepository = "JetBrains/thinkrail";
+export const upstreamRepository = "thinkrail/thinkrail";
 const fullSha = /^[0-9a-fA-F]{40}$/;
 const stableTag = /^v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
 

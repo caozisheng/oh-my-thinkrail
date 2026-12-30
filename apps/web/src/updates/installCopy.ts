@@ -5,6 +5,7 @@ import type {
 	NativeUpdateLogEvent,
 	NativeUpdateState,
 } from "@thinkrail/contracts";
+import { REPO_URL } from "@thinkrail/contracts";
 import type { MessageKey } from "@thinkrail/locales";
 import type { Translator } from "@thinkrail/locales/react";
 
@@ -113,10 +114,10 @@ export function installRecovery(t: Translator, state: NativeUpdateState): Instal
 }
 
 export function releaseNotesUrl(version: string): string {
-	const repository = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)\.[0-9a-f]{8}$/.test(version)
-		? "caozisheng/oh-my-thinkrail"
-		: "JetBrains/thinkrail";
-	return `https://github.com/${repository}/releases/tag/v${encodeURIComponent(version)}`;
+	const repositoryUrl = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)\.[0-9a-f]{8}$/.test(version)
+		? "https://github.com/caozisheng/oh-my-thinkrail"
+		: REPO_URL;
+	return `${repositoryUrl}/releases/tag/v${encodeURIComponent(version)}`;
 }
 
 function twoDigits(value: number): string {

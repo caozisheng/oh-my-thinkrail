@@ -11,7 +11,7 @@ depends-on: [module-cli, module-desktop, module-shared, module-repo-scripts, mod
 
 PR gates, contribution templates, native build recipes and release orchestration. Upstream nightly
 and stable share native Apple and Azure signing in a main-only `release-signing` environment, with
-entrypoints restricted to `JetBrains/thinkrail`. This fork separately owns unsigned manual Windows
+entrypoints restricted to `thinkrail/thinkrail`. This fork separately owns unsigned manual Windows
 Desktop and Linux CLI releases described below; ordinary CI never receives signing credentials.
 
 ## Boundary
@@ -203,7 +203,7 @@ tags, GitHub Releases or signed installers; protected release/signing gates rema
 
 `release-windows-desktop.yml` (Actions name: **Release (Windows desktop + Linux CLI)**) is manually
 triggered and builds unsigned Windows x64 Desktop in parallel with unsigned Linux CLI x64 and arm64
-from one resolved identity. The upstream version is resolved once from `JetBrains/thinkrail`'s latest
+from one resolved identity. The upstream version is resolved once from `thinkrail/thinkrail`'s latest
 published non-prerelease Release and must be a `vX.Y.Z` or `X.Y.Z` tag. It labels the current fork
 checkout, not upstream source: the release version is `X.Y.Z.<first 8 hex of fork SHA>`. Full fork SHA
 and upstream Release provenance accompany the assets and SHA-256 checksums. Shared version stamping
@@ -253,7 +253,7 @@ offered to Windows users nor displace the combined Release as latest; the separa
 releases exist for one fork commit. The combined Windows workflow additionally attaches the same Linux
 CLI binaries to the `vX.Y.Z.<sha8>` Latest Release; that does not use the `cli-v…` tag. Asset names and
 `SHA256SUMS` lines match the upstream installer contract, but `install.sh` and `thinkrail update` still
-resolve `JetBrains/thinkrail` stable `vX.Y.Z` tags, so fork CLI installs are manual and
+resolve `thinkrail/thinkrail` stable `vX.Y.Z` tags, so fork CLI installs are manual and
 `thinkrail update` would replace them with upstream. A fork-aware installer and self-update are deferred.
 
 ## Native build contract
@@ -343,7 +343,7 @@ a tag created before an upload failed reserves the number but does not mean user
 
 The upstream protected `release-signing` environment allows only branch `main`. Each reusable
 workflow call passes Apple signing secrets by name and Windows uses GitHub OIDC for Azure. Those
-entrypoints are restricted to `JetBrains/thinkrail`; this fork retains its unsigned manual Windows
+entrypoints are restricted to `thinkrail/thinkrail`; this fork retains its unsigned manual Windows
 Desktop and Linux CLI workflows and passes no telemetry credentials.
 
 **Source maps.** Web and desktop packaging refuses web source maps and performs no upload. The CLI embeds its own map for local stack traces. Release builds need no telemetry service credentials or injected tracking identifiers.
@@ -409,7 +409,7 @@ placeholders may be discarded; completed archives remain immutable.
 **Feed address.** Desktop builds ship `https://updates.thinkrail.ai`, never a GitHub URL: a shipped
 address cannot be changed, while the repository can move. The host is a Cloudflare Single Redirect, set up
 like `vibecoding.thinkrail.ai` ([[module-website]]): a proxied originless `192.0.2.1` record, hostname
-match, target `concat("https://github.com/JetBrains/thinkrail/releases/download/desktop-updates",
+match, target `concat("https://github.com/thinkrail/thinkrail/releases/download/desktop-updates",
 http.request.uri.path)`, query preserved. The status is 302, not 301, so no client pins the storage behind
 it. GitHub stays the only storage, and publication writes and verifies there directly. Moving the repository
 means editing that rule. Older builds (0.6.0, 0.7.0-nightly.1 and before) carry the GitHub address and
@@ -448,7 +448,7 @@ regressions and the existing public artifact-output contract tests; no dedicated
 **Installer address.** The published commands and the CLI binary use `https://install.thinkrail.ai`, with the
 same Cloudflare mechanism, 302 status and access care as the desktop feed address above. Three rules match the
 hostname and path: `/` and `/install.sh` go to `install.sh` on `main`, `/install.ps1` to its counterpart, and
-`/releases` or `/releases/…` to the same path under `https://api.github.com/repos/JetBrains/thinkrail`, query
+`/releases` or `/releases/…` to the same path under `https://api.github.com/repos/thinkrail/thinkrail`, query
 preserved. The installers themselves name the repository and download from GitHub directly: they are fetched
 from `main` on every run, so nothing in them outlives a move. A move therefore edits the three rules and the
 installers' default repository. CLIs released earlier carry GitHub URLs and depend on its redirects.

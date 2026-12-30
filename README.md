@@ -6,7 +6,7 @@
 
 [简体中文入门指南](README.zh-CN.md)
 
-A fork of [ThinkRail](https://github.com/JetBrains/thinkrail), adapted for the **Tomato workflow** and
+A fork of [ThinkRail](https://github.com/thinkrail/thinkrail), adapted for the **Tomato workflow** and
 issue-centered development collaboration.
 
 The goal is to use **GitHub and GitLab Issues as durable records of key session decisions and
@@ -290,7 +290,7 @@ Desktop and the Linux CLI for x64 and arm64 from the same commit, then publishes
 Release to this repository's [Releases](https://github.com/caozisheng/oh-my-thinkrail/releases)
 after desktop and CLI smoke checks pass. If either side fails, nothing is published.
 
-Versions use the latest official `JetBrains/thinkrail` Release plus the first eight characters of
+Versions use the latest official `thinkrail/thinkrail` Release plus the first eight characters of
 this fork's build commit, for example `0.3.2.abcdef01`. The Release title is
 `oh-my-thinkrail <version> (Windows x64 + Linux x64/arm64)`. Assets are
 `oh-my-thinkrail-<version>-windows-x64.zip`, a native Windows update manifest and full archive,
@@ -349,7 +349,7 @@ gh variable set LINUX_CLI_AUTO_RELEASE --body true -R caozisheng/oh-my-thinkrail
 Set it to `false` (or delete it) to turn auto-release off again. An automatic run whose `cli-v<version>`
 tag already exists is skipped instead of failing; runs are serialized and never overwrite a release.
 
-The upstream `install.sh` and `thinkrail update` only know `JetBrains/thinkrail` releases, so install the
+The upstream `install.sh` and `thinkrail update` only know `thinkrail/thinkrail` releases, so install the
 fork CLI by hand and do not run `thinkrail update` on it (that would install upstream ThinkRail):
 
 ```bash
@@ -403,7 +403,7 @@ Fatal crashes also leave a local report in `~/.oh-my-thinkrail/logs/crash.log`. 
 
 ## Acknowledgments and license
 
-Built on [ThinkRail](https://github.com/JetBrains/thinkrail) and the pi coding agent. This fork is an
+Built on [ThinkRail](https://github.com/thinkrail/thinkrail) and the pi coding agent. This fork is an
 independent project, not an official JetBrains distribution.
 
 Licensed under the [Apache License 2.0](LICENSE).

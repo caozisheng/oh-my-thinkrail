@@ -101,7 +101,7 @@ test("release notes and copied logs use stable, readable forms", () => {
 		"https://github.com/caozisheng/oh-my-thinkrail/releases/tag/v1.2.3.abcdef01",
 	);
 	expect(releaseNotesUrl("0.3.0-nightly.4")).toBe(
-		"https://github.com/JetBrains/thinkrail/releases/tag/v0.3.0-nightly.4",
+		"https://github.com/thinkrail/thinkrail/releases/tag/v0.3.0-nightly.4",
 	);
 	const at = new Date(2026, 9, 21, 12, 54, 4).getTime();
 	expect(
