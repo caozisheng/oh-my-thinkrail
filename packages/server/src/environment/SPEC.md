@@ -2,7 +2,7 @@
 id: submodule-server-environment
 type: submodule-design
 status: active
-title: environment — stored host environment and startup proxy
+title: environment — stored host environment (pi config folder + variables)
 parent: module-server
 depends-on: [module-contracts, module-shared]
 ---
@@ -11,8 +11,7 @@ depends-on: [module-contracts, module-shared]
 
 The user's stored host environment: an optional pi config folder (`PI_CODING_AGENT_DIR`) and an ordered
 list of `NAME=value` variables, edited in Settings → Environment and applied to `process.env` once per
-host process at boot. On Windows, that same boot boundary imports the user's Internet Settings HTTP(S)
-proxy into process proxy environment variables without overwriting launch-provided values. It exists because a Dock/Finder launch has no way to pass `PI_*` (the login-shell
+host process at boot. It exists because a Dock/Finder launch has no way to pass `PI_*` (the login-shell
 import never imports them) and a shell alias is never exported. Everything in-process — pi, extensions,
 the bash tool, terminals, stdio MCP servers — then sees one consistent environment, so a `pi` run in a
 ThinkRail terminal uses the same config folder.

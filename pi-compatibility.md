@@ -170,12 +170,6 @@ full-output paths; run `mcp/results.test.ts`, `mcpEngine.test.ts`, web MCP card 
 
 ## Other pi-sensitive host seams
 
-- **Windows system-proxy process boundary** — [[submodule-server-environment]], `systemProxy.ts` and
-  `boot.ts`. Read Windows Internet Settings at host boot and import proxy values into the host process
-  environment before Pi runtime initialization. Do not wrap Pi session streams or re-register providers;
-  this preserves Pi's OAuth, compaction and model-composition semantics. Run `systemProxy.test.ts` for
-  local forwarding/bypass and platform fixtures.
-
 - **Live settlement window** — [[submodule-server-agent]], `agentSessionManager.ts`. Pi 1.11.0
   `AgentSession._emitAgentSettled` clears `isStreaming` before awaiting extension hooks and notifying
   subscribers. Keep normalized execution running from `agent_start` until that notification to avoid

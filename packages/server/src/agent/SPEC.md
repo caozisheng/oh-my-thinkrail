@@ -96,13 +96,6 @@ recovery; they are not the default execution path when the direct capability is 
     `provider.status` + in-app login — lives in the sibling `auth` module (which consumes the shared
     `usePiRuntime` callback), **not** here.
 
-    **Windows system proxy.** At host boot, the Windows-only utility reads Internet Settings
-    (`ProxyEnable`, `ProxyServer`, `ProxyOverride`) and imports resolved HTTP(S) proxy values into
-    the process environment. It parses protocol-specific servers and preserves launch-provided proxy
-    variables. Explicit environment values win over system settings. OAuth/login and catalog refresh
-    are separate surfaces, outside this utility's coverage. No session stream wrapping or provider
-    re-registration is used.
-
     Candidate preparation takes only the reviewed opaque Central path set, builds a fresh runtime, applies the
     composition root's invariant generation initializer (the source-mode e2e host uses it for its gated fake
     providers), records that pre-opaque provider-id allowlist for `provider.status` together with each id's
